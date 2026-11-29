@@ -37,6 +37,15 @@ export const BACHELOR_COURSES = {
       { label: 'Part VI — Cache Memory Systems', collapsed: true, dir: '06-cache-memory' },
     ],
   },
+  'software-engineering': {
+    label: 'Elementi di Ingegneria del Software',
+    prefaceLabel: 'Prefazione e Mappa d’Esame',
+    parts: [
+      { label: 'Modulo 1 — Parte A: Pipeline Analisi e Progetto', collapsed: false, dir: '01-parte-a-pipeline' },
+      { label: 'Modulo 2 — Parte B: Refactoring GoF', collapsed: true, dir: '02-parte-b-gof' },
+      { label: 'Modulo 3 — Parte C: Deck Rapido MCQ', collapsed: true, dir: '03-parte-c-mcq' },
+    ],
+  },
 };
 
 export const MASTER_PROGRAM_LABEL = 'MSc Robot Systems (SDU)';
@@ -88,7 +97,7 @@ export function getCourseContext(pathname = '/', scope = 'all') {
     };
   }
 
-  const bachelorMatch = path.match(/^\/dynamic-courses\/(systems-theory|elettronica|computer-architecture)(?:\/|$)/);
+  const bachelorMatch = path.match(/^\/dynamic-courses\/(systems-theory|elettronica|computer-architecture|software-engineering)(?:\/|$)/);
   if (bachelorMatch) {
     const slug = bachelorMatch[1];
     return {

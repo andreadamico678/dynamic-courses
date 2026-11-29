@@ -20,9 +20,9 @@ Instead of waiting for `WB` to write the Register File, bypass wires and input m
 
 ---
 
-What are the three hardware forwarding paths in the 5-stage RISC-V pipeline and their stall counts for ALU producers?
+What are the three hardware forwarding paths in the 5-stage RISC-V pipeline and what stalls do they prevent?
 ?
-1. **`EX/MEM -> EX`:** Forwards ALU result from distance $k = 1$ (`0` stalls).
+1. **`EX/MEM -> EX`:** Forwards ALU result from distance $k = 1$ (`0` stalls for `ALU` producers).
 2. **`MEM/WB -> EX`:** Forwards ALU or `lw` result from distance $k = 2$ (`0` stalls).
 3. **`MEM/WB -> MEM` (store-data forwarding):** Forwards loaded/computed data from `MEM/WB` straight to `D-Cache` write input (`dataw`) for a following `sw` (`0` stalls).
 

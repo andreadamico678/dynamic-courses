@@ -57,7 +57,7 @@ function buildSidebar() {
 const courseThemeScript = `
 (function () {
   var fixed = ${JSON.stringify(isSubCourse ? scope : '')};
-  var m = window.location.pathname.match(/\\/dynamic-courses\\/(systems-theory|elettronica|computer-architecture|master)(?:\\/|$)/);
+  var m = window.location.pathname.match(/\\/dynamic-courses\\/(systems-theory|elettronica|computer-architecture|software-engineering|master)(?:\\/|$)/);
   var course = fixed || (m ? m[1] : '');
   if (course) document.documentElement.dataset.dcCourse = course;
   else delete document.documentElement.dataset.dcCourse;

@@ -1,0 +1,329 @@
+---
+title: "5. Laboratorio: 5 Appelli + Homework"
+description: "Esercitazione guidata e ricostruzione attiva completa (Q1, Q2, Q3) sulle 5 prove d'esame ufficiali, SmartExam e VideoRental."
+sidebar:
+  order: 5
+---
+
+import Divider from "@components/Divider.astro";
+import Callout from "@components/Callout.astro";
+import Exercise from "@components/Exercise.tsx";
+import StepCheck from "@components/StepCheck.tsx";
+
+## Come Usare Questo Laboratorio
+
+Questo capitolo applica meccanicamente la pipeline in 4 passi a **tutte e 5 le tracce d'esame ufficiali** più l'**Homework SmartExam** e il caso **VideoRental**. Per ogni traccia:
+1. Leggi i requisiti di UC1–UC3 e prova a ricavare su carta Q1, Q2 e Q3.
+2. Supera il check di ricostruzione attiva (`StepCheck`) sul punto critico della traccia.
+3. Confronta il tuo elaborato con la soluzione completa (Modello di Dominio, SSD, Sequence Diagram, Blocco GRASP e DDP).
+
+<Divider label="1 · Traccia 02/02/2026 — Car Sharing Urbano" />
+
+<Exercise client:load lang="it" id="ex-lab-carsharing" title="Appello 02/02/2026 — Servizio di Car Sharing" level="Esame Reale · 15 pt" hint="Prenotazione e Noleggio legano UtenteRegistrato e Veicolo con attributi temporali propri.">
+
+**Scenari richiesti (Q2/Q3 su UC1, UC2, UC3):**
+- **UC1 — Prenotazione di un veicolo (`UtenteRegistrato`):** visualizza veicoli disponibili in un'area $\to$ seleziona veicolo e inserisce intervallo temporale $\to$ sistema verifica disponibilità e abilitazione utente $\to$ registra prenotazione e conferma.
+- **UC2 — Avvio del noleggio (`UtenteRegistrato`):** richiede avvio noleggio del veicolo prenotato $\to$ sistema verifica prenotazione valida, abilita accesso al veicolo e registra orario di inizio.
+- **UC3 — Termine del noleggio (`UtenteRegistrato`):** richiede termine noleggio $\to$ sistema registra orario fine, verifica riconsegna in area consentita, calcola costo in base alla durata, imposta veicolo disponibile e comunica esito/costo.
+- *(UC4 Gestione corse da Operatore contribuisce alle classi di dominio `Corsa/Noleggio` e `Anomalia`.)*
+
+<StepCheck client:load lang="it" mode="choice" prompt="Nel Modello di Dominio del Car Sharing, come conviene modellare `Prenotazione` e `Noleggio`, e a quale classe spetta `calcolaCosto()` in Q3?" options={["`Prenotazione` e `Noleggio` come entità/classi di associazione tra `UtenteRegistrato` e `Veicolo` (senza FK); `calcolaCosto()` spetta a `Noleggio` per Information Expert", "`Prenotazione` con attributi `idUtente` e `idVeicolo`; `calcolaCosto()` nel `CarSharingController`", "Solo `Veicolo` con attributo `oraInizioNoleggio`; `calcolaCosto()` nella `UI`", "`Noleggio` con metodo `+ calcolaCosto()` già disegnato nel Modello di Dominio Q1"]} correctIndex={0} explanation="Nel Modello di Dominio sono vietati FK e metodi; in Q3 `Noleggio` detiene `oraInizio`, `oraFine` e `tariffa`, quindi è l'Information Expert per `calcolaCosto()`." />
+
+<details className="dc-solution">
+<summary>Soluzione Completa Q1 · Q2 · Q3 — Car Sharing (02/02/2026)</summary>
+
+#### Q1 — Modello di Dominio Concettuale (2 scomparti, zero metodi, zero FK)
+- **`UtenteRegistrato`**: `nome`, `cognome`, `email`, `numeroPatente`, `abilitato`
+- **`Veicolo`**: `targa`, `modello`, `posizione`, `caratteristiche`, `stato`
+- **`AreaConsentita`**: `nome`, `coordinateConfine`
+- **`Prenotazione`**: `dataInizio`, `dataFine`, `stato`
+- **`Noleggio`**: `oraInizio`, `oraFine`, `costoFinale`
+- **`Anomalia`**: `descrizione`, `dataSegnalazione` *(da UC4)*
+- **`Operatore`**: `nome`, `matricola` *(da UC4)*
+- **Associazioni:**
+  - `UtenteRegistrato` (`1`) — *effettua* — (`0..*`) `Prenotazione` (`0..*`) — *riserva* — (`1`) `Veicolo`
+  - `Prenotazione` (`0..1`) — *origina* — (`0..1`) `Noleggio`
+  - `UtenteRegistrato` (`1`) — *esegue* — (`0..*`) `Noleggio` (`0..*`) — *coinvolge* — (`1`) `Veicolo`
+  - `Veicolo` (`0..*`) — *si trova in* — (`0..1`) `AreaConsentita`
+  - `Noleggio` (`1`) `*--` (`0..*`) `Anomalia` (composizione: l'anomalia esiste solo legata alla corsa)
+
+#### Q2 — SSD (2 lifeline: `:UtenteRegistrato` e `:System`)
+1. **SSD UC1 — Prenotazione:**
+   - `:UtenteRegistrato -> :System` : `visualizzaVeicoliDisponibili(area)`
+   - `:System --> :UtenteRegistrato` : `elencoVeicoli`
+   - `:UtenteRegistrato -> :System` : `prenotaVeicolo(veicolo, dataInizio, dataFine)`
+   - `:System --> :UtenteRegistrato` : `confermaPrenotazione`
+2. **SSD UC2 — Avvio noleggio:**
+   - `:UtenteRegistrato -> :System` : `avviaNoleggio(prenotazione)`
+   - `:System --> :UtenteRegistrato` : `accessoAbilitato, confermaAvvio`
+3. **SSD UC3 — Termine noleggio:**
+   - `:UtenteRegistrato -> :System` : `terminaNoleggio(noleggio, posizioneFinale)`
+   - `:System --> :UtenteRegistrato` : `esitoNoleggio, costoFinale`
+
+#### Q3 — Sequence Diagram, GRASP e DDP
+- **Operazione `visualizzaVeicoliDisponibili(area)`:** `:UI -> :CarSharingController : getVeicoliDisponibili(area)` $\to$ `:VeicoloDAO : findDisponibiliByArea(area)`.
+- **Operazione `prenotaVeicolo(u, v, dataInizio, dataFine)`:**
+  1. `:UI -> :CarSharingController : prenotaVeicolo(u, v, dataInizio, dataFine)`
+  2. `:CarSharingController -> u:UtenteRegistrato : isAbilitato()` *(Information Expert)*
+  3. `:CarSharingController -> v:Veicolo : isDisponibile(dataInizio, dataFine)` *(Information Expert)*
+  4. `:CarSharingController -> p:Prenotazione : create(u, v, dataInizio, dataFine)` *(Creator)*
+  5. `:CarSharingController -> v:Veicolo : setStato(PRENOTATO)`
+  6. `:CarSharingController -> :PrenotazioneDAO : save(p)` *(Pure Fabrication)*
+- **Operazione `avviaNoleggio(p)`:**
+  1. `:UI -> :CarSharingController : avviaNoleggio(p)`
+  2. `:CarSharingController -> p:Prenotazione : isValida()` *(Information Expert)*
+  3. `:CarSharingController -> v:Veicolo : abilitaAccesso()`
+  4. `:CarSharingController -> n:Noleggio : create(p, oraCorrente)` *(Creator)*
+  5. `:CarSharingController -> :NoleggioDAO : save(n)` *(Pure Fabrication)*
+- **Operazione `terminaNoleggio(n, posizioneFinale)`:**
+  1. `:UI -> :CarSharingController : terminaNoleggio(n, posizioneFinale)`
+  2. `:CarSharingController -> a:AreaConsentita : contiene(posizioneFinale)` *(Information Expert)*
+  3. `:CarSharingController -> n:Noleggio : termina(oraFine)` *(Information Expert: registra `oraFine` e calcola `costoFinale`)*
+  4. `:CarSharingController -> v:Veicolo : setStato(DISPONIBILE)`
+  5. `:CarSharingController -> :NoleggioDAO : update(n)` *(Pure Fabrication)*
+- **Blocco GRASP:** `CarSharingController` riceve gli eventi dalla UI come *Controller (Facade)* delegando subito alle entità per evitare un Controller Gonfio; `UtenteRegistrato`, `Veicolo`, `Prenotazione`, `AreaConsentita` e `Noleggio` agiscono da *Information Expert* sui propri stati e calcoli; il Controller funge da *Creator* di `Prenotazione` e `Noleggio`; `*DAO` realizzano *Pure Fabrication* isolando la persistenza, garantendo *Low Coupling* e *High Cohesion*.
+- **DDP (3 scomparti, 1:1 con i SD):**
+  - `CarSharingController`: `- veicoloDAO: VeicoloDAO`, `- prenotazioneDAO: PrenotazioneDAO`, `- noleggioDAO: NoleggioDAO` | `+ getVeicoliDisponibili(area: String): List<Veicolo>`, `+ prenotaVeicolo(u: UtenteRegistrato, v: Veicolo, d1: LocalDateTime, d2: LocalDateTime): Prenotazione`, `+ avviaNoleggio(p: Prenotazione): Noleggio`, `+ terminaNoleggio(n: Noleggio, pos: String): double` (`-->` verso `VeicoloDAO`, `PrenotazioneDAO`, `NoleggioDAO`, `Veicolo`, `UtenteRegistrato`, `AreaConsentita`; `..>` verso `Prenotazione`, `Noleggio`).
+  - `Veicolo`: `- targa: String`, `- stato: StatoVeicolo` | `+ isDisponibile(d1: LocalDateTime, d2: LocalDateTime): boolean`, `+ setStato(s: StatoVeicolo): void`, `+ abilitaAccesso(): void`.
+  - `Noleggio`: `- oraInizio: LocalDateTime`, `- oraFine: LocalDateTime`, `- costoFinale: double` | `+ termina(oraFine: LocalDateTime): double`.
+
+</details>
+
+</Exercise>
+
+<Divider label="2 · Traccia 23/02/2026 — E-Commerce + Rider" />
+
+<Exercise client:load lang="it" id="ex-lab-ecommerce" title="Appello 23/02/2026 — Piattaforma E-Commerce con Rider" level="Esame Reale · 15 pt" hint="UC2 consente di selezionare uno o più prodotti in ciclo (loop nell'SSD) e crea RigaOrdine dentro Ordine.">
+
+**Scenari richiesti (Q2/Q3 su UC1, UC2, UC3):**
+- **UC1 — Inserimento prodotti (`Amministratore`):** richiede inserimento $\to$ inserisce `codice, nome, descrizione, prezzo, quantitaDisponibile` $\to$ sistema valida e registra nel catalogo.
+- **UC2 — Acquisto prodotto (`UtenteRegistrato`):** avvia ordine $\to$ visualizza prodotti $\to$ seleziona uno o più prodotti (`codice, quantita`) $\to$ conferma ordine $\to$ sistema calcola totale $\to$ inserisce dati pagamento e indirizzo consegna $\to$ verifica pagamento, registra ordine e scala quantità.
+- **UC3 — Assegnazione ordine a rider (`Amministratore`):** visualizza ordini pagati non assegnati $\to$ seleziona ordine $\to$ richiede assegnazione $\to$ visualizza rider disponibili $\to$ seleziona rider $\to$ sistema associa rider e aggiorna stato a `"in consegna"`.
+
+<StepCheck client:load lang="it" mode="choice" prompt="In UC2 dell'E-Commerce, come va gestita la selezione multipla dei prodotti nell'SSD e nel Sequence Diagram di Q3?" options={["Frammento `loop` con `aggiungiProdotto(codice, quantita)` nell'SSD; in Q3 `Ordine` agisce da Creator per `RigaOrdine` e da Information Expert per `calcolaTotale()`", "Un singolo metodo `compraTutto()` senza parametri nell'SSD; `Controller` calcola il totale in Q3", "Inserire `:RigaOrdine` come terza lifeline dentro l'SSD", "Usare `Catalogo *-- Prodotto` (composizione) nel Modello di Dominio"]} correctIndex={0} explanation="La selezione di 'uno o più prodotti' richiede il frammento `loop` nell'SSD; nel DDP/SD `Ordine` aggrega/compone `RigaOrdine` (quindi è Creator di `RigaOrdine` e Information Expert per `calcolaTotale()`)." />
+
+<details className="dc-solution">
+<summary>Soluzione Completa Q1 · Q2 · Q3 — E-Commerce + Rider (23/02/2026)</summary>
+
+#### Q1 — Modello di Dominio Concettuale
+- **`Catalogo`**: `nome` `o--` (`0..*`) **`Prodotto`**: `codice`, `nome`, `descrizione`, `prezzo`, `quantitaDisponibile`
+- **`UtenteRegistrato`**: `nome`, `email`, `indirizzo` (`1`) — *effettua* — (`0..*`) **`Ordine`**: `data`, `totale`, `indirizzoConsegna`, `stato`, `dataOraConsegna`
+- **`Ordine`** (`1`) `*--` (`1..*`) **`RigaOrdine`**: `quantita`, `subtotale` — (`0..*` $\to$ `1`) **`Prodotto`** (composizione: la riga ordine non esiste senza l'ordine)
+- **`Ordine`** (`1`) `*--` (`0..1`) **`Pagamento`**: `importo`, `metodo`, `esito`, `data`
+- **`Rider`** (`0..1`) — *consegna* — (`0..*`) **`Ordine`** (`Rider`: `nome`, `disponibile`)
+
+#### Q2 — SSD (UC1, UC2, UC3)
+1. **SSD UC1 (`:Amministratore` $\leftrightarrow$ `:System`):** `inserisciProdotto(codice, nome, descrizione, prezzo, quantita)` $\to$ `confermaInserimento`.
+2. **SSD UC2 (`:UtenteRegistrato` $\leftrightarrow$ `:System`):**
+   - `avviaOrdine()` $\to$ `elencoProdotti`
+   - `loop [altri prodotti]` : `aggiungiProdotto(codice, quantita)` $\to$ `subtotaleAggiornato`
+   - `confermaOrdine()` $\to$ `totaleOrdine`
+   - `effettuaPagamento(datiPagamento, indirizzoConsegna)` $\to$ `confermaAcquisto`
+3. **SSD UC3 (`:Amministratore` $\leftrightarrow$ `:System`):**
+   - `visualizzaOrdiniDaEvadere()` $\to$ `elencoOrdini`
+   - `selezionaOrdine(ordine)` $\to$ `dettagliOrdine`
+   - `richiediRiderDisponibili()` $\to$ `elencoRider`
+   - `assegnaRider(ordine, rider)` $\to$ `confermaAssegnazione`
+
+#### Q3 — Sequence Diagram, GRASP e DDP
+- **`inserisciProdotto(...)`:** `UI -> EcommerceController` $\to$ `Prodotto.create(...)` *(Creator)* $\to$ `ProdottoDAO.save(p)` *(Pure Fabrication)*.
+- **`avviaOrdine()` / `aggiungiProdotto(codice, qta)` / `confermaOrdine()`:** `EcommerceController` crea `Ordine` *(Creator)*; `ProdottoDAO.findByCodice(codice)` recupera `p:Prodotto`; `Ordine.aggiungiRiga(p, qta)` crea `RigaOrdine` *(Creator: `Ordine` contiene `RigaOrdine`)* e chiama `p.scalaQuantita(qta)` *(Information Expert)*; `Ordine.calcolaTotale()` somma i subtotali delle righe *(Information Expert)*.
+- **`effettuaPagamento(...)`:** `Ordine.registraPagamento(dati)` *(Creator di `Pagamento`)* $\to$ `Ordine.setStato(PAGATO)` $\to$ `OrdineDAO.save(ordine)`.
+- **`assegnaRider(ordine, rider)`:** `Ordine.assegnaRider(rider)` *(Information Expert)* $\to$ `rider.setDisponibile(false)` $\to$ `Ordine.setStato(IN_CONSEGNA)` $\to$ `OrdineDAO.update(ordine)`.
+- **Blocco GRASP:** `EcommerceController` (*Controller*), `Ordine` (*Creator* di `RigaOrdine`/`Pagamento` e *Information Expert* per `calcolaTotale`), `Prodotto`/`Rider` (*Information Expert* su disponibilità e stato), `ProdottoDAO`/`OrdineDAO`/`RiderDAO` (*Pure Fabrication*), separazione in 3 livelli (*Low Coupling* & *High Cohesion*).
+- **DDP:** `EcommerceController`, `Catalogo`, `Prodotto` (`+ scalaQuantita(q: int): void`), `Ordine` (`+ aggiungiRiga(p: Prodotto, q: int): void`, `+ calcolaTotale(): double`, `+ assegnaRider(r: Rider): void`, `+ setStato(s: StatoOrdine): void`), `RigaOrdine` (`+ getSubtotale(): double`), `Pagamento`, `Rider` (`+ setDisponibile(d: boolean): void`), `ProdottoDAO`, `OrdineDAO`, `RiderDAO`.
+
+</details>
+
+</Exercise>
+
+<Divider label="3 · Traccia 29/06/2026 — Manutenzione Flotta Aziendale" />
+
+<Exercise client:load lang="it" id="ex-lab-flotta" title="Appello 29/06/2026 — Manutenzione Veicoli Aziendali" level="Esame Reale · 15 pt" hint="Distingui Dipendente (segnala guasto sul proprio veicolo) da Tecnico (chiude l'intervento) e ResponsabileFlotta (assegna).">
+
+**Scenari richiesti (Q2/Q3 su UC1, UC2, UC3):**
+- **UC1 — Inserimento veicolo (`ResponsabileFlotta`):** inserisce `targa, modello, marca, annoImmatricolazione, chilometraggio` $\to$ sistema valida e registra il veicolo.
+- **UC2 — Apertura richiesta di manutenzione (`Dipendente`):** richiede apertura $\to$ sistema mostra veicoli assegnati al dipendente $\to$ dipendente seleziona veicolo e inserisce `descrizioneGuasto, priorita, note` $\to$ sistema registra richiesta.
+- **UC3 — Assegnazione intervento a tecnico (`ResponsabileFlotta`):** visualizza richieste aperte $\to$ seleziona richiesta $\to$ richiede assegnazione $\to$ visualizza tecnici disponibili $\to$ seleziona tecnico $\to$ sistema associa tecnico alla richiesta e aggiorna stato a `"assegnata"`.
+
+<StepCheck client:load lang="it" mode="choice" prompt="In UC3 (Assegnazione intervento a tecnico), quale classe è l'Information Expert per associare il tecnico e cambiare stato della richiesta, e perché si usa `TecnicoDAO`?" options={["`RichiestaManutenzione` esegue `assegnaTecnico(tecnico)` e aggiorna `stato = ASSEGNATA` (Information Expert); `TecnicoDAO` carica i tecnici disponibili (Pure Fabrication)", "`FleetController` imposta `richiesta.stato = ASSEGNATA` direttamente senza chiamare metodi su `RichiestaManutenzione`", "`Dipendente` chiama `Tecnico` direttamente per assegnarsi l'intervento", "`Tecnico` crea la `RichiestaManutenzione` in UC2"]} correctIndex={0} explanation="`RichiestaManutenzione` possiede stato e riferimento al tecnico assegnato (Information Expert), mentre `TecnicoDAO` isola la query sui tecnici disponibili (Pure Fabrication)." />
+
+<details className="dc-solution">
+<summary>Soluzione Completa Q1 · Q2 · Q3 — Manutenzione Flotta (29/06/2026)</summary>
+
+#### Q1 — Modello di Dominio Concettuale
+- **`Veicolo`**: `targa`, `modello`, `marca`, `annoImmatricolazione`, `chilometraggio`, `disponibile`
+- **`Dipendente`**: `nome`, `cognome`, `matricola` (`1`) — *ha assegnato* — (`0..*`) **`Veicolo`**
+- **`RichiestaManutenzione`**: `descrizioneGuasto`, `priorita`, `note`, `dataApertura`, `stato`
+- **`InterventoManutenzione`**: `attivitaSvolte`, `ricambiUtilizzati`, `costo`, `dataChiusura` *(da UC4)*
+- **`Tecnico`**: `nome`, `specializzazione`, `disponibile`
+- **Associazioni:** `Veicolo` (`1`) — *riguarda* — (`0..*`) `RichiestaManutenzione`; `Dipendente` (`1`) — *apre* — (`0..*`) `RichiestaManutenzione`; `Tecnico` (`0..1`) — *esegue* — (`0..*`) `RichiestaManutenzione`; `RichiestaManutenzione` (`1`) `*--` (`0..1`) `InterventoManutenzione` (composizione).
+
+#### Q2 — SSD (UC1, UC2, UC3)
+1. **SSD UC1 (`:ResponsabileFlotta` $\leftrightarrow$ `:System`):** `inserisciVeicolo(targa, modello, marca, anno, km)` $\to$ `confermaRegistrazione`.
+2. **SSD UC2 (`:Dipendente` $\leftrightarrow$ `:System`):**
+   - `richiediVeicoliAssegnati()` $\to$ `elencoVeicoli`
+   - `apriRichiesta(veicolo, descrizione, priorita, note)` $\to$ `confermaApertura`
+3. **SSD UC3 (`:ResponsabileFlotta` $\leftrightarrow$ `:System`):**
+   - `visualizzaRichiesteAperte()` $\to$ `elencoRichieste`
+   - `selezionaRichiesta(richiesta)` $\to$ `dettagliRichiesta`
+   - `richiediTecniciDisponibili()` $\to$ `elencoTecnici`
+   - `assegnaTecnico(richiesta, tecnico)` $\to$ `confermaAssegnazione`
+
+#### Q3 — Sequence Diagram, GRASP e DDP
+- **UC1 `inserisciVeicolo(...)`:** `UI -> ManutenzioneController` $\to$ `Veicolo.create(...)` *(Creator)* $\to$ `VeicoloDAO.save(v)` *(Pure Fabrication)*.
+- **UC2 `apriRichiesta(...)`:** `UI -> ManutenzioneController` $\to$ `RichiestaManutenzione.create(dipendente, veicolo, descrizione, priorita, note)` *(Creator)* $\to$ `RichiestaDAO.save(r)`.
+- **UC3 `assegnaTecnico(r, t)`:** `UI -> ManutenzioneController` $\to$ `r.assegnaTecnico(t)` *(Information Expert: associa `t` e imposta `stato = ASSEGNATA`)* $\to$ `t.setDisponibile(false)` $\to$ `RichiestaDAO.update(r)`.
+- **DDP:** `ManutenzioneController` $\to$ `VeicoloDAO`, `RichiestaDAO`, `TecnicoDAO`, `RichiestaManutenzione` (`+ assegnaTecnico(t: Tecnico): void`), `Tecnico` (`+ setDisponibile(d: boolean): void`), `Veicolo`, `Dipendente`.
+
+</details>
+
+</Exercise>
+
+<Divider label="4 · Traccia 20/07/2026 — Biblioteca Universitaria" />
+
+<Exercise client:load lang="it" id="ex-lab-biblioteca" title="Appello 20/07/2026 — Biblioteca Universitaria" level="Esame Reale · 15 pt" hint="Attenzione alla differenza tra `Libro` (`copieDisponibili`) e `Prestito` (stato InAttesa -> Attivo -> Concluso).">
+
+**Scenari richiesti (Q2/Q3 su UC1, UC2, UC3):**
+- **UC1 — Inserimento nuovo libro (`Bibliotecario`):** inserisce `ISBN, titolo, autore, editore, annoPubblicazione, numeroCopie` $\to$ sistema valida e registra nel catalogo.
+- **UC2 — Richiesta di prestito (`Studente`):** consulta catalogo $\to$ seleziona libro $\to$ richiede prestito $\to$ sistema verifica disponibilità $\ge 1$ copia, registra prestito in attesa e decrementa `copieDisponibili`.
+- **UC3 — Approvazione prestito (`Bibliotecario`):** visualizza richieste pendenti $\to$ seleziona richiesta $\to$ conferma approvazione $\to$ sistema assegna copia allo studente, registra `dataInizio` e `dataScadenza`, imposta stato `"Attivo"`.
+
+<StepCheck client:load lang="it" mode="choice" prompt="In UC2 (Richiesta di prestito) della Biblioteca Universitaria, quale classe verifica `copieDisponibili > 0` e decrementa il contatore?" options={["`Libro` tramite i metodi `isDisponibile()` e `riservaCopia()` (Information Expert)", "`PrestitoDAO` tramite una query SQL dentro il Controller", "`Studente` verificando il proprio elenco prestiti", "`BibliotecaController` leggendo un campo `public int copie`"]} correctIndex={0} explanation="`Libro` possiede `copieDisponibili`, quindi per Information Expert è responsabile sia del controllo di disponibilità sia del decremento atomico." />
+
+<details className="dc-solution">
+<summary>Soluzione Completa Q1 · Q2 · Q3 — Biblioteca Universitaria (20/07/2026)</summary>
+
+#### Q1 — Modello di Dominio Concettuale
+- **`Catalogo`**: `nome` `o--` (`0..*`) **`Libro`**: `isbn`, `titolo`, `autore`, `editore`, `annoPubblicazione`, `copieTotali`, `copieDisponibili`
+- **`Studente`**: `matricola`, `nome`, `cognome`, `email` (`1`) — *richiede* — (`0..*`) **`Prestito`**: `dataRichiesta`, `dataInizio`, `dataScadenza`, `dataRestituzione`, `stato` — (`0..*` $\to$ `1`) **`Libro`**
+- **`Bibliotecario`**: `nome`, `matricola` (`1`) — *approva* — (`0..*`) **`Prestito`**
+
+#### Q2 — SSD (UC1, UC2, UC3)
+1. **SSD UC1 (`:Bibliotecario` $\leftrightarrow$ `:System`):** `inserisciLibro(isbn, titolo, autore, editore, anno, copie)` $\to$ `confermaInserimento`.
+2. **SSD UC2 (`:Studente` $\leftrightarrow$ `:System`):**
+   - `consultaCatalogo()` $\to$ `elencoLibriDisponibili`
+   - `selezionaLibro(libro)` $\to$ `dettagliLibro`
+   - `richiediPrestito(libro)` $\to$ `confermaRichiestaPrestito`
+3. **SSD UC3 (`:Bibliotecario` $\leftrightarrow$ `:System`):**
+   - `visualizzaRichiestePendenti()` $\to$ `elencoRichieste`
+   - `selezionaRichiesta(prestito)` $\to$ `dettagliRichiesta`
+   - `approvaPrestito(prestito)` $\to$ `confermaApprovazione`
+
+#### Q3 — Sequence Diagram, GRASP e DDP
+- **UC1 `inserisciLibro(...)`:** `BibliotecaController` $\to$ `Libro.create(...)` *(Creator)* $\to$ `LibroDAO.save(libro)` *(Pure Fabrication)*.
+- **UC2 `richiediPrestito(studente, libro)`:**
+  1. `BibliotecaController -> libro:Libro : isDisponibile()` *(Information Expert)*
+  2. `BibliotecaController -> prestito:Prestito : create(studente, libro, IN_ATTESA)` *(Creator)*
+  3. `BibliotecaController -> libro:Libro : decrementaCopie()` *(Information Expert)*
+  4. `BibliotecaController -> PrestitoDAO : save(prestito)` *(Pure Fabrication)*
+- **UC3 `approvaPrestito(prestito)`:**
+  1. `BibliotecaController -> prestito:Prestito : approva(dataInizio, dataScadenza)` *(Information Expert: imposta date e `stato = ATTIVO`)*
+  2. `BibliotecaController -> PrestitoDAO : update(prestito)` *(Pure Fabrication)*
+- **DDP:** `BibliotecaController`, `Libro` (`+ isDisponibile(): boolean`, `+ decrementaCopie(): void`, `+ incrementaCopie(): void`), `Prestito` (`+ approva(inizio: LocalDate, scadenza: LocalDate): void`), `Studente`, `LibroDAO`, `PrestitoDAO`.
+
+</details>
+
+</Exercise>
+
+<Divider label="5 · Traccia 09/09/2026 — Diagnostica Ospedaliera" />
+
+<Exercise client:load lang="it" id="ex-lab-ospedale" title="Appello 09/09/2026 — Prestazioni Diagnostiche Ospedaliera" level="Esame Reale · 15 pt" hint="La sequenza di stati di `RichiestaEsame` attraversa 4 attori: Medico -> Amministrativo -> TecnicoSanitario -> Paziente.">
+
+**Scenari richiesti (Q2/Q3 su UC1, UC2, UC3):**
+- **UC1 — Inserimento richiesta esame (`Medico`):** seleziona paziente $\to$ inserisce `tipologiaEsame, priorita, noteCliniche` $\to$ sistema verifica dati e registra richiesta.
+- **UC2 — Prenotazione esame (`PersonaleAmministrativo`):** visualizza richieste da programmare $\to$ seleziona richiesta $\to$ richiede disponibilità $\to$ seleziona data/orario $\to$ sistema registra prenotazione e aggiorna stato richiesta a `"programmata"`.
+- **UC3 — Assegnazione esame a tecnico (`PersonaleAmministrativo`):** visualizza esami programmati non assegnati $\to$ seleziona esame $\to$ richiede tecnici disponibili e abilitati $\to$ seleziona tecnico $\to$ sistema associa il tecnico all'esame.
+
+<StepCheck client:load lang="it" mode="choice" prompt="Nel caso Diagnostica Ospedaliera, `TecnicoSanitario` può eseguire solo certi tipi di esami (`abilitato all'esecuzione`). Quale associazione e quale metodo GRASP modellano questo vincolo?" options={["Associazione tra `TecnicoSanitario` e `TipologiaEsame` nel Modello di Dominio; metodo `isAbilitato(tipologia)` su `TecnicoSanitario` per Information Expert", "Attributo `idTipologiaFK` dentro `TecnicoSanitario` nel Modello di Dominio", "Controllo hardcoded `if (tipo.equals('TAC'))` dentro la UI", "Mettere `TecnicoSanitario` dentro l'SSD di UC3 come seconda lifeline interna"]} correctIndex={0} explanation="Nel Modello di Dominio il vincolo si esprime come associazione `TecnicoSanitario` — `TipologiaEsame`; in Q3 `TecnicoSanitario` possiede le proprie abilitazioni ed espone `isAbilitato(...)` per Information Expert." />
+
+<details className="dc-solution">
+<summary>Soluzione Completa Q1 · Q2 · Q3 — Diagnostica Ospedaliera (09/09/2026)</summary>
+
+#### Q1 — Modello di Dominio Concettuale
+- **`Paziente`**: `nome`, `cognome`, `codiceFiscale`, `dataNascita`
+- **`Medico`**: `nome`, `cognome`, `matricola`, `reparto`
+- **`TipologiaEsame`**: `codice`, `nome`, `descrizione`
+- **`RichiestaEsame`**: `priorita`, `noteCliniche`, `dataRichiesta`, `stato`
+- **`PrenotazioneEsame`**: `dataOra`, `ambulatorio` *(collegata `1` a `0..1` con `RichiestaEsame`)*
+- **`TecnicoSanitario`**: `nome`, `cognome`, `disponibile` (`0..*`) — *abilitato per* — (`1..*`) **`TipologiaEsame`**
+- **`Esito`**: `referto`, `note`, `dataRegistrazione` *(da UC4, composizione `RichiestaEsame 1 *-- 0..1 Esito`)*
+
+#### Q2 — SSD (UC1, UC2, UC3)
+1. **SSD UC1 (`:Medico` $\leftrightarrow$ `:System`):**
+   - `selezionaPaziente(paziente)` $\to$ `infoPaziente`
+   - `inserisciRichiestaEsame(paziente, tipologia, priorita, note)` $\to$ `confermaRichiesta`
+2. **SSD UC2 (`:PersonaleAmministrativo` $\leftrightarrow$ `:System`):**
+   - `visualizzaRichiesteDaProgrammare()` $\to$ `elencoRichieste`
+   - `selezionaRichiesta(richiesta)` $\to$ `dettagliRichiesta`
+   - `richiediDisponibilita(tipologia)` $\to$ `dateOrariDisponibili`
+   - `prenotaEsame(richiesta, dataOra)` $\to$ `confermaPrenotazione`
+3. **SSD UC3 (`:PersonaleAmministrativo` $\leftrightarrow$ `:System`):**
+   - `visualizzaEsamiProgrammati()` $\to$ `elencoEsami`
+   - `selezionaEsame(prenotazione)` $\to$ `dettagliEsame`
+   - `richiediTecniciAbilitati(tipologia)` $\to$ `elencoTecnici`
+   - `assegnaTecnico(prenotazione, tecnico)` $\to$ `confermaAssegnazione`
+
+#### Q3 — Sequence Diagram, GRASP e DDP
+- **UC1 `inserisciRichiestaEsame(...)`:** `DiagnosticaController` $\to$ `RichiestaEsame.create(medico, paziente, tipologia, priorita, note)` *(Creator)* $\to$ `RichiestaDAO.save(r)` *(Pure Fabrication)*.
+- **UC2 `prenotaEsame(richiesta, dataOra)`:** `DiagnosticaController` $\to$ `PrenotazioneEsame.create(richiesta, dataOra)` *(Creator)* $\to$ `richiesta.setStato(PROGRAMMATA)` *(Information Expert)* $\to$ `PrenotazioneDAO.save(p)`.
+- **UC3 `assegnaTecnico(prenotazione, tecnico)`:** `DiagnosticaController` $\to$ `tecnico.isAbilitato(prenotazione.getTipologia())` *(Information Expert)* $\to$ `prenotazione.assegnaTecnico(tecnico)` *(Information Expert)* $\to$ `PrenotazioneDAO.update(prenotazione)`.
+- **DDP:** `DiagnosticaController`, `RichiestaEsame` (`+ setStato(s: StatoRichiesta): void`), `PrenotazioneEsame` (`+ assegnaTecnico(t: TecnicoSanitario): void`), `TecnicoSanitario` (`+ isAbilitato(tipo: TipologiaEsame): boolean`), `Paziente`, `Medico`, `TipologiaEsame`, `RichiestaDAO`, `PrenotazioneDAO`, `TecnicoDAO`.
+
+</details>
+
+</Exercise>
+
+<Divider label="6 · Homework SmartExam & Caso VideoRental" />
+
+<Exercise client:load lang="it" id="ex-lab-homework" title="Homework SmartExam + Caso VideoRental (Videoteca)" level="Consolidamento · 15 pt" hint="In entrambi i casi usa una classe di associazione/transazione (`Iscrizione` o `NoleggioDVD`) con stato e date proprie.">
+
+**Due tracce di consolidamento rapido:**
+- **A) SmartExam (Homework d'Esame):** UC1 Iscrizione studente ad appello (verifica iscrizione al corso, assenza doppia iscrizione, data chiusura non superata) + UC2 Inserimento esiti da docente (`loop` sugli iscritti).
+- **B) VideoRental (Esercizio Classico Videoteca):** UC1 Avvio noleggio (`Socio` seleziona uno o più `DVD` in `loop` $\to$ sistema verifica tessera attiva e copia disponibile, registra `Noleggio` con `RigaNoleggio` e calcola cauzione/tariffa) + UC2 Restituzione (`Addetto` registra reso e calcola eventuale mora per ritardo).
+
+<StepCheck client:load lang="it" mode="choice" prompt="In VideoRental, un `Noleggio` comprende più `DVD` presi nello stesso scontrino. Quale classe è il Creator naturale di `RigaNoleggio` e l'Information Expert per il calcolo del totale?" options={["`Noleggio`, perché contiene/aggrega le istanze di `RigaNoleggio` e conosce la durata e le righe per sommare i costi", "`VideotecaController`, perché legge i prezzi di tutti i DVD in un ciclo `for`", "`DVD`, perché conosce la tariffa giornaliera", "`SocioDAO`, perché salva lo scontrino su database"]} correctIndex={0} explanation="`Noleggio` aggrega `RigaNoleggio` (Creator) e detiene tutte le righe con date di noleggio (Information Expert per `calcolaTotale()`)." />
+
+<details className="dc-solution">
+<summary>Soluzioni Compatte — SmartExam & VideoRental</summary>
+
+#### A) SmartExam (Homework)
+- **Q1 Dominio:** `Corso` (`1`) `*--` (`0..*`) `Appello`; `Studente` (`0..*`) — (`0..*`) `Corso` (*iscritto a*); `Studente` (`0..*`) — (`0..*`) `Appello` con classe di associazione **`Iscrizione`** (`dataIscrizione`, `voto`, `esito`); `Docente` (`1`) — (`1..*`) `Corso`.
+- **Q2 SSD:**
+  - UC1: `visualizzaAppelli(corso)` $\to$ `elencoAppelli`; `confermaIscrizione(appello)` $\to$ `conferma`.
+  - UC2: `visualizzaIscritti(appello)` $\to$ `elencoIscritti`; `loop [per ogni studente]` `inserisciEsito(studente, voto)` $\to$ `esitoRegistrato`; `pubblicaEsiti(appello)` $\to$ `confermaPubblicazione`.
+- **Q3 SD + DDP:** `SmartExamController` (*Controller*) verifica `appello.isAperto()` e `studente.isIscrittoAlCorso(corso)` (*Information Expert*), crea `Iscrizione` (*Creator*), chiama `iscrizione.registraEsito(voto)` e persiste via `IscrizioneDAO` (*Pure Fabrication*).
+
+#### B) VideoRental (Videoteca)
+- **Q1 Dominio:** `Socio` (`1`) — (`0..*`) `Noleggio` (`dataInizio`, `dataScadenza`, `dataReso`, `totale`); `Noleggio` (`1`) `*--` (`1..*`) `RigaNoleggio` (`tariffaApplicata`, `mora`); `RigaNoleggio` (`0..*`) $\to$ (`1`) `CopiaDVD` (`codiceBarre`, `stato`) — (`0..*` $\to$ `1`) `TitoloFilm` (`titolo`, `tariffaGiornaliera`).
+- **Q2 SSD UC1:** `avviaNoleggio(tesseraSocio)` $\to$ `datiSocio`; `loop [per ogni DVD]` `aggiungiDVD(codiceBarre)` $\to$ `subtotale`; `chiudiNoleggio()` $\to$ `totaleDovuto`.
+- **Q3 SD + DDP:** `VideotecaController` (*Controller*) crea `Noleggio` (*Creator*), invoca `noleggio.aggiungiRiga(copiaDVD)` che crea `RigaNoleggio` (*Creator*) e chiama `copiaDVD.setStato(NOLEGGIATO)` (*Information Expert*), infine `noleggio.calcolaTotale()` (*Information Expert*) e `NoleggioDAO.save(noleggio)` (*Pure Fabrication*).
+
+</details>
+
+</Exercise>
+
+<Divider label="7 · Traccia di Trasferimento Inedita — Coworking & Sale [ORIG-1, ORIG-2]" />
+
+<Exercise client:load lang="it" id="ex-lab-transfer" title="Traccia Inedita — Piattaforma Prenotazione Sale Coworking" level="Trasferimento · 15 pt" hint="Applica esattamente i 4 passi meccanici senza memorizzare nomi fissi: il dominio cambia, lo scheletro resta identico.">
+
+**Contesto:** Una piattaforma di **Coworking** consente ai membri registrati di prenotare sale riunioni a ore, effettuare il check-in all'ingresso e chiudere l'utilizzo con addebito finale.
+- **UC1 — Prenotazione sala (`Membro`):** cerca sale libere per capienza e fascia oraria $\to$ seleziona sala $\to$ sistema verifica abbonamento attivo e disponibilità, registra prenotazione e conferma.
+- **UC2 — Check-in sala (`Membro`):** inserisce codice prenotazione $\to$ sistema verifica fascia oraria valida, sblocca la serratura e registra `oraCheckIn`.
+- **UC3 — Check-out e addebito (`Membro`):** richiede chiusura utilizzo $\to$ sistema registra `oraCheckOut`, calcola importo (`durata * tariffaOraria`), libera la sala e conferma addebito.
+
+<StepCheck client:load lang="it" mode="choice" prompt="[ORIG-1, ORIG-2] Quale sequenza rispetta integralmente la pipeline Parte A su questa traccia inedita?" options={["Q1: `Membro`, `Sala`, `PrenotazioneSala`, `Utilizzo` (zero FK/metodi); Q2: SSD su `:Membro` e `:System`; Q3: `CoworkingController` (Controller) -> `Sala.isLibera()` / `Utilizzo.calcolaImporto()` (Expert) -> `UtilizzoDAO.save()` (Pure Fabrication & Indirection)", "Q1: inserire `idSalaFK` in `PrenotazioneSala`; Q2: aggiungere `:Serratura` nell'SSD; Q3: calcolare `durata * tariffaOraria` dentro `CoworkingController`", "Q1: disegnare metodi `+ sblocca()` su `Sala`; Q3: accedere al DB SQL direttamente dalla `UI`", "Omettere `CoworkingController` e far parlare `:Membro` direttamente con `:UtilizzoDAO`"]} correctIndex={0} explanation="Anche su un dominio inedito valgono le stesse invarianti: `[ORIG-2]` dominio puro senza FK/metodi + SSD su 2 lifeline; `[ORIG-1]` 3 livelli con Controller Facade, Expert sulle entità e DAO come Pure Fabrication/Indirection." />
+
+<details className="dc-solution">
+<summary>Soluzione Completa Q1 · Q2 · Q3 — Coworking (Traccia Inedita)</summary>
+
+- **Q1 Dominio `[ORIG-2]`:** `Sede` (`1`) `*--` (`1..*`) `Sala` (`codice`, `capienza`, `tariffaOraria`, `stato`); `Membro` (`nome`, `email`, `abbonamentoAttivo`) (`1`) — (`0..*`) `PrenotazioneSala` (`data`, `oraInizio`, `oraFine`, `stato`) (`0..*`) — (`1`) `Sala`; `PrenotazioneSala` (`0..1`) — (`0..1`) `Utilizzo` (`oraCheckIn`, `oraCheckOut`, `importo`).
+- **Q2 SSD `[ORIG-2]`:**
+  - UC1: `cercaSaleDisponibili(capienza, inizio, fine)` $\to$ `elencoSale`; `prenotaSala(sala, inizio, fine)` $\to$ `confermaPrenotazione`.
+  - UC2: `effettuaCheckIn(prenotazione)` $\to$ `accessoConsentito`.
+  - UC3: `effettuaCheckOut(utilizzo)` $\to$ `importoFinale, conferma`.
+- **Q3 SD + GRASP + DDP `[ORIG-1]`:** `CoworkingController` (*Controller*) delega a `Membro.hasAbbonamentoAttivo()`, `Sala.isDisponibile(...)`, `Sala.sblocca()` e `Utilizzo.chiudiECalcola(oraFine)` (*Information Expert*), istanzia `PrenotazioneSala` e `Utilizzo` (*Creator*) e persiste tramite `PrenotazioneDAO` / `UtilizzoDAO` (*Pure Fabrication & Indirection*), garantendo *Low Coupling* e *High Cohesion* nel DDP a 3 scomparti.
+
+</details>
+
+</Exercise>

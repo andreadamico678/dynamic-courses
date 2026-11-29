@@ -1,0 +1,513 @@
+---
+title: "2. Pattern Tier 1: I 5 Appelli Ufficiali"
+description: "Esercitazioni complete Q1–Q4 sui 5 pattern GoF comparsi negli appelli 2026: Composite, Strategy, Factory Method, Observer e State."
+sidebar:
+  order: 2
+---
+
+import Divider from "@components/Divider.astro";
+import Exercise from "@components/Exercise.tsx";
+import StepCheck from "@components/StepCheck.tsx";
+
+## 1. Composite — File System (`02/02/2026`)
+
+**Obiettivo:** trattare in modo uniforme `File` (Leaf) e `Directory` (Composite) tramite l'interfaccia comune `FileSystemComponent` (`getSize()`, `print()`), eliminando le due liste separate `files` e `directories` e i doppi cicli `for`.
+
+<Exercise client:load lang="it" id="ex-gof-composite" title="Appello 02/02/2026 — Refactoring Composite (File System)" level="Esame Reale · 10 pt" hint="Directory mantiene una sola List<FileSystemComponent> e delega ricorsivamente getSize() e print().">
+
+<StepCheck client:load lang="it" mode="choice" prompt="Perché il pattern Composite risolve il problema della classe `Directory` originale?" options={["Introduce un'interfaccia comune `FileSystemComponent` implementata sia da `File` (Leaf) sia da `Directory` (Composite), così il client e la stessa `Directory` manipolano un'unica `List<FileSystemComponent>` in modo polimorfico (rispettando OCP)", "Trasforma `File` in una sottoclasse concreta di `Directory`", "Aggiunge un controllo `if (obj instanceof File)` dentro `Directory.getSize()`", "Sostituisce `List` con un array statico di stringhe"]} correctIndex={0} explanation="Con l'interfaccia comune `FileSystemComponent`, `Directory` non distingue più tra `File` e sotto-`Directory`: ogni nuovo tipo di nodo (es. `Link`) si aggiunge senza modificare `Directory` (OCP)." />
+
+<details className="dc-solution">
+<summary>Soluzione Completa Q1 · Q2 · Q3 · Q4 — Composite</summary>
+
+#### Q1 — Motivazione (3–4 righe)
+Nell'implementazione iniziale `Directory` gestisce due liste separate (`List<File>` e `List<Directory>`) e duplica la logica nei metodi `getSize()` e `print()`. Ciò viola **OCP** e **Low Coupling**, poiché introdurre un nuovo elemento (es. collegamento simbolico) costringe a modificare `Directory` e ogni client. Il pattern **Composite** introduce l'interfaccia comune `FileSystemComponent` per trattare nodi foglia e contenitori ad albero in modo uniforme tramite polimorfismo.
+
+#### Q2 — Codice Java
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+public interface FileSystemComponent {
+    int getSize();
+    void print();
+}
+
+public class File implements FileSystemComponent {
+    private String name;
+    private int size;
+
+    public File(String name, int size) {
+        this.name = name;
+        this.size = size;
+    }
+
+    @Override
+    public int getSize() {
+        return size;
+    }
+
+    @Override
+    public void print() {
+        System.out.println("File: " + name + " (" + size + " KB)");
+    }
+}
+
+public class Directory implements FileSystemComponent {
+    private String name;
+    private List<FileSystemComponent> children = new ArrayList<>();
+
+    public Directory(String name) {
+        this.name = name;
+    }
+
+    public void add(FileSystemComponent component) {
+        children.add(component);
+    }
+
+    @Override
+    public int getSize() {
+        int total = 0;
+        for (FileSystemComponent c : children) {
+            total += c.getSize();
+        }
+        return total;
+    }
+
+    @Override
+    public void print() {
+        System.out.println("Directory: " + name);
+        for (FileSystemComponent c : children) {
+            c.print();
+        }
+    }
+}
+```
+
+#### Q3 — Diagramma UML
+<figure id="fig-gof-composite" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/software-engineering/gof-composite.svg" alt="Diagramma delle classi UML per il pattern Composite su FileSystemComponent, File e Directory." />
+  <figcaption>UML Composite: `File` e `Directory` realizzano `FileSystemComponent`; `Directory` aggrega `0..*` `FileSystemComponent`.</figcaption>
+</figure>
+
+#### Q4 — Client `main`
+```java
+public static void main(String[] args) {
+    Directory root = new Directory("root");
+    FileSystemComponent f1 = new File("file1.txt", 10);
+    FileSystemComponent f2 = new File("file2.txt", 20);
+    Directory docs = new Directory("docs");
+    docs.add(new File("readme.md", 5));
+
+    root.add(f1);
+    root.add(f2);
+    root.add(docs);
+
+    root.print();
+    System.out.println("Total size: " + root.getSize() + " KB");
+}
+```
+
+</details>
+
+</Exercise>
+
+<Divider label="2 · Strategy — Spedizioni E-Commerce (23/02/2026)" />
+
+**Obiettivo:** eliminare la catena `if-else` su `type` dentro `ShippingService` introducendo `ShippingStrategy` (`double calculateCost(double weight);`) e 3 strategie concrete selezionabili a runtime.
+
+<Exercise client:load lang="it" id="ex-gof-strategy" title="Appello 23/02/2026 — Refactoring Strategy (ShippingService)" level="Esame Reale · 10 pt" hint="ShippingService mantiene un riferimento a ShippingStrategy e delega il calcolo senza alcun if-else.">
+
+<StepCheck client:load lang="it" mode="choice" prompt="Qual è il difetto principale di `ShippingService` prima del refactoring e come lo risolve Strategy?" options={["La catena `if-else` su `type` viola OCP e SRP; Strategy incapsula ogni formula in una classe concreta dietro `ShippingStrategy`, permettendo a `ShippingService` di delegare e cambiare politica a runtime via `setStrategy()`", "Mancano gli attributi `static` dentro `ShippingService`", "Il metodo `calculateShippingCost` dovrebbe restituire `String` anziché `double`", "Strategy obbliga a riavviare l'applicazione per cambiare algoritmo"]} correctIndex={0} explanation="Sostituire `if-else` con polimorfismo dietro `ShippingStrategy` chiude `ShippingService` alle modifiche (OCP) e rende la politica intercambiabile a runtime." />
+
+<details className="dc-solution">
+<summary>Soluzione Completa Q1 · Q2 · Q3 · Q4 — Strategy</summary>
+
+#### Q1 — Motivazione (3–4 righe)
+Il metodo `calculateShippingCost(type, weight)` usa una catena `if-else` su stringhe per selezionare la tariffa, violando **OCP** e **SRP**: ogni nuova modalità di spedizione obbliga a modificare `ShippingService` e non consente di cambiare politica dinamicamente per una singola istanza. Il pattern **Strategy** isola ogni algoritmo di calcolo in una classe dedicata che implementa `ShippingStrategy`, rendendoli intercambiabili a runtime.
+
+#### Q2 — Codice Java
+```java
+public interface ShippingStrategy {
+    double calculateCost(double weight);
+}
+
+public class StandardShipping implements ShippingStrategy {
+    @Override
+    public double calculateCost(double weight) {
+        return weight * 2.0;
+    }
+}
+
+public class ExpressShipping implements ShippingStrategy {
+    @Override
+    public double calculateCost(double weight) {
+        return weight * 5.0;
+    }
+}
+
+public class InternationalShipping implements ShippingStrategy {
+    @Override
+    public double calculateCost(double weight) {
+        return weight * 10.0 + 15.0;
+    }
+}
+
+public class ShippingService {
+    private ShippingStrategy strategy;
+
+    public ShippingService(ShippingStrategy strategy) {
+        this.strategy = strategy;
+    }
+
+    public void setStrategy(ShippingStrategy strategy) {
+        this.strategy = strategy;
+    }
+
+    public double calculateShippingCost(double weight) {
+        return strategy.calculateCost(weight);
+    }
+}
+```
+
+#### Q3 — Diagramma UML
+<figure id="fig-gof-strategy" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/software-engineering/gof-strategy.svg" alt="Diagramma delle classi UML per il pattern Strategy su ShippingService e ShippingStrategy." />
+  <figcaption>UML Strategy: `ShippingService` (Context) delega a `ShippingStrategy` realizzata dalle tre strategie concrete.</figcaption>
+</figure>
+
+#### Q4 — Client `main`
+```java
+public static void main(String[] args) {
+    double weight = 3.5;
+    ShippingService service = new ShippingService(new StandardShipping());
+    System.out.println("Standard: " + service.calculateShippingCost(weight));
+
+    service.setStrategy(new ExpressShipping());
+    System.out.println("Express: " + service.calculateShippingCost(weight));
+}
+```
+
+</details>
+
+</Exercise>
+
+<Divider label="3 · Factory Method — Generatore Documenti (29/06/2026)" />
+
+**Obiettivo:** sostituire gli `if-else` di creazione dentro `DocumentManager` introducendo la classe astratta `DocumentCreator` (`abstract Document createDocument(String title)` + `generateDocument(String title)`), l'interfaccia `Document` e i creator/prodotti concreti.
+
+<Exercise client:load lang="it" id="ex-gof-factory" title="Appello 29/06/2026 — Refactoring Factory Method (Documenti)" level="Esame Reale · 10 pt" hint="generateDocument(title) nella classe astratta chiama createDocument(title) e poi doc.generate().">
+
+<StepCheck client:load lang="it" mode="choice" prompt="In `DocumentCreator`, quale relazione intercorre tra `generateDocument(title)` e `createDocument(title)`?" options={["`generateDocument(title)` chiama il factory method astratto `createDocument(title)` per ottenere un `Document` polimorfico ed esegue `doc.generate()` senza conoscere la classe concreta istanziata", "`generateDocument(title)` usa `if (title.endsWith('.pdf')) new PDFDocument()`", "`createDocument(title)` è `static` e non può essere sovrascritto dalle sottoclassi", "`DocumentCreator` implementa `Document` direttamente"]} correctIndex={0} explanation="La superclasse `DocumentCreator` orchestra il flusso (`generateDocument`) delegando l'istanziazione concreta alle sottoclassi tramite il factory method `createDocument`." />
+
+<details className="dc-solution">
+<summary>Soluzione Completa Q1 · Q2 · Q3 · Q4 — Factory Method</summary>
+
+#### Q1 — Motivazione (3–4 righe)
+`DocumentManager` accoppia la logica di generazione alla costruzione concreta dei documenti mediante `if-else` e chiamate `new PDFDocument(...)` / `new WordDocument(...)`. Ciò viola **OCP** e **DIP**: aggiungere un nuovo formato richiede di modificare `DocumentManager`. Il pattern **Factory Method** delega la creazione alle sottoclassi di `DocumentCreator`, disaccoppiando il flusso `generateDocument()` dai prodotti concreti.
+
+#### Q2 — Codice Java
+```java
+public interface Document {
+    void generate();
+}
+
+public class PDFDocument implements Document {
+    private String title;
+    public PDFDocument(String title) { this.title = title; }
+    @Override
+    public void generate() {
+        System.out.println("Generating PDF document: " + title + ".pdf");
+    }
+}
+
+public class WordDocument implements Document {
+    private String title;
+    public WordDocument(String title) { this.title = title; }
+    @Override
+    public void generate() {
+        System.out.println("Generating Word document: " + title + ".docx");
+    }
+}
+
+public class HTMLDocument implements Document {
+    private String title;
+    public HTMLDocument(String title) { this.title = title; }
+    @Override
+    public void generate() {
+        System.out.println("Generating HTML document: " + title + ".html");
+    }
+}
+
+public abstract class DocumentCreator {
+    public abstract Document createDocument(String title);
+
+    public void generateDocument(String title) {
+        Document doc = createDocument(title);
+        doc.generate();
+    }
+}
+
+public class PDFDocumentCreator extends DocumentCreator {
+    @Override
+    public Document createDocument(String title) {
+        return new PDFDocument(title);
+    }
+}
+
+public class WordDocumentCreator extends DocumentCreator {
+    @Override
+    public Document createDocument(String title) {
+        return new WordDocument(title);
+    }
+}
+
+public class HTMLDocumentCreator extends DocumentCreator {
+    @Override
+    public Document createDocument(String title) {
+        return new HTMLDocument(title);
+    }
+}
+```
+
+#### Q3 — Diagramma UML
+<figure id="fig-gof-factory-method" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/software-engineering/gof-factory-method.svg" alt="Diagramma delle classi UML per il pattern Factory Method su DocumentCreator e Document." />
+  <figcaption>UML Factory Method: gerarchia parallela tra `DocumentCreator` (creator) e `Document` (product).</figcaption>
+</figure>
+
+#### Q4 — Client `main`
+```java
+public static void main(String[] args) {
+    String title = "Relazione progetto Ingegneria del Software";
+    DocumentCreator creator = new PDFDocumentCreator();
+    creator.generateDocument(title);
+
+    creator = new HTMLDocumentCreator();
+    creator.generateDocument(title);
+}
+```
+
+</details>
+
+</Exercise>
+
+<Divider label="4 · Observer — Sensore Temperatura (20/07/2026) [ORIG-3]" />
+
+**Obiettivo:** disaccoppiare `TemperatureSensor` da `Display`, `AlarmSystem` e `Logger` introducendo l'interfaccia `Observer` (`update(double temperature)`) e i metodi di gestione iscrizioni (`addObserver`, `removeObserver`, `notifyObservers`). *Nota di sicurezza:* evita **Tight Observer Loop** (cicli infiniti in cui un Observer dentro `update()` modifica nuovamente il Subject scatenando notifiche ricorsive).
+
+<Exercise client:load lang="it" id="ex-gof-observer" title="Appello 20/07/2026 — Refactoring Observer (TemperatureSensor)" level="Esame Reale · 10 pt" hint="setTemperature() aggiorna il valore e invoca notifyObservers(), senza alcun `new Display()`.">
+
+<StepCheck client:load lang="it" mode="choice" prompt="Quale errore grave presenta `TemperatureSensor` prima del refactoring e come lo corregge Observer?" options={["Istanzia direttamente `Display`, `AlarmSystem` e `Logger` dentro `setTemperature()` violando Low Coupling, DIP e OCP; con Observer mantiene solo una `List<Observer>` e notifica polimorficamente tutti gli iscritti", "Usa troppi cicli `while`", "Espone `temperature` come `public`", "Non eredita da `Thread`"]} correctIndex={0} explanation="Nel codice iniziale `TemperatureSensor` è rigidamente accoppiato alle classi concrete dei destinatari; con `Observer` dipende solo dall'interfaccia e consente registrazione/rimozione dinamica." />
+
+<details className="dc-solution">
+<summary>Soluzione Completa Q1 · Q2 · Q3 · Q4 — Observer</summary>
+
+#### Q1 — Motivazione (3–4 righe)
+In `TemperatureSensor.setTemperature()` il sensore istanzia e invoca direttamente `Display`, `AlarmSystem` e `Logger`. Questo crea **alto accoppiamento** e viola **OCP** e **DIP**: non è possibile aggiungere o rimuovere destinatari a runtime senza modificare `TemperatureSensor`. Il pattern **Observer** introduce l'interfaccia `Observer`, consentendo al Subject di notificare automaticamente una lista dinamica di osservatori senza conoscerne le classi concrete.
+
+#### Q2 — Codice Java
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+public interface Observer {
+    void update(double temperature);
+}
+
+public class TemperatureSensor {
+    private double temperature;
+    private List<Observer> observers = new ArrayList<>();
+
+    public void addObserver(Observer o) {
+        observers.add(o);
+    }
+
+    public void removeObserver(Observer o) {
+        observers.remove(o);
+    }
+
+    private void notifyObservers() {
+        for (Observer o : observers) {
+            o.update(temperature);
+        }
+    }
+
+    public void setTemperature(double temperature) {
+        this.temperature = temperature;
+        notifyObservers();
+    }
+}
+
+public class Display implements Observer {
+    @Override
+    public void update(double temperature) {
+        System.out.println("Display: " + temperature + " C");
+    }
+}
+
+public class AlarmSystem implements Observer {
+    @Override
+    public void update(double temperature) {
+        if (temperature > 30.0) {
+            System.out.println("ALARM! High temperature: " + temperature + " C");
+        }
+    }
+}
+
+public class Logger implements Observer {
+    @Override
+    public void update(double temperature) {
+        System.out.println("Log recorded: " + temperature + " C");
+    }
+}
+```
+
+#### Q3 — Diagramma UML
+<figure id="fig-gof-observer" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/software-engineering/gof-observer.svg" alt="Diagramma delle classi UML per il pattern Observer su TemperatureSensor e Observer." />
+  <figcaption>UML Observer: `TemperatureSensor` mantiene `0..*` riferimenti all'interfaccia `Observer`, implementata dagli osservatori concreti.</figcaption>
+</figure>
+
+#### Q4 — Client `main`
+```java
+public static void main(String[] args) {
+    TemperatureSensor sensor = new TemperatureSensor();
+    Observer display = new Display();
+    Observer alarm = new AlarmSystem();
+    Observer logger = new Logger();
+
+    sensor.addObserver(display);
+    sensor.addObserver(alarm);
+    sensor.addObserver(logger);
+
+    sensor.setTemperature(25.5);
+    sensor.removeObserver(logger);
+    sensor.setTemperature(31.0);
+}
+```
+
+</details>
+
+</Exercise>
+
+<Divider label="5 · State — Stati della Stampante (09/09/2026)" />
+
+**Obiettivo:** eliminare le catene `if-else` sulla stringa `state` in tutti i metodi di `Printer` introducendo `PrinterState` (`printDocument()`, `finishPrinting()`, `loadPaper()`) e gli stati concreti `ReadyState`, `PrintingState`, `OutOfPaperState`.
+
+<Exercise client:load lang="it" id="ex-gof-state" title="Appello 09/09/2026 — Refactoring State (Printer)" level="Esame Reale · 10 pt" hint="Ogni stato concreto riceve `Printer` nel costruttore e invoca `printer.setState(...)` per effettuare la transizione.">
+
+<StepCheck client:load lang="it" mode="choice" prompt="Nel pattern State applicato a `Printer`, dove vengono gestite le transizioni di stato (es. da `ReadyState` a `PrintingState`)?" options={["Dentro i metodi delle classi stato concrete (`ReadyState`, `PrintingState`, `OutOfPaperState`) chiamando `printer.setState(...)`", "Dentro un blocco `switch (state)` in `Printer.printDocument()`", "Direttamente nel `main` del client dopo ogni operazione", "Nel costruttore dell'interfaccia `PrinterState`"]} correctIndex={0} explanation="A differenza di Strategy (dove il client cambia algoritmo), in State ogni stato incapsula sia il comportamento sia la regola di transizione chiamando `printer.setState(...)`." />
+
+<details className="dc-solution">
+<summary>Soluzione Completa Q1 · Q2 · Q3 · Q4 — State</summary>
+
+#### Q1 — Motivazione (3–4 righe)
+In `Printer`, ogni metodo (`printDocument`, `finishPrinting`, `loadPaper`) replica catene `if-else` basate sulla stringa `state`, violando **OCP** e **SRP**: aggiungere un nuovo stato (es. *Paused* o *Error*) costringe a modificare tutti i metodi della classe. Il pattern **State** delega ogni operazione all'oggetto `PrinterState` corrente e incapsula comportamento e transizioni di ciascuno stato in classi dedicate.
+
+#### Q2 — Codice Java
+```java
+public interface PrinterState {
+    void printDocument();
+    void finishPrinting();
+    void loadPaper();
+}
+
+public class Printer {
+    private PrinterState state;
+
+    public Printer(PrinterState initialState) {
+        this.state = initialState;
+    }
+
+    public void setState(PrinterState state) {
+        this.state = state;
+    }
+
+    public void printDocument() { state.printDocument(); }
+    public void finishPrinting() { state.finishPrinting(); }
+    public void loadPaper() { state.loadPaper(); }
+}
+
+public class ReadyState implements PrinterState {
+    private Printer printer;
+    public ReadyState(Printer printer) { this.printer = printer; }
+
+    @Override
+    public void printDocument() {
+        System.out.println("Printing document...");
+        printer.setState(new PrintingState(printer));
+    }
+    @Override
+    public void finishPrinting() {
+        System.out.println("No printing operation in progress.");
+    }
+    @Override
+    public void loadPaper() {
+        System.out.println("Paper loading operation not required.");
+    }
+}
+
+public class PrintingState implements PrinterState {
+    private Printer printer;
+    public PrintingState(Printer printer) { this.printer = printer; }
+
+    @Override
+    public void printDocument() {
+        System.out.println("Cannot print: printer is already printing.");
+    }
+    @Override
+    public void finishPrinting() {
+        System.out.println("Printing completed.");
+        printer.setState(new OutOfPaperState(printer));
+    }
+    @Override
+    public void loadPaper() {
+        System.out.println("Cannot load paper while printing.");
+    }
+}
+
+public class OutOfPaperState implements PrinterState {
+    private Printer printer;
+    public OutOfPaperState(Printer printer) { this.printer = printer; }
+
+    @Override
+    public void printDocument() {
+        System.out.println("Cannot print: out of paper.");
+    }
+    @Override
+    public void finishPrinting() {
+        System.out.println("No printing operation in progress.");
+    }
+    @Override
+    public void loadPaper() {
+        System.out.println("Paper loaded.");
+        printer.setState(new ReadyState(printer));
+    }
+}
+```
+
+#### Q3 — Diagramma UML
+<figure id="fig-gof-state" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/software-engineering/gof-state.svg" alt="Diagramma delle classi UML per il pattern State su Printer e PrinterState." />
+  <figcaption>UML State: `Printer` delega a `PrinterState` e le classi stato concrete mantengono il riferimento a `Printer` per eseguire `setState()`.</figcaption>
+</figure>
+
+#### Q4 — Client `main`
+```java
+public static void main(String[] args) {
+    Printer printer = new Printer(null);
+    printer.setState(new ReadyState(printer));
+
+    printer.printDocument();   // Ready -> Printing
+    printer.printDocument();   // Already printing
+    printer.finishPrinting();  // Printing -> OutOfPaper
+    printer.loadPaper();       // OutOfPaper -> Ready
+    printer.printDocument();   // Ready -> Printing
+}
+```
+*(Nota: in alternativa il costruttore di `Printer` può inizializzare internamente `this.state = new ReadyState(this);` per rendere immediato `new Printer()`.)*
+
+</details>
+
+</Exercise>

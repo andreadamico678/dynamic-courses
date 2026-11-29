@@ -25,7 +25,7 @@ Which constant offsets convert between ASCII digits/letters and integer indices 
 - `'0'`–`'9'` $\leftrightarrow 0$–$9$: subtract/add **`48`** (`0x30`).
 - `'A'`–`'Z'` $\leftrightarrow 0$–$25$: subtract/add **`65`**.
 - `'a'`–`'z'` $\leftrightarrow 0$–$25$: subtract/add **`97`**.
-- Case flip (`'A'` $\leftrightarrow$ `'a'`): add/subtract **`32`**.
+- Case conversion: add **`32`** (`'A'`–`'Z'` $\to$ `'a'`–`'z'`); subtract **`32`** (`'a'`–`'z'` $\to$ `'A'`–`'Z'`).
 
 ---
 

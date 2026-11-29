@@ -1,0 +1,73 @@
+---
+title: "1. Modello di Dominio (Q1)"
+description: "Step 1 della pipeline Parte A: classi concettuali, attributi primitivi, molteplicità, composizione e classi di associazione."
+sidebar:
+  order: 1
+---
+
+import Divider from "@components/Divider.astro";
+import Callout from "@components/Callout.astro";
+import Exercise from "@components/Exercise.tsx";
+import StepCheck from "@components/StepCheck.tsx";
+
+## Procedura Meccanica dal Testo al Diagramma
+
+Il Modello di Dominio (**Q1**, 4–5 punti) descrive i **concetti reali del problema**, applicando la **Regola 4** (*separare Cosa da Come*): modella ciò che esiste nel dominio applicativo, ignorando completamente codice Java, UI e tabelle SQL.
+
+1. **Estrai i sostantivi** dal contesto e dagli scenari UC1–UC4: scarta gli attori esterni non memorizzati (se non hanno dati propri) e i concetti sinonimi; tieni entità fisiche, ruoli con dati (`UtenteRegistrato`, `Studente`, `Medico`) ed eventi/transazioni (`Prenotazione`, `Noleggio`, `Ordine`, `Prestito`, `RichiestaManutenzione`).
+2. **Disegna box a 2 scomparti:** solo `NomeClasse` sopra e `attributiPrimitivi` sotto (stringhe, numeri, date, booleani, enum di stato).
+3. **Collega con associazioni orientate e molteplicità:** scrivi un verbo breve (`prenota`, `contiene`, `assegnato a`) e fissa le cardinalità esatte ai due estremi (`1`, `0..1`, `*` / `0..*`, `1..*`).
+4. **Applica rombi e classi di associazione:** usa composizione (`*--`), aggregazione (`o--`) o classe di associazione tratteggiata dove richiesto dalla semantica.
+
+<figure id="fig-uml-domain-rules" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/software-engineering/uml-domain-rules.svg" alt="Regole UML del Modello di Dominio: box a 2 scomparti, composizione, aggregazione, classe di associazione e divieti." />
+  <figcaption>Struttura canonica del Modello di Dominio: due scomparti, rombo pieno per composizione, rombo vuoto per aggregazione, tratteggio per classe di associazione.</figcaption>
+</figure>
+
+<Divider label="1 · Regole di Modellazione e Distinzioni d'Esame" />
+
+### Composizione vs Aggregazione
+
+* **Composizione (rombo pieno `*--` sul Tutto):** la Parte **non può esistere** senza il Tutto; se il Tutto viene eliminato, spariscono anche le Parti.
+  * *Esempi d'esame:* `Ordine *-- RigaOrdine` (E-commerce), `Azienda *-- Veicolo` (se la flotta è di proprietà esclusiva), `Corso *-- Appello` (SmartExam).
+* **Aggregazione (rombo vuoto `o--` sul Tutto):** la Parte **ha vita indipendente** e può esistere anche fuori dal contenitore.
+  * *Esempi d'esame:* `Catalogo o-- Prodotto`, `Catalogo o-- Libro` (un prodotto o un libro esiste indipendentemente dal catalogo o da uno specifico ordine).
+
+### Classe di Associazione ($N:M$ con attributi propri)
+
+Quando una relazione molti-a-molti possiede **attributi propri** (es. date, voto, costo, stato), non puoi metterli né in una classe né nell'altra: inserisci una **Classe di Associazione** collegata con linea tratteggiata alla linea dell'associazione (oppure reificala con due associazioni `1..*`).
+
+* *Esempi d'esame:*
+  * `UtenteRegistrato` — `Veicolo` $\implies$ `Prenotazione` (`dataInizio`, `dataFine`, `stato`) o `Noleggio` (`oraInizio`, `oraFine`, `costo`).
+  * `Studente` — `Appello` $\implies$ `Iscrizione` (`dataIscrizione`, `voto`, `esito`).
+  * `Libro` — `Studente` $\implies$ `Prestito` (`dataRichiesta`, `dataScadenza`, `stato`).
+
+<StepCheck client:load lang="it" mode="choice" prompt="In un sistema e-commerce, un `Ordine` contiene più `RigaOrdine` (ciascuna con `quantita` e `prezzoUnitario`), mentre un `Catalogo` raggruppa più `Prodotto`. Come modelli le due relazioni?" options={["Ordine --* RigaOrdine (composizione) e Catalogo --o Prodotto (aggregazione)", "Ordine --o RigaOrdine (aggregazione) e Catalogo --* Prodotto (composizione)", "Entrambe con classe di associazione", "Entrambe con attributo `idOrdine` dentro RigaOrdine"]} correctIndex={0} explanation="Una RigaOrdine non ha senso né ciclo di vita al di fuori del proprio Ordine (composizione a rombo pieno); un Prodotto esiste indipendentemente dal Catalogo (aggregazione a rombo vuoto)." />
+
+<Divider label="2 · Regole Eliminatorie (Hard Fail)" />
+
+<Callout type="warning" title="Errori che Azzerano Q1">
+
+1. **Zero metodi:** non scrivere mai `calcolaTotale()`, `verificaDisponibilita()` o costruttori nel Modello di Dominio.
+2. **Zero visibilità UML:** non mettere `-`, `+` o `#` davanti agli attributi concettuali.
+3. **Zero Foreign Key / ID software:** vietato scrivere `idUtente`, `idVeicolo`, `codiceOrdineFK` per simulare legami tra classi: in UML la relazione è già rappresentata dalla **linea di associazione**! (Sono ammessi solo identificatori naturali reali citati dal testo, come `targa`, `ISBN`, `codiceFiscale`.)
+4. **Zero classi software:** vietato disegnare `Controller`, `UI`, `Database`, `DAO`, `List<T>` o `ArrayList`.
+
+</Callout>
+
+<Divider label="3 · Sintesi e Verifica [ORIG-2]" />
+
+| Elemento | Corretto in Q1 | Errore Eliminatorio |
+|---|---|---|
+| **Box classe** | 2 scomparti (`Nome` \| `attributi`) | 3 scomparti con metodi o visibilità `+/-` |
+| **Relazione tra entità** | Linea con verbo + molteplicità (`1`, `0..*`) | Attributo FK (`idStudente`, `idCorso`) |
+| **Legame di vita** | Composizione (`*--`) se dipendente; Aggregazione (`o--`) se indipendente | Usare `*--` su entità autonome (es. `Studente`–`Corso`) |
+| **Attributi su $N:M$** | Classe di associazione tratteggiata | Duplicare gli attributi su entrambi i lati |
+
+<Exercise client:load lang="it" id="ex-pa-1" title="Verifica Q1 — SmartExam (Modello di Dominio)" level="Base" hint="Controlla che non ci siano chiavi esterne, metodi o classi software.">
+
+Nel sistema **SmartExam** (`Studente`, `Docente`, `Corso`, `Appello`, `Iscrizione`), uno studente si iscrive a un appello di un corso e il docente pubblica il voto.
+
+<StepCheck client:load lang="it" mode="choice" prompt="Quale tra le seguenti scelte rende INVALIDO il Modello di Dominio di SmartExam?" options={["Inserire `Iscrizione` come classe di associazione tra `Studente` e `Appello` con attributi `dataIscrizione` e `voto`", "Collegare `Corso` e `Appello` tramite composizione (`1` a `0..*`)", "Inserire l'attributo `idStudente` dentro la classe `Iscrizione` e il metodo `+ registraEsito()` dentro `Appello`", "Indicare la molteplicità `1..*` tra `Docente` e `Corso`"]} correctIndex={2} explanation="Nel Modello di Dominio le relazioni sostituiscono le chiavi esterne (`idStudente`) e non esistono metodi (`+ registraEsito()`) né simboli di visibilità." />
+
+</Exercise>

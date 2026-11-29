@@ -1,0 +1,70 @@
+---
+title: "4. Diagramma delle Classi di Progetto (Q3)"
+description: "Step 4 della pipeline Parte A: passaggio dai Sequence Diagram al DDP a 3 scomparti con navigabilità, collezioni tipizzate e chiusura 1:1."
+sidebar:
+  order: 4
+---
+
+import Divider from "@components/Divider.astro";
+import Callout from "@components/Callout.astro";
+import Exercise from "@components/Exercise.tsx";
+import StepCheck from "@components/StepCheck.tsx";
+
+## Dal Dominio e dai Sequence Diagram al DDP
+
+Il Diagramma delle Classi di Progetto (**DDP**, parte statica di Q3) trasforma le entità concettuali di Q1 e le interazioni di Q3 in classi software reali pronte per l'implementazione Java.
+
+### Procedura di Costruzione Meccanica
+
+1. **Box a 3 scomparti:**
+   - **Scomparto 1:** `NomeClasse` (Controller, Entità di Dominio, `*DAO`).
+   - **Scomparto 2 (Attributi privati `-`):** tutti i campi con visibilità `-` e tipo esplicito (`- targa: String`, `- prezzo: double`, `- stato: StatoOrdine`).
+   - **Scomparto 3 (Metodi pubblici `+`):** tutte le operazioni con visibilità `+`, parametri tipizzati e tipo di ritorno (`+ prenota(...): Prenotazione`).
+2. **Navigabilità unidirezionale (`-->`):**
+   - Sostituisci le associazioni bidirezionali generiche di Q1 con frecce orientate `-->` **solo** nella direzione in cui un oggetto invoca l'altro nei Sequence Diagram.
+   - Se la molteplicità all'arrivo è `0..*` o `1..*`, modella il riferimento come collezione tipizzata (es. `- veicoli: List<Veicolo>`).
+3. **Dipendenze (`..>`):** usa una freccia tratteggiata `..>` quando una classe usa/crea temporaneamente un'altra classe senza mantenerne un riferimento permanente come attributo (es. `Controller ..> Prenotazione` per `<<create>>`).
+
+<figure id="fig-uml-ddp-mapping" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/software-engineering/uml-ddp-mapping.svg" alt="Diagramma delle Classi di Progetto (DDP) a 3 scomparti con regola di coerenza 1:1 rispetto ai messaggi nei Sequence Diagram." />
+  <figcaption>DDP a 3 scomparti: visibilità esplicita (`-` / `+`), navigabilità unidirezionale `-->`, dipendenza di creazione `..>` e chiusura 1:1 con i Sequence Diagram.</figcaption>
+</figure>
+
+<Divider label="1 · La Regola d'Oro 1:1 (SD <-> DDP)" />
+
+La rubrica d'esame penalizza pesantemente i DDP slegati dai Sequence Diagram. Prima di consegnare il foglio esegui questo doppio controllo meccanico:
+
+* **Controllo Destra $\to$ Sinistra:** ogni freccia che entra nella lifeline `:ClasseX` in un qualsiasi Sequence Diagram di Q3 **deve esistere** come metodo `+` nello scomparto inferiore di `ClasseX` nel DDP, con **lo stesso nome e gli stessi parametri**.
+* **Controllo Sinistra $\to$ Destra:** nessun metodo "fantasma" nel DDP che non venga mai invocato in almeno un Sequence Diagram (escludendo al più costruttori e banali getter/setter impliciti).
+* **Controllo Navigabilità:** se `ClasseA` invia un messaggio a `ClasseB` nel Sequence Diagram, nel DDP deve esistere un percorso da `ClasseA` a `ClasseB` (`-->` o `..>`).
+
+<StepCheck client:load lang="it" mode="choice" prompt="Nel Sequence Diagram di UC3, `:CarSharingController` invoca `n.termina(oraFine)` su `n:Noleggio` e `v.setStato(DISPONIBILE)` su `v:Veicolo`, mentre `Veicolo` non invia alcun messaggio a `Noleggio`. Come va disegnato il DDP?" options={["Metodi `+ termina(...)` in `Noleggio` e `+ setStato(...)` in `Veicolo`, con frecce di navigabilità da `CarSharingController` verso `Noleggio` e `Veicolo`, ma nessuna freccia da `Veicolo` verso `Noleggio`", "Associazione bidirezionale senza frecce tra `Veicolo` e `Noleggio` e metodi tutti nel Controller", "Box a 2 scomparti senza tipi e senza segni +/-", "Unica classe `CarSharingController` contenente i metodi `termina()` e `setStato()`"]} correctIndex={0} explanation="Il DDP mantiene esattamente i metodi invocati sulle lifeline dei Sequence Diagram e orienta le frecce `-->` solo lungo le direzioni di chiamata reali (riducendo l'accoppiamento)." />
+
+<Callout type="warning" title="Errori Frequenti nel DDP">
+
+1. **Dimenticare le classi `*DAO` nel DDP:** se hai usato `:VeicoloDAO` o `:OrdineDAO` nei Sequence Diagram, devono comparire nel DDP con i relativi metodi (`+ save(...)`, `+ findById(...)`).
+2. **Dimenticare visibilità e tipi:** nel DDP (a differenza del Modello di Dominio) `-`, `+` e i tipi (`String`, `int`, `double`, `boolean`, `List<T>`) sono **obbligatori**.
+3. **Incoerenza dei nomi:** chiamare `confermaOrdine()` nel Sequence Diagram e `registraOrdine()` nel DDP fa perdere punti di coerenza.
+
+</Callout>
+
+<Divider label="2 · Sintesi e Verifica [ORIG-1, ORIG-2]" />
+
+| Confronto Rapido | Q1 — Modello di Dominio | Q3 — DDP |
+|---|---|---|
+| **Scomparti** | 2 (`Nome` \| `attributi`) | 3 (`Nome` \| `- attr: Tipo` \| `+ metodo(): Tipo`) |
+| **Metodi** | Vietati | Obbligatori (match 1:1 con i Sequence Diagram) |
+| **Associazioni** | Concettuali bidirezionali + verbi | Navigabilità `-->`, collezioni `List<T>`, dipendenze `..>` |
+| **Classi software** | Vietate | Obbligatorie (`*Controller`, `*DAO`) |
+
+<Exercise client:load lang="it" id="ex-pa-4" title="Verifica Q3 — Chiusura 1:1 tra SD e DDP" level="Base" hint="Verifica ogni messaggio in ingresso sulle lifeline.">
+
+Nei Sequence Diagram di **SmartExam** compaiono i messaggi:
+- `UI -> SmartExamController : iscriviStudente(studente, appello)`
+- `SmartExamController -> a:Appello : isAperto()`
+- `SmartExamController -> i:Iscrizione : create(studente, a)`
+- `SmartExamController -> IscrizioneDAO : save(i)`
+
+<StepCheck client:load lang="it" mode="choice" prompt="Quale elemento NON può mancare nel DDP di SmartExam per rispettare la Regola 1:1?" options={["La classe `IscrizioneDAO` con `+ save(i: Iscrizione): void` e il metodo `+ isAperto(): boolean` dentro `Appello`", "La classe `SmartExamDatabase` con le tabelle SQL", "L'attributo `idAppello` di tipo `int` dentro `Studente` come chiave esterna", "Un metodo `+ isAperto()` dentro `SmartExamController` al posto di `Appello`"]} correctIndex={0} explanation="Ogni messaggio entrante in una lifeline (`Appello.isAperto()`, `IscrizioneDAO.save(i)`) deve risultare dichiarato come metodo pubblico nella rispettiva classe del DDP." />
+
+</Exercise>

@@ -1,0 +1,67 @@
+---
+title: "3. Sequence Diagram e GRASP (Q3)"
+description: "Step 3 della pipeline Parte A: espansione di :System sui 3 livelli architetturali, template GRASP a 5 etichette e motivazione scritta obbligatoria."
+sidebar:
+  order: 3
+---
+
+import Divider from "@components/Divider.astro";
+import Callout from "@components/Callout.astro";
+import Exercise from "@components/Exercise.tsx";
+import StepCheck from "@components/StepCheck.tsx";
+
+## Aprire `:System` sui 3 Livelli Architetturali `[ORIG-1]`
+
+In **Q3 (parte dinamica)** apri la scatola nera `:System` dell'SSD e mostri come gli oggetti software collaborano per ciascuna operazione di sistema individuata in Q2. Per la regola **`[ORIG-1]`** (*High Cohesion & Low Coupling*), struttura ogni Sequence Diagram sui **3 livelli architetturali** da sinistra a destra:
+
+1. **Livello di Presentazione (`:UI` / vista):** invia solo l'evento d'ingresso al Controller e mostra il risultato (**Separazione Model-View**: nessuna logica di dominio o SQL dentro la UI).
+2. **Livello di Dominio (`:*Controller` + Entità):** il **Controller** riceve l'evento di sistema e delega subito alle entità di dominio (`:Veicolo`, `:Ordine`, `:Prestito`...) che eseguono calcoli e verifiche sui propri dati.
+3. **Livello dei Servizi Tecnici (`:*DAO` / `*Repository`):** isola lettura/scrittura su database evitando l'anti-pattern dell'**architettura Database-Driven** (dove le entità o la UI parlano direttamente in SQL).
+
+<figure id="fig-uml-sd-3layer" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/software-engineering/uml-sd-3layer.svg" alt="Sequence Diagram di progetto a 3 livelli con etichette GRASP: Controller, Information Expert, Creator, Pure Fabrication, Low Coupling e High Cohesion." />
+  <figcaption>Schema standard di Sequence Diagram di Q3: Presentazione (`:UI`) $\to$ Dominio (`Controller` + Entità Expert/Creator) $\to$ Servizi Tecnici (`DAO`, Pure Fabrication &amp; Indirection).</figcaption>
+</figure>
+
+<Divider label="1 · Catena GRASP Standard (Controller, Creator, Expert, Pure Fabrication, Indirection)" />
+
+Ogni traccia d'esame chiede esplicitamente di *"evidenziare e motivare i pattern GRASP utilizzati"*. Applica questa catena fissa `[ORIG-1]`:
+
+| Pattern GRASP | Dove si applica sempre | Cosa scrivere nella motivazione d'esame |
+|---|---|---|
+| **1. Controller** *(Facade o Use-Case)* | Sulla prima classe dopo la UI (`:*Controller`) | *"Riceve gli eventi di sistema dalla UI (Facade Controller per sistemi compatti, oppure un Controller dedicato per ciascun Caso d'Uso) delegando subito alle entità per evitare un Controller Gonfio."* |
+| **2. Creator** | Sulla classe che fa `create(...)` / `new` | *"La classe X istanzia Y perché aggrega, contiene o registra le istanze di Y (riducendo l'accoppiamento)."* |
+| **3. Information Expert** | Sulle entità che calcolano o verificano | *"La responsabilità di calcolare/verificare Z è assegnata a E perché E possiede tutti i dati necessari (es. durata, tariffa, copie disponibili)."* |
+| **4. Pure Fabrication & Indirection** | Sulle classi `*DAO` / `*Repository` | *"Le classi DAO sono fabbricazioni pure introdotte per isolare la persistenza e fungono da strato di **Indirection** tra dominio e database, preservando alta coesione e basso accoppiamento."* |
+| **5. Low Coupling & High Cohesion** | Giustificazione trasversale di chiusura | *"Separando Presentazione, Dominio e Servizi Tecnici, ogni classe mantiene responsabilità focalizzate (High Cohesion) e dipendenze minime (Low Coupling)."* |
+
+<StepCheck client:load lang="it" mode="choice" prompt="Nel caso Car Sharing UC3 (Termine noleggio), il `CarSharingController` calcola direttamente `costo = minuti * tariffa` leggendo i campi privati di `Noleggio` tramite getter, invece di chiamare `n.calcolaCosto()`. Quale errore commette?" options={["Viola Creator perché non usa un DAO", "Crea un 'Controller Gonfio' violando Information Expert, High Cohesion e Low Coupling", "Viola l'SSD perché usa 2 lifeline", "Viola il Modello di Dominio perché usa un metodo"]} correctIndex={1} explanation="I dati per calcolare il costo sono dentro `Noleggio`: per Information Expert il metodo `calcolaCosto()` spetta a `Noleggio`, mentre accentrare la logica nel Controller produce un Controller Gonfio a bassa coesione." />
+
+<Divider label="2 · Blocco Testuale Obbligatorio per il Foglio d'Esame" />
+
+Ogni esame richiede di motivare i pattern GRASP per iscritto. Riporta questo blocco di 4–5 righe adattando i nomi delle classi alla traccia:
+
+> **Giustificazione GRASP (Modello Pronto):**
+> - **Controller (Facade):** `<NomeController>` funge da unico punto di ingresso per le operazioni di sistema provenienti dalla UI, delegando immediatamente l'esecuzione per evitare un *Controller Gonfio*.
+> - **Information Expert:** le verifiche di stato e i calcoli (es. `<metodoCalcolo/Verifica>`) sono assegnati alle entità di dominio (`<Entità>`) che detengono i relativi attributi.
+> - **Creator:** `<Contenitore/Controller>` crea le istanze di `<OggettoCreato>` poiché le registra e ne gestisce il ciclo di vita.
+> - **Pure Fabrication:** le classi `<Entità>DAO` disaccoppiano le entità di dominio dalla persistenza dati.
+> - **Low Coupling & High Cohesion:** la separazione a 3 livelli (UI $\to$ Controller $\to$ Dominio $\to$ DAO) mantiene le classi focalizzate e limita le dipendenze inter-strato.
+
+<Callout type="warning" title="Errori che Costano Punti in Q3">
+
+1. **Controller Gonfio:** non lasciare che `:Controller` esegua `if`, cicli di calcolo o controlli al posto delle entità di dominio.
+2. **Dimenticare la creazione (`<<create>>`):** quando uno scenario registra un nuovo oggetto (`Prenotazione`, `Ordine`, `Prestito`, `Richiesta`), mostra esplicitamente il messaggio di creazione `create(...)` verso la nuova lifeline.
+3. **Omettere le motivazioni GRASP:** disegnare i diagrammi senza scrivere il blocco GRASP fa perdere punti sicuri in Q3.
+
+</Callout>
+
+<Divider label="3 · Verifica" />
+
+<Exercise client:load lang="it" id="ex-pa-3" title="Verifica Q3 — Assegnazione GRASP in SmartExam" level="Base" hint="Abbina ciascuna responsabilità al pattern GRASP corretto.">
+
+In **SmartExam UC1**, lo studente conferma l'iscrizione a un `Appello`: il sistema verifica che la data limite non sia superata, verifica che lo studente non sia già iscritto, crea l'oggetto `Iscrizione` e lo salva su database.
+
+<StepCheck client:load lang="it" mode="choice" prompt="Quale coppia di assegnazioni GRASP è progettualmente corretta?" options={["`Appello.isAperto()` per Information Expert + `IscrizioneDAO.save()` per Pure Fabrication", "`SmartExamUI.isAperto()` per Controller + `StudenteDAO.calcolaVoto()` per Creator", "`SmartExamController` esegue tutte le verifiche e salva direttamente in SQL senza DAO", "`Iscrizione` riceve direttamente gli eventi dalla UI come Facade Controller"]} correctIndex={0} explanation="`Appello` possiede la data di chiusura (Information Expert), mentre `IscrizioneDAO` isola l'accesso al DB senza inquinare il dominio (Pure Fabrication)." />
+
+</Exercise>

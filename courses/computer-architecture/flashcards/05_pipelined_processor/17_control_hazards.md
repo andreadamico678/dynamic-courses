@@ -8,7 +8,7 @@ Because stage `IF` must fetch a new instruction on every clock cycle, whereas a 
 
 What is the taken-branch flush penalty $P_{\text{stage}}$ when branches resolve in stage **`ID`**, **`EX`**, or **`MEM`**?
 ?
-$P_{\text{stage}} = \text{stage index} - 1$: **`ID` $\to 1$ cycle**, **`EX` $\to 2$ cycles**, **`MEM` $\to 3$ cycles** (equal to the number of wrong-path instructions already in the pipeline that must be flushed).
+$P_{\text{stage}} = s - 1$: **`ID` ($s = 2$) $\to 1$ cycle**, **`EX` ($s = 3$) $\to 2$ cycles**, **`MEM` ($s = 4$) $\to 3$ cycles** (equal to the number of wrong-path instructions already in the pipeline that must be flushed).
 
 ---
 
@@ -30,7 +30,7 @@ $$\text{Stalls}_{\text{ctrl}} = f_{\text{branch}} \times p_{\text{taken}} \times
 
 What two hardware blocks must be added to stage **`ID`** for **Early Branch Resolution**, and what new data hazard side-effect appears?
 ?
-Add a dedicated **target adder** (`PC + Imm`) and a fast **register comparator** directly in `ID` (cutting flush penalty to $1$ cycle); however, `ALU(i) -> Branch(i+1)` at $k = 1$ now stalls **$+1$ extra cycle** because `ALU` finishes `EX` after `ID` needs the operand (whereas `EX`/`MEM` resolution forwards `ALU -> Branch` with `0` extra stalls).
+Add a dedicated **target adder** (`PC + Imm`) and a fast **register comparator** directly in `ID` (cutting flush penalty to $1$ cycle); however, `ALU(i) -> Branch(i+1)` at $k = 1$ now stalls **$+1$ extra cycle** because `ALU` finishes `EX` after `ID` needs the operand (whereas resolution in stage `EX` or `MEM` forwards `ALU -> Branch` with `0` extra stalls).
 
 ---
 

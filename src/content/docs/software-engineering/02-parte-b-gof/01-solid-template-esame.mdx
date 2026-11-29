@@ -1,0 +1,63 @@
+---
+title: "1. Riferimento SOLID e Template 4-Parti"
+description: "Sintesi essenziale SOLID e Refactoring, 4 code smell, template fisso per Q1-Q4 in Parte B e tabella gemelli strutturali."
+sidebar:
+  order: 1
+---
+
+import Divider from "@components/Divider.astro";
+import Callout from "@components/Callout.astro";
+import Exercise from "@components/Exercise.tsx";
+import StepCheck from "@components/StepCheck.tsx";
+
+## Riferimento Rapido SOLID & Refactoring `[ORIG-1, ORIG-3]`
+
+* **SRP (*Single Responsibility Principle*) `[ORIG-1]`:** una classe deve avere una sola responsabilità (un solo motivo per cambiare); failure mode: *God Class* / *Controller Gonfio*.
+* **ISP (*Interface Segregation Principle*) `[ORIG-1]`:** meglio più interfacce specifiche che una sola interfaccia monolitica; failure mode: *Fat Interface* che costringe i client a implementare metodi vuoti.
+* **OCP (*Open/Closed Principle*) `[ORIG-3]`:** aperto all'estensione, chiuso alle modifiche tramite astrazioni; failure mode: catene `if-else`/`switch` su tipo o stato.
+* **LSP (*Liskov Substitution Principle*) `[ORIG-3]`:** una sottoclasse deve rispettare il contratto comportamentale della superclasse; failure mode classici: *Quadrato che estende Rettangolo* (rompe le invarianti sui lati) e *Pinguino che estende Uccello* lanciando `UnsupportedOperationException` in `volare()`.
+* **DIP (*Dependency Inversion Principle*) `[ORIG-3]`:** moduli alti e bassi dipendono da astrazioni; soluzione operativa: **Constructor Dependency Injection** dell'interfaccia anziché `new Concrete()`.
+* **Refactoring `[ORIG-4]`:** migliora struttura interna e leggibilità **senza alterarne il comportamento esterno osservabile**.
+* **Code Smell Principali & Fix:**
+  - `if-else` / `switch` su tipo o stato $\to$ *Replace Conditional with Polymorphism* (`Strategy`, `State`, `Factory Method`).
+  - `new Concrete()` rigido nel Subject/Client $\to$ iniezione interfaccia (`Observer`, `Adapter`, `Abstract Factory`).
+  - Liste separate per foglia e contenitore $\to$ interfaccia unica ricorsiva (`Composite`).
+  - Esplosione di sottoclassi combinatorie $\to$ composizione dinamica a strati (`Decorator`).
+
+<Divider label="1 · Template Standard di Risposta Q1 – Q4 [ORIG-3]" />
+
+* **Q1 — Motivazione (3–4 righe):**
+  1. Indica il difetto del codice originale (catena `if-else` su `type`/`state`, istanziazioni `new` rigide o doppie liste).
+  2. Nomina esplicitamente la violazione dell'**OCP** (e di **SRP / Low Coupling / DIP**): ogni nuova variante costringe a modificare la classe esistente.
+  3. Spiega come il pattern richiesto introduce un'astrazione comune (interfaccia/classe astratta) permettendo estensioni polimorfiche senza toccare il codice esistente.
+* **Q2 — Codice Java (35–50 righe):**
+  - Rispetta **alla lettera** i nomi di interfaccia, metodi, Context e classi concrete richiesti dalla traccia.
+  - Verifica che **zero `if-else` o `switch` sul tipo/stato** sopravvivano nel codice refactored.
+* **Q3 — Diagramma UML delle Classi:**
+  - Box a 3 scomparti (`Nome` \| `- attr: Tipo` \| `+ metodo(): Tipo`).
+  - Frecce corrette: realizzazione interfaccia (`..|>`), ereditarietà (`--|>`), aggregazione/associazione (`o-->` / `-->`), dipendenza (`..>`).
+* **Q4 — Client `main` (5–10 righe):**
+  - Esegui nell'ordine esatto la sequenza chiesta dalla traccia, dichiarando le variabili con il tipo dell'interfaccia/astrazione per dimostrare il **polimorfismo**.
+
+<Divider label="2 · Spareggio tra i 4 Gemelli Strutturali [ORIG-3]" />
+
+| Coppia | Intento Distintivo (1 Riga) | Struttura / Regola Chiave |
+|---|---|---|
+| **Composite vs Decorator** | `Composite` aggrega **molti** figli (`List<Component>`) per formare un albero parte-tutto; `Decorator` avvolge **un solo** oggetto (`1` riferimento) per aggiungergli responsabilità a strati. | `0..*` figli vs `1` `wrapped` |
+| **Strategy vs State** | `Strategy` incapsula algoritmi alternativi **scelti dal client** dall'esterno; `State` incapsula comportamenti dipendenti dallo stato con **transizioni gestite internamente** tra stati. | Cambio esterno vs autotransizione |
+| **Strategy vs Template Method** | `Strategy` varia l'algoritmo intero tramite **composizione** a runtime dietro un'interfaccia; `Template Method` varia solo singoli passi (*hook*) tramite **ereditarietà** dentro uno scheletro `final`. | Composizione vs ereditarietà |
+| **Factory Method vs Abstract Factory** | `Factory Method` usa **ereditarietà** (un metodo astratto in una classe creatrice per produrre **1** prodotto); `Abstract Factory` usa **composizione** (un'interfaccia factory per produrre **famiglie** di prodotti correlati). | 1 prodotto via sottoclasse vs famiglia via oggetto |
+
+<Callout type="warning" title="Errore Eliminatorio in Parte B">
+
+Lasciare anche un solo `if (type.equals(...))` o `switch (state)` nella classe refactored, oppure dimenticare il frammento `main` in Q4, fa perdere gran parte del punteggio di Parte B.
+
+</Callout>
+
+<Divider label="3 · Verifica Rapida" />
+
+<Exercise client:load lang="it" id="ex-pb-1" title="Verifica Parte B — Riconoscimento Violazioni e Gemelli" level="Base" hint="Collega `if-else` ripetuti a OCP e distingui cambio esterno vs transizione interna.">
+
+<StepCheck client:load lang="it" mode="choice" prompt="In un'applicazione di pagamenti, una classe usa `if (method.equals('CARD')) ... else if (method.equals('PAYPAL')) ...`. Quale principio SOLID viola direttamente questo codice e quale tecnica di refactoring lo risolve?" options={["Viola SRP e si risolve trasformando i campi da `private` a `public`", "Viola OCP (Open/Closed Principle) e si risolve con *Replace Conditional with Polymorphism*", "Viola ISP e si risolve unendo tutte le interfacce in una sola", "Viola il Modello di Dominio perché mancano le Foreign Key"]} correctIndex={1} explanation="Ogni nuovo metodo di pagamento costringe a modificare il blocco `if-else` esistente (violazione OCP); introducendo un'interfaccia comune e classi concrete si sostituisce il condizionale con il polimorfismo." />
+
+</Exercise>

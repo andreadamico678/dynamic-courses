@@ -8,7 +8,7 @@ What are the 5 ordered stages and 4 interstage barrier registers of the classic 
 
 How does pipelining affect **instruction throughput** versus **single-instruction latency**?
 ?
-Pipelining raises **throughput** (up to $1$ instruction retired per faster clock cycle in steady state), while **single-instruction latency** stays similar or **increases** because fast stages wait for the slowest stage plus $k$ register crossings ($k \cdot T_{\text{clk,pipe}}$).
+Pipelining raises **throughput** (up to $1$ instruction retired per faster clock cycle in steady state), while **single-instruction latency** stays similar or **increases** because all $k$ stages run at the slowest stage's clock period $T_{\text{clk,pipe}}$ ($k \cdot T_{\text{clk,pipe}}$).
 
 ---
 

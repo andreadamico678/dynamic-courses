@@ -1,0 +1,308 @@
+---
+title: "3. Pattern Tier 2: I 7 Pattern di Rete di Sicurezza"
+description: "Boilerplate Java, UML e client per tutti i 7 pattern Tier 2 in programma: Decorator, Adapter, Template Method, Singleton, Abstract Factory, Facade e Command."
+sidebar:
+  order: 3
+---
+
+import Divider from "@components/Divider.astro";
+import Callout from "@components/Callout.astro";
+import Exercise from "@components/Exercise.tsx";
+import StepCheck from "@components/StepCheck.tsx";
+
+## 1. Decorator — Sistema di Notifiche (Homework d'Esame) `[ORIG-3]`
+
+**Obiettivo:** aggiungere funzionalità opzionali combinabili (`EncryptedNotifier`, `LoggedNotifier`) sopra `BasicNotifier` senza modificare `BasicNotifier` (**OCP**) e senza esplosione di sottoclassi ereditarie.
+
+<Exercise client:load lang="it" id="ex-gof-decorator" title="Homework — Refactoring Decorator (Notifier)" level="Alta Probabilità · 10 pt" hint="In main, per applicare prima il logging e poi la crittografia al BasicNotifier, si annidano i wrapper dall'esterno o dall'interno secondo l'ordine richiesto.">
+
+<StepCheck client:load lang="it" mode="choice" prompt="[ORIG-3] Quale problema risolve `Decorator` rispetto all'ereditarietà e qual è il suo principale svantaggio se abusato (Q5 dell'Homework)?" options={["Evita l'esplosione combinatoria di sottoclassi permettendo composizione dinamica a runtime; se abusato genera molte piccole classi simili e catene di wrapping difficili da debuggare", "Elimina tutte le interfacce dal programma; se abusato riduce l'uso della RAM", "Permette di avere una sola istanza globale; se abusato blocca il multithreading", "Sostituisce il polimorfismo con `if-else`"]} correctIndex={0} explanation="Decorator compone comportamenti a runtime evitando sottoclassi combinatorie, ma troppe decorazioni annidate aumentano il numero di classi piccole e complicano il debug." />
+
+<details className="dc-solution">
+<summary>Soluzione Completa Q1 · Q2 · Q3 · Q4 · Q5 — Decorator</summary>
+
+#### Q1 — Motivazione
+Con la sola ereditarietà servirebbe una sottoclasse per ogni combinazione (`EncryptedEmailNotifier`, `EncryptedLoggedEmailNotifier`, ...), causando un'esplosione combinatoria di classi e impedendo di attivare/disattivare opzioni a runtime. Il **Decorator** incapsula un riferimento `Notifier` dentro `NotifierDecorator` e avvolge dinamicamente il componente base rispettando **OCP** e **SRP**.
+
+#### Q2 — Codice Java
+```java
+public abstract class NotifierDecorator implements Notifier {
+    protected Notifier wrapped;
+
+    public NotifierDecorator(Notifier wrapped) {
+        this.wrapped = wrapped;
+    }
+
+    @Override
+    public void send(String message) {
+        wrapped.send(message);
+    }
+}
+
+public class EncryptedNotifier extends NotifierDecorator {
+    public EncryptedNotifier(Notifier wrapped) {
+        super(wrapped);
+    }
+
+    @Override
+    public void send(String message) {
+        String encrypted = new StringBuilder(message).reverse().toString();
+        super.send(encrypted);
+    }
+}
+
+public class LoggedNotifier extends NotifierDecorator {
+    public LoggedNotifier(Notifier wrapped) {
+        super(wrapped);
+    }
+
+    @Override
+    public void send(String message) {
+        System.out.println("[LOG] Sending notification: " + message);
+        super.send(message);
+    }
+}
+```
+
+#### Q3 — Diagramma UML
+<figure id="fig-gof-decorator" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/software-engineering/gof-decorator.svg" alt="Diagramma delle classi UML per il pattern Decorator su Notifier." />
+  <figcaption>UML Decorator: `NotifierDecorator` implementa `Notifier` e ne aggrega 1 istanza.</figcaption>
+</figure>
+
+#### Q4 — Client `main` (prima logging, poi crittografia sul `BasicNotifier`)
+```java
+public static void main(String[] args) {
+    Notifier notifier = new LoggedNotifier(
+        new EncryptedNotifier(
+            new BasicNotifier()
+        )
+    );
+    notifier.send("Esame superato");
+}
+```
+
+#### Q5 — Svantaggio dell'uso eccessivo
+L'uso eccessivo genera proliferazione di molte piccole classi simili, codice di inizializzazione verboso con molti livelli annidati (`new A(new B(new C(...)))`) e maggiore difficoltà nel debugging dell'ordine di esecuzione dei decoratori.
+
+</details>
+
+</Exercise>
+
+<Divider label="2 · Adapter (Object Adapter) [ORIG-3]" />
+
+* **Quando si usa (Q1):** devi integrare una classe legacy o libreria esterna (`LegacyGateway`) la cui interfaccia è incompatibile con quella attesa dal client (`PaymentTarget`), senza modificare la classe legacy (**OCP**).
+
+<figure id="fig-gof-adapter" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/software-engineering/gof-adapter.svg" alt="Diagramma delle classi UML per Object Adapter." />
+  <figcaption>UML Object Adapter: `LegacyPaymentAdapter` implementa `PaymentTarget` e delega all'istanza incapsulata di `LegacyGateway`.</figcaption>
+</figure>
+
+```java
+public interface PaymentTarget {
+    void pay(double amount);
+}
+
+public class LegacyGateway { // Adaptee incompatibile (non modificabile)
+    public void executeTx(int cents) {
+        System.out.println("Legacy tx (cents): " + cents);
+    }
+}
+
+public class LegacyPaymentAdapter implements PaymentTarget {
+    private LegacyGateway adaptee;
+
+    public LegacyPaymentAdapter(LegacyGateway adaptee) {
+        this.adaptee = adaptee;
+    }
+
+    @Override
+    public void pay(double amount) {
+        adaptee.executeTx((int) Math.round(amount * 100));
+    }
+}
+
+// Client main:
+PaymentTarget payment = new LegacyPaymentAdapter(new LegacyGateway());
+payment.pay(25.50);
+```
+
+<Divider label="3 · Template Method (Hollywood Principle) [ORIG-3]" />
+
+* **Quando si usa (Q1):** più sottoclassi condividono lo **stesso algoritmo scheletro** ma differiscono in alcuni passi specifici; evita duplicazione e applica il **Principio di Hollywood** (*"Non chiamarci, ti chiameremo noi"*): la superclasse fissa la sequenza in un metodo **`final`** che invoca i metodi **`abstract` / `protected` (*hook*)** implementati dalle sottoclassi.
+
+<figure id="fig-gof-template-method" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/software-engineering/gof-template-method.svg" alt="Diagramma delle classi UML per Template Method." />
+  <figcaption>UML Template Method: `export()` è `final` nella superclasse; le sottoclassi implementano solo gli hook variabili.</figcaption>
+</figure>
+
+```java
+public abstract class DataExporter {
+    public final void export() { // Scheletro fisso non sovrascrivibile
+        openFile();
+        formatHeader();
+        writeBody();
+        closeFile();
+    }
+    protected void openFile() { System.out.println("Open file"); }
+    protected void closeFile() { System.out.println("Close file"); }
+    protected abstract void formatHeader();
+    protected abstract void writeBody();
+}
+
+public class CsvExporter extends DataExporter {
+    @Override protected void formatHeader() { System.out.println("id,name"); }
+    @Override protected void writeBody() { System.out.println("1,Mario"); }
+}
+
+public class JsonExporter extends DataExporter {
+    @Override protected void formatHeader() { System.out.println("["); }
+    @Override protected void writeBody() { System.out.println("{\"id\":1}]"); }
+}
+
+// Client main:
+DataExporter exporter = new CsvExporter();
+exporter.export();
+```
+
+<Divider label="4 · Singleton [ORIG-3]" />
+
+* **Quando si usa (Q1):** garantire che una classe abbia **una sola istanza** nell'intero sistema e fornire un **punto di accesso globale** (`getInstance()`).
+* **Nota Thread-Safety (2 righe):** l'implementazione *lazy* base (`if (instance == null)`) non è sicura con più thread concorrenti; per renderla thread-safe si usa l'inizializzazione *eager* (`private static final ... = new ...()`) oppure `synchronized` / `volatile` con *Double-Checked Locking*.
+
+<figure id="fig-gof-singleton" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/software-engineering/gof-singleton.svg" alt="Diagramma delle classi UML per Singleton." />
+  <figcaption>UML Singleton: attributo statico `- instance` e metodo statico `+ getInstance()` (sottolineati in UML) con costruttore privato.</figcaption>
+</figure>
+
+```java
+public class ConfigManager {
+    private static ConfigManager instance;
+
+    private ConfigManager() {} // Impedisce new ConfigManager() dall'esterno
+
+    public static ConfigManager getInstance() {
+        if (instance == null) {
+            instance = new ConfigManager();
+        }
+        return instance;
+    }
+
+    public String getProperty(String key) {
+        return "value-of-" + key;
+    }
+}
+
+// Client main:
+ConfigManager c1 = ConfigManager.getInstance();
+ConfigManager c2 = ConfigManager.getInstance();
+System.out.println(c1 == c2); // true (stessa unica istanza)
+```
+
+<Divider label="5 · Abstract Factory [ORIG-3]" />
+
+* **Quando si usa (Q1):** devi creare **famiglie di oggetti correlati** (es. `Button` + `Checkbox` per Windows o Mac) garantendo coerenza tra i prodotti della stessa famiglia senza legare il client alle classi concrete (**OCP**, **DIP**).
+
+<figure id="fig-gof-abstract-factory" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/software-engineering/gof-abstract-factory.svg" alt="Diagramma delle classi UML per Abstract Factory." />
+  <figcaption>UML Abstract Factory: `GUIFactory` dichiara i metodi per l'intera famiglia di prodotti (`Button`, `Checkbox`).</figcaption>
+</figure>
+
+```java
+public interface Button { void render(); }
+public interface Checkbox { void render(); }
+public interface GUIFactory {
+    Button createButton();
+    Checkbox createCheckbox();
+}
+
+public class WinButton implements Button { public void render() { System.out.println("WinButton"); } }
+public class WinCheckbox implements Checkbox { public void render() { System.out.println("WinCheckbox"); } }
+public class WinFactory implements GUIFactory {
+    public Button createButton() { return new WinButton(); }
+    public Checkbox createCheckbox() { return new WinCheckbox(); }
+}
+// Analogamente MacFactory -> MacButton, MacCheckbox
+
+// Client main:
+GUIFactory factory = new WinFactory();
+Button btn = factory.createButton();
+Checkbox chk = factory.createCheckbox();
+btn.render();
+chk.render();
+```
+
+<Divider label="6 · Facade [ORIG-1, ORIG-3]" />
+
+* **Quando si usa (Q1):** un client deve interagire con molte classi di un **sottosistema complesso** (`InventoryService`, `PaymentService`, `ShippingService`); **Facade** espone un'unica interfaccia ad alto livello (`OrderFacade`) che coordina il sottosistema riducendo l'accoppiamento del client (**Low Coupling**, `[ORIG-1]`).
+
+<figure id="fig-gof-facade" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/software-engineering/gof-facade.svg" alt="Diagramma delle classi UML per Facade." />
+  <figcaption>UML Facade: il Client invoca solo `OrderFacade`, isolandosi dalle classi interne del sottosistema.</figcaption>
+</figure>
+
+```java
+public class OrderFacade {
+    private InventoryService inv = new InventoryService();
+    private PaymentService pay = new PaymentService();
+    private ShippingService ship = new ShippingService();
+
+    public void placeOrder(String productId, double amount) {
+        if (inv.checkStock(productId)) {
+            pay.charge(amount);
+            ship.dispatch(productId);
+        }
+    }
+}
+
+// Client main:
+OrderFacade order = new OrderFacade();
+order.placeOrder("SKU-42", 49.90);
+```
+
+<Divider label="7 · Command [ORIG-3]" />
+
+* **Quando si usa (Q1):** vuoi **incapsulare una richiesta come oggetto** (`Command` con `execute()` e `undo()`), disaccoppiando chi invoca l'operazione (**Invoker**, es. `RemoteControl`) da chi la esegue concretamente (**Receiver**, es. `Light`), per supportare code, logging o annullamento (*undo*).
+
+<figure id="fig-gof-command" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/software-engineering/gof-command.svg" alt="Diagramma delle classi UML per Command." />
+  <figcaption>UML Command: l'`Invoker` invoca `execute()`/`undo()` sull'interfaccia `Command` senza conoscere il `Receiver`.</figcaption>
+</figure>
+
+```java
+public interface Command {
+    void execute();
+    void undo();
+}
+
+public class Light { // Receiver
+    public void turnOn() { System.out.println("Light ON"); }
+    public void turnOff() { System.out.println("Light OFF"); }
+}
+
+public class LightOnCommand implements Command {
+    private Light light;
+    public LightOnCommand(Light light) { this.light = light; }
+    public void execute() { light.turnOn(); }
+    public void undo() { light.turnOff(); }
+}
+
+public class RemoteControl { // Invoker
+    private Command slot;
+    public void setCommand(Command slot) { this.slot = slot; }
+    public void pressButton() { slot.execute(); }
+    public void pressUndo() { slot.undo(); }
+}
+
+// Client main:
+RemoteControl remote = new RemoteControl();
+remote.setCommand(new LightOnCommand(new Light()));
+remote.pressButton();
+remote.pressUndo();
+```
+
+<Divider label="8 · Sintesi e Verifica Tier 2 [ORIG-1, ORIG-3]" />
+
+<StepCheck client:load lang="it" mode="choice" prompt="[ORIG-3] Quale pattern Tier 2 incapsula una richiesta in un oggetto con `execute()` e `undo()` disaccoppiando Invoker e Receiver?" options={["Facade", "Command", "Adapter", "Abstract Factory"]} correctIndex={1} explanation="Il pattern Command trasforma le richieste in oggetti dotati di `execute()`/`undo()`, separando l'Invoker dal Receiver." />
+
+<StepCheck client:load lang="it" mode="choice" prompt="[ORIG-1, ORIG-3] Quale pattern fornisce un unico punto di ingresso semplificato verso un sottosistema composto da più servizi, riducendo l'accoppiamento del client?" options={["Singleton", "Template Method", "Facade", "Decorator"]} correctIndex={2} explanation="Facade espone un'interfaccia unificata e minimale sopra un sottosistema complesso riducendo il coupling del client." />

@@ -8,7 +8,7 @@ A hardware resource conflict where two or more in-flight instructions in differe
 
 What conflict arises with a **unified single-port memory** (*una sola memoria per dati e istruzioni*), and what is its CPI stall penalty?
 ?
-During stage **`MEM`**, a `lw` or `sw` accesses the single memory port at the exact cycle stage **`IF`** fetches an older+3 instruction, forcing `IF` to stall $1$ cycle:
+During stage **`MEM`**, instruction $i$ (`lw` or `sw`) accesses the single memory port at the exact cycle stage **`IF`** fetches a **younger** instruction ($i + 3$), forcing `IF` to stall $1$ cycle:
 $$\text{Stalls}_{\text{struct}} = \left(f_{\text{load}} + f_{\text{store}}\right) \times 1$$
 
 ---

@@ -1,0 +1,80 @@
+---
+title: "2. System Sequence Diagrams (Q2)"
+description: "Step 2 della pipeline Parte A: traduzione 1:1 degli scenari UC1–UC3 in SSD black-box con esattamente 2 lifeline."
+sidebar:
+  order: 2
+---
+
+import Divider from "@components/Divider.astro";
+import Callout from "@components/Callout.astro";
+import Exercise from "@components/Exercise.tsx";
+import StepCheck from "@components/StepCheck.tsx";
+
+## Traduzione 1:1 dallo Scenario Principale all'SSD
+
+Il System Sequence Diagram (**Q2**, 3–4 punti) richiede di disegnare gli SSD per lo scenario di successo dei **primi 3 casi d'uso** (UC1, UC2, UC3). Applica la **Regola 4** (*Cosa vs Come*): il sistema è trattato come una singola **scatola nera (`:System`)**.
+
+### Procedura Meccanica in 4 Passi
+
+1. **Disegna esattamente 2 lifeline:** a sinistra `:AttorePrincipale` (es. `:UtenteRegistrato`, `:Amministratore`, `:Medico`), a destra `:System`. **Mai** altre lifeline.
+2. **Leggi i passi numerati dello scenario di successo uno per uno:**
+   - Ogni azione in cui l'attore richiede qualcosa o inserisce dati diventa una **freccia continua** da `:Attore` verso `:System`: `nomeOperazione(param1, param2, ...)`.
+   - Ogni risposta visibile del sistema (elenchi, dettagli, conferme, errori/esiti) diventa una **freccia tratteggiata di ritorno** da `:System` verso `:Attore`.
+3. **Esplicita i parametri reali:** se il testo elenca i dati inseriti (es. `targa, modello, marca, anno, km` oppure `codice, nome, descrizione, prezzo, quantita`), inseriscili esplicitamente nella firma della chiamata.
+4. **Usa i frammenti `loop` e `alt` solo dove servono:**
+   - `loop`: quando lo scenario ripete una selezione/inserimento (es. *"seleziona uno o più prodotti"*, *"inserisce per ciascuno studente l'esito"*).
+   - `alt`: quando lo scenario prevede esplicitamente rami alternativi o condizioni opzionali (sebbene i testi chiedano quasi sempre solo lo scenario di successo principale).
+
+<figure id="fig-uml-ssd-template" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/software-engineering/uml-ssd-template.svg" alt="Template SSD UML con esattamente 2 lifeline (:UtenteRegistrato e :System), frecce continue con parametri, ritorni tratteggiati e frammento loop." />
+  <figcaption>Struttura canonica di un SSD: due sole lifeline, messaggi di sistema parametrizzati verso `:System`, ritorni tratteggiati e collegamento 1:1 con i Sequence Diagram di Q3.</figcaption>
+</figure>
+
+<Divider label="1 · Regola di Granularità e Divieti" />
+
+### Verifiche Interne vs Eventi di Sistema
+
+* **Non disegnare frecce per le verifiche interne:** passi come *"Il sistema verifica la disponibilità del veicolo"* o *"Il sistema calcola il totale"* avvengono **dentro** `:System`, quindi nell'SSD **non** diventano messaggi separati tra attore e sistema (verranno espansi in Q3!).
+* **Accorpa passi UI banali:** *"1. L'amministratore richiede l'inserimento; 2. Il sistema chiede i dati; 3. L'amministratore inserisce i dati"* può essere reso sia con i 2 scambi espliciti sia direttamente con `inserisciProdotto(codice, nome, descrizione, prezzo, quantita)` e ritorno `confermaInserimento`. L'importante è che **nessuna operazione di input manchi**.
+
+<StepCheck client:load lang="it" mode="choice" prompt="Nello scenario UC2 di Car Sharing, il passo 2 recita: 'Il sistema verifica l'esistenza di una prenotazione valida' e il passo 3: 'Il sistema abilita l'accesso al veicolo'. Come li rappresenti nell'SSD?" options={["Come messaggi da :System verso :PrenotazioneDAO e :Veicolo", "Non si rappresentano come frecce separate nell'SSD perché sono elaborazioni interne alla scatola nera :System (compaiono solo nel Sequence Diagram di Q3)", "Come frecce tratteggiate da :Attore verso :System", "Aggiungendo una terza lifeline :Database"]} correctIndex={1} explanation="Nell'SSD :System è una scatola nera rigorosa: le verifiche interne e l'accesso agli oggetti di dominio non sono visibili all'esterno e vengono dettagliati solo in Q3." />
+
+<Callout type="warning" title="Errori che Azzerano Q2">
+
+1. **Lifeline interne vietate:** inserire `:UI`, `:Controller`, `:Veicolo`, `:Ordine`, `:DAO` o `:Database` nell'SSD è errore grave.
+2. **Parametri omessi:** scrivere `inserisciVeicolo()` senza parametri quando il testo elenca `targa, modello, marca, anno, km` fa perdere punti.
+
+</Callout>
+
+<Divider label="2 · Rete di Sicurezza: Contratti delle Operazioni [ORIG-2]" />
+
+Negli appelli 2026 Q2 chiede gli SSD; tuttavia, i **Contratti delle Operazioni di Sistema** restano `[EXAM-CORE]` in `blueprint.md` (e compaiono in Parte C). Un contratto descrive in modo **dichiarativo** (*Cosa*, non *Come* — `[ORIG-2]`) la trasformazione di stato prodotta sul Modello di Dominio da una singola operazione dell'SSD:
+
+* **Operazione:** `prenotaVeicolo(u, v, dataInizio, dataFine)`
+* **Riferimenti incrociati:** Caso d'uso UC1.
+* **Precondizioni:** stato vero prima dell'invocazione (es. *l'utente `u` è abilitato; il veicolo `v` è disponibile nell'intervallo*).
+* **Postcondizioni Dichiarative (solo 3 categorie ammesse):**
+  1. **Creazione/eliminazione istanze:** *È stata creata un'istanza `p` di `Prenotazione`.*
+  2. **Modifica attributi:** *`p.dataInizio`, `p.dataFine` e `p.stato` sono stati inizializzati; `v.stato` è diventato `PRENOTATO`.*
+  3. **Formazione/rottura associazioni:** *`p` è stata associata a `u` e a `v`.*
+* **Divieto:** zero codice algoritmico (`for`, `if`, query SQL, chiamate DAO).
+
+<StepCheck client:load lang="it" mode="choice" prompt="[ORIG-2] Quale postcondizione è formulata correttamente in un Contratto di Operazione per `aggiungiProdotto(codice, quantita)`?" options={["Viene eseguita una query `INSERT INTO RigaOrdine` tramite `OrdineDAO`", "È stata creata un'istanza `r` di `RigaOrdine` (creazione), `r.quantita` è stato impostato (modifica attributo) e `r` è associata a `Ordine` e `Prodotto` (associazione formata)", "Un ciclo `for` scorre `List<Prodotto>` finché trova `codice`", "Il Controller chiama `p.scalaQuantita()`"]} correctIndex={1} explanation="Un Contratto descrive esclusivamente le trasformazioni dichiarative sul Modello di Dominio (istanze create, attributi modificati, associazioni formate/spezzate), senza dettagli algoritmici né classi software." />
+
+<Divider label="3 · Sintesi e Verifica [ORIG-2]" />
+
+| Elemento SSD | Regola Esame |
+|---|---|
+| **Lifeline ammesse** | Esattamente 2: `:Attore` e `:System` |
+| **Frecce verso `:System`** | Continue, verbo + sostantivo + `(parametri)` |
+| **Frecce verso `:Attore`** | Tratteggiate, dati mostrati o conferma |
+| **Frammenti** | `loop [condizione]` per azioni ripetute; `alt` per rami opzionali |
+| **Output verso Q3** | Ogni freccia verso `:System` diventa un Sequence Diagram di Q3 |
+
+<Exercise client:load lang="it" id="ex-pa-2" title="Verifica Q2 — SmartExam UC2 (Inserimento Esiti)" level="Base" hint="Cerca la frase che indica ripetizione su ciascuno studente.">
+
+In **SmartExam UC2**, il `Docente`, per un appello d'esame: (1) visualizza l'elenco degli studenti iscritti, (2) inserisce per ciascuno l'esito (`voto` o `"respinto"`), (3) conferma la pubblicazione degli esiti.
+
+<StepCheck client:load lang="it" mode="choice" prompt="Qual è la sequenza corretta di costrutti nell'SSD di UC2?" options={["Messaggio `visualizzaIscritti(appello)` -> ritorno `elencoIscritti` -> blocco `loop [per ogni studente]` con `inserisciEsito(studente, esito)` -> messaggio `pubblicaEsiti(appello)` -> ritorno `conferma`", "Messaggio `visualizzaIscritti()` -> chiamata da `:System` a `:Iscrizione` -> `pubblicaEsiti()`", "Un singolo messaggio `gestisciAppello()` senza parametri e senza loop", "Tre lifeline: `:Docente`, `:SmartExamController`, `:EsitoDAO`"]} correctIndex={0} explanation="Esattamente 2 lifeline (`:Docente` e `:System`), parametri espliciti sulle operazioni di sistema, ritorni tratteggiati e frammento `loop` per l'inserimento ripetuto sugli studenti iscritti." />
+
+</Exercise>
