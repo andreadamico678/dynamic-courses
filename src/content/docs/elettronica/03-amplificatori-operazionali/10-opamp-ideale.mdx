@@ -1,6 +1,6 @@
 ---
 title: "10. Amplificatore Operazionale Ideale"
-description: "Elettronica — Capitolo 10: Amplificatore Operazionale Ideale"
+description: "Elettronica — Capitolo 10: Modello dell'amplificatore operazionale ideale, corto circuito virtuale e configurazioni invertenti e non invertenti."
 sidebar:
   order: 1
 ---
@@ -12,259 +12,257 @@ import StepCheck from "@components/StepCheck.tsx";
 
 ## Introduzione
 
-Costruire un amplificatore preciso con singoli transistori MOSFET è difficile, perché i parametri interni del silicio variano con la temperatura, con i lotti di fabbricazione e con il carico collegato. L'**amplificatore operazionale** (Op-Amp) risolve questo problema con una strategia radicalmente diversa: integra in un unico circuito un blocco differenziale dal guadagno interno enorme ($A_0 \to \infty$) e ne affida il comportamento finale a una **retroazione negativa** esterna composta da soli resistori di precisione.
+Come visto nell'[Introduzione alla Parte III](/dynamic-courses/elettronica/03-amplificatori-operazionali/00-introduzione/), l'**amplificatore operazionale (Op-Amp)** supera la dispersione parametrica del singolo MOSFET racchiudendo in un circuito integrato un guadagno differenziale ad anello aperto enorme ($A_0 \to \infty$) controllato da una **retroazione negativa** esterna.
 
-Quando la retroazione negativa è attiva e l'uscita non satura, il circuito impone il **corto circuito virtuale** ($v^+ \approx v^-$ e correnti d'ingresso nulle), rendendo il guadagno dipendente esclusivamente dai componenti esterni. Tutte le configurazioni di base derivano da queste due regole e si distinguono unicamente per il morsetto in cui entra il segnale e per la grandezza fisica pilotata (tensione oppure corrente): **stadio invertente**, **convertitore corrente-tensione**, **stadio non invertente** e **buffer di tensione**.
+Questo capitolo formalizza prima il **modello** dell'Op-Amp (caratteristica con saturazione, ipotesi ideali e nascita del corto circuito virtuale) e poi ricava le **configurazioni** lineari di base, divise in due famiglie in base al terminale su cui entra il segnale: **invertenti** (con massa virtuale: amplificatore invertente e transresistenza) e **non invertenti** (con inseguimento d'ingresso: amplificatore non invertente e buffer).
 
-<Divider label="1 · Modello Ideale e Corto Circuito Virtuale" />
+<Divider label="1 · Modello" />
 
-### Principio della Retroazione Negativa
+## Modello
 
-Un amplificatore operazionale ad anello aperto ha un guadagno differenziale così elevato ($A_0 \sim 10^5\text{--}10^6$) che qualsiasi scarto di pochi microvolt tra $v^+$ e $v^-$ porta immediatamente l'uscita in saturazione contro le alimentazioni, rendendolo utilizzabile solo come comparatore.
+L'amplificatore operazionale è un blocco integrato differenziale capace di amplificare sia segnali variabili nel tempo sia tensioni continue ($f = 0\,\text{Hz}$). Dispone di due morsetti d'ingresso — **non invertente** ($v^+$, in fase con l'uscita) e **invertente** ($v^-$, sfasato di $180^\circ$ rispetto all'uscita) — di un terminale d'uscita $v_o$ riferito a massa e di due alimentazioni continue $+V_{CC}$ e $-V_{EE}$.
 
-Chiudendo l'uscita sul morsetto invertente ($-$) tramite una rete esterna (**retroazione negativa**), ogni incremento di $v^-$ abbassa $v_o$ e riporta $v^-$ verso $v^+$. Finché l'uscita rimane entro i limiti lineari di alimentazione, il guadagno enorme costringe la differenza differenziale $v^+ - v^- = v_o/A_0$ a tendere a zero: combinando questa condizione con la corrente d'ingresso nulla ($i^+ = i^- = 0$) si ottiene il **corto circuito virtuale**, che svincola il guadagno del circuito dai parametri dei transistori interni.
+### Caratteristica e Saturazione
 
-### Teoria — Modello Ideale e Meccanismo della Retroazione Negativa
-
-L'**amplificatore operazionale** è un circuito integrato differenziale capace di amplificare sia segnali variabili sia segnali continui ($f = 0\,\text{Hz}$). Presenta due morsetti di ingresso — l'ingresso **non invertente** ($v^+$, in fase con l'uscita) e l'ingresso **invertente** ($v^-$, in opposizione di fase) — e un terminale d'uscita $v_o$ riferito a massa.
-
-#### Caratteristica di Trasferimento e Saturazione
-
-All'interno della regione di funzionamento lineare, la tensione d'uscita è proporzionale alla sola differenza tra i due ingressi:
+All'interno della regione lineare, l'uscita amplifica esclusivamente la tensione differenziale $v_d = v^+ - v^-$ tra i due ingressi ([la figura](#fig-opamp-model)):
 
 $$
 v_o = A_0 (v^+ - v^-)
 $$
 
-dove $A_0$ è il **guadagno differenziale ad anello aperto** in continua, tipicamente compreso tra $10^4$ e $10^6$. Poiché l'Op-Amp è alimentato da due tensioni continue esterne ($+V_{CC}$ e $-V_{EE}$), l'uscita non può mai oltrepassare i limiti fisici delle alimentazioni: se il prodotto $A_0(v^+ - v^-)$ richiedesse un valore esterno all'intervallo $[-V_{EE}, +V_{CC}]$, lo stadio d'uscita si blocca al valore massimo o minimo consentito (**saturazione**).
+dove $A_0$ è il **guadagno differenziale ad anello aperto** in continua (nei dispositivi reali $A_0 \sim 10^4\text{--}10^6$).
 
-Nel modello dell'**Op-Amp ideale** si assumono quattro condizioni limite:
+<figure id="fig-opamp-model" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-opamp-model.svg" alt="Simbolo circuitale dell'Op-Amp alimentato tra +Vcc e -Vee e caratteristica di trasferimento vo in funzione di vd con saturazione." />
+  <figcaption>Simbolo circuitale dell'Op-Amp e caratteristica di trasferimento ad anello aperto con limiti di saturazione.</figcaption>
+</figure>
 
-* **Guadagno ad anello aperto infinito** ($A_0 \to \infty$) e banda passante infinita.
-* **Resistenza d'ingresso infinita** ($R_{id} \to \infty$): i terminali d'ingresso sono isolati e non assorbono corrente ($i^+ = i^- = 0$).
-* **Resistenza d'uscita nulla** ($R_{out} = 0$): la tensione $v_o$ imposta dall'amplificatore non cala qualunque sia la corrente richiesta dal carico.
-* **Simmetria perfetta:** nessuna risposta ai segnali comuni sui due ingressi ($\text{CMRR} \to \infty$) e uscita nulla con ingressi uguali ($V_{OS} = 0$, $I_B = 0$).
+Poiché l'energia dell'uscita proviene dalle alimentazioni $+V_{CC}$ e $-V_{EE}$, la tensione $v_o$ non può mai superare fisicamente questi due limiti:
 
-#### Perché la Retroazione Negativa Impone il Corto Circuito Virtuale
+* **Regione lineare ($\lvert v^+ - v^- \rvert \le V_{CC}/A_0$):** la retta ha pendenza ripidissima pari ad $A_0$.
+* **Saturazione ($\lvert v^+ - v^- \rvert > V_{CC}/A_0$):** l'uscita si blocca contro $+V_{CC}$ (saturazione positiva) oppure $-V_{EE}$ (saturazione negativa). Ad **anello aperto** (senza retroazione), bastano pochi microvolt di differenza tra $v^+$ e $v^-$ per mandare subito l'Op-Amp in saturazione: il blocco agisce da comparatore a due livelli e non da amplificatore lineare.
 
-Senza collegamenti tra uscita e ingresso (configurazione **ad anello aperto**), bastano poche decine di microvolt tra $v^+$ e $v^-$ per mandare l'Op-Amp in saturazione: il circuito si comporta come un comparatore a due stati, non come un amplificatore lineare.
+### Ipotesi Ideali
 
-Colleghiamo invece una rete passiva dall'uscita $v_o$ al morsetto invertente ($v^-$), realizzando una **retroazione negativa**. Seguiamo la catena causale fisica che stabilizza il circuito:
+Per analizzare i circuiti applicativi si introduce il modello di **Op-Amp ideale**, definito da quattro condizioni limite:
 
-1. Supponiamo che in un istante $v^-$ scenda leggermente sotto $v^+$ ($v^+ - v^- > 0$).
-2. Moltiplicando questo piccolo scarto positivo per l'enorme guadagno $A_0$, l'uscita $v_o = A_0(v^+ - v^-)$ sale rapidamente.
-3. Poiché la rete esterna collega $v_o$ al nodo $v^-$, la salita di $v_o$ trascina verso l'alto anche il potenziale $v^-$.
-4. L'aumento di $v^-$ riduce la differenza $(v^+ - v^-)$ finché il sistema raggiunge l'equilibrio, arrestando ogni ulteriore deriva.
-5. In modo simmetrico, se $v^-$ tende a salire sopra $v^+$, $v_o$ scende e riporta giù $v^-$ verso $v^+$.
+1. **Guadagno ad anello aperto infinito ($A_0 \to \infty$)** e banda passante infinita.
+2. **Resistenza differenziale d'ingresso infinita ($R_{in} \to \infty$):** i due morsetti d'ingresso sono elettricamente isolati e non assorbono corrente (**$i^+ = i^- = 0$**).
+3. **Resistenza d'uscita nulla ($R_{out} = 0$):** il terminale $v_o$ si comporta come un generatore di tensione ideale indipendente dalla corrente richiesta dal carico $R_L$.
+4. **Simmetria perfetta:** reiezione totale dei segnali comuni ($\text{CMRR} \to \infty$) e assenza di sbilanciamenti interni ($V_{OS} = 0$, $I_B = 0$), per cui $v^+ = v^- \implies v_o = 0$.
 
-Al contrario, se riportassimo l'uscita sul morsetto **non invertente** ($+$) — **retroazione positiva** — un piccolo aumento di $v^+$ farebbe salire $v_o$, che spingerebbe $v^+$ ancora più in alto, innescando una valanga che inchioda l'uscita contro una delle due alimentazioni.
+### Corto Circuito Virtuale
 
-Dal punto di vista algebrico, quando la retroazione negativa mantiene $v_o$ finito entro la regione lineare, dividendo per $A_0 \to \infty$ si ottiene:
+Per mantenere l'Op-Amp nella strettissima zona lineare si chiude una **retroazione negativa**, riportando una frazione dell'uscita $v_o$ sul morsetto **invertente** ($v^-$) attraverso una rete passiva ([la figura](#fig-opamp-virtual-short)).
+
+<figure id="fig-opamp-virtual-short" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-opamp-virtual-short.svg" alt="Anello di retroazione negativa dall'uscita vo al morsetto invertente v- e instaurazione del corto circuito virtuale." />
+  <figcaption>Chiusura dell'anello di retroazione negativa su $v^-$ e vincolo di corto circuito virtuale ($v^+ = v^-$, $i^+ = i^- = 0$).</figcaption>
+</figure>
+
+La stabilizzazione segue una catena causale immediata:
+
+1. Se in un istante $v^-$ scende leggermente sotto $v^+$ ($v^+ - v^- > 0$), l'enorme guadagno $A_0$ spinge rapidamente $v_o$ verso l'alto.
+2. Attraverso la rete di retroazione collegata tra $v_o$ e $v^-$, l'aumento di $v_o$ fa **salire anche $v^-$**, riducendo lo scarto rispetto a $v^+$ fino all'equilibrio.
+3. Viceversa, se $v^-$ supera $v^+$, $v_o$ scende e riporta giù $v^-$. *(Se invece l'uscita venisse ricollegata per errore sul morsetto $+$, si avrebbe **retroazione positiva**: l'aumento di $v_o$ spingerebbe $v^+$ ancora più in alto, portando immediatamente il circuito in saturazione a $\pm V_{sat}$)*.
+
+Finché la retroazione negativa mantiene $v_o$ a un valore **finito** entro $[-V_{EE}, +V_{CC}]$, dividendo l'equazione costitutiva per $A_0 \to \infty$ l'unico modo per avere un'uscita finita è che la differenza tra gli ingressi si annulli:
 
 $$
 v^+ - v^- = \frac{v_o}{A_0} \xrightarrow{A_0 \to \infty} 0 \implies v^+ = v^-
 $$
 
-Unendo questo risultato all'ipotesi di impedenza d'ingresso infinita, si ottengono le due regole fondamentali del **corto circuito virtuale**:
+Unendo questo vincolo alla corrente d'ingresso nulla ($R_{in} \to \infty$), si ottengono le due equazioni del **corto circuito virtuale**:
 
 $$
 v^+ = v^-, \qquad i^+ = i^- = 0
 $$
 
-Si parla di corto circuito **virtuale** perché i due morsetti assumono lo stesso potenziale pur **non** essendo uniti da un conduttore fisico: tra $+$ e $-$ non scorre alcuna corrente.
+Il corto circuito è detto **virtuale** perché i due morsetti hanno lo stesso potenziale ($v^+ = v^-$) ma **non sono attraversati da corrente** ($i^+ = i^- = 0$). Nell'analisi circuitale la legge di Kirchhoff delle correnti (**KCL**, [Capitolo 1](/dynamic-courses/elettronica/01-fondamenti-dispositivi/01-teoria-circuitale/)) va scritta **sempre sui nodi d'ingresso $v^-$ e $v^+$**, mai sul nodo d'uscita $v_o$ (dal quale l'Op-Amp eroga una corrente incognita prelevata dalle alimentazioni).
 
-<StepCheck client:load lang="it" mode="choice" prompt="Perché nella retroazione negativa l'equazione $v^+ = v^-$ è valida, mentre ad anello aperto o con retroazione positiva non può essere applicata?" options={["Perché ad anello aperto il morsetto invertente assorbe una corrente troppo elevata", "Perché solo la retroazione negativa mantiene $v_o$ finito in zona lineare, consentendo a $v_o / A_0$ di tendere a zero", "Perché la retroazione positiva annulla il guadagno interno $A_0$ del chip", "Perché il corto circuito virtuale vale solo se $v^+ = 0\\,\\text{V}$"]} correctIndex={1} explanation="Se $v_o$ satura a $\pm V_{sat}$ (come accade ad anello aperto o con retroazione positiva), la differenza $v^+ - v^-$ resta arbitraria e il corto circuito virtuale non sussiste." />
+<StepCheck client:load lang="it" mode="choice" prompt="Perché l'uguaglianza $v^+ = v^-$ vale in presenza di retroazione negativa ma cade se l'Op-Amp è ad anello aperto o in retroazione positiva?" options={["Perché ad anello aperto la resistenza d'ingresso scende a zero facendo scorrere corrente", "Perché solo la retroazione negativa mantiene $v_o$ a un valore finito in zona lineare, rendendo $v_o / A_0 \\to 0$", "Perché la retroazione positiva annulla il guadagno interno $A_0$", "Perché il corto circuito virtuale esiste solo quando $v^+ = 0\\,\\text{V}$"]} correctIndex={1} explanation="Ad anello aperto o in retroazione positiva l'uscita satura a $+V_{CC}$ o $-V_{EE}$: fuori dalla zona lineare $v_o = A_0(v^+ - v^-)$ non vale più e $v^+ \neq v^-$." />
 
-<Divider label="2 · Configurazione Invertente e Transresistenza" />
+<Divider label="2 · Configurazioni" />
 
-### Massa Virtuale e Conversione Corrente-Tensione
+## Configurazioni
 
-Ancorando a massa il morsetto non invertente ($v^+ = 0\,\text{V}$) e chiudendo la retroazione su $v^-$, il corto circuito virtuale inchioda anche il nodo invertente a $0\,\text{V}$ pur senza un collegamento fisico verso massa (**massa virtuale**).
+Tutte le configurazioni amplificatrici lineari mantengono la retroazione negativa chiusa dall'uscita sul morsetto invertente ($v^-$) e si dividono in due famiglie in base a **dove viene applicato il segnale d'ingresso**:
 
-Questo vincolo fissa il comportamento di due topologie fondamentali: nello **stadio invertente**, la sorgente applica tensione su $R_1$ verso un nodo fermo a $0\,\text{V}$ (quindi $R_{in} = R_1$), e la corrente risultante è costretta a fluire interamente in $R_2$ invertendo il segno in uscita; eliminando $R_1$ per iniettare direttamente una corrente di segnale $i_s$ (come quella di un fotodiodo), il nodo a $0\,\text{V}$ offre impedenza d'ingresso nulla e trasforma il circuito in un **convertitore di transresistenza**.
+* **Invertenti:** il morsetto $+$ è ancorato a massa ($v^+ = 0\,\text{V}$), fissando su $v^-$ una **massa virtuale** ($v^- = 0\,\text{V}$) mentre il segnale pilota il ramo invertente.
+* **Non invertenti:** il segnale entra direttamente sul morsetto $+$, così $v^-$ insegue la tensione d'ingresso ($v^- = v_{in}$) senza assorbire corrente dalla sorgente.
 
-### Teoria — Stadio Invertente e Convertitore di Transresistenza
+### Invertenti
 
-Quando il terminale non invertente viene collegato direttamente a massa ($v^+ = 0\,\text{V}$) e l'uscita è chiusa sul terminale invertente tramite $R_2$, il corto circuito virtuale forza $v^- = 0\,\text{V}$. In questa particolare condizione il morsetto invertente prende il nome di **massa virtuale**: è a potenziale nullo pur non essendo connesso a massa.
+Collegando fisicamente a massa il terminale non invertente ($v^+ = 0\,\text{V}$), il corto circuito virtuale inchioda anche il terminale invertente a potenziale nullo (**$v^- = 0\,\text{V}$**) pur senza alcun filo verso massa: il nodo $v^-$ prende perciò il nome di **massa virtuale**.
 
 #### Amplificatore Invertente
 
-Nella configurazione invertente ([la figura](#fig-inverting-opamp)), la sorgente $v_{in}$ pilota il nodo di massa virtuale $v^- = 0\,\text{V}$ attraverso il resistore $R_1$.
+Nell'amplificatore invertente ([la figura](#fig-inverting-opamp)), il segnale di tensione $v_{in}$ viene applicato al nodo di massa virtuale $v^-$ attraverso il resistore $R_1$, mentre $R_2$ chiude la retroazione tra $v^-$ e $v_o$.
 
 <figure id="fig-inverting-opamp" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-inverting-opamp.svg" alt="Configurazione amplificatrice invertente con nodo di massa virtuale." />
-  <figcaption>Configurazione amplificatrice invertente con nodo di massa virtuale.</figcaption>
+  <img src="/dynamic-courses/diagrams/elettronica/fig-inverting-opamp.svg" alt="Schema dell'amplificatore invertente con nodo di massa virtuale v- = 0 V, corrente i1 attraverso R1 e prosecuzione i2 = i1 in R2." />
+  <figcaption>Amplificatore invertente: la massa virtuale fissa $v^- = 0\,\text{V}$ e convoglia l'intera corrente $i_1$ dentro $R_2$.</figcaption>
 </figure>
 
-Poiché la tensione ai capi di $R_1$ è $v_{in} - 0$, nel ramo d'ingresso scorre una corrente $i_1 = v_{in} / R_1$. Dato che nel morsetto invertente non può entrare corrente ($i^- = 0$), l'applicazione della legge di Kirchhoff ai nodi (KCL, [Capitolo 1](/dynamic-courses/elettronica/01-fondamenti-dispositivi/01-teoria-circuitale/)) sul nodo $v^-$ obbliga tutta la corrente $i_1$ a proseguire verso l'uscita attraversando $R_2$:
+Poiché il capo destro di $R_1$ è fermo a $v^- = 0\,\text{V}$, su $R_1$ cade l'intera tensione $v_{in}$ e scorre la corrente $i_1 = v_{in} / R_1$. Dato che nell'Op-Amp non entra corrente ($i^- = 0$), la KCL al nodo $v^-$ obbliga tutta $i_1$ a proseguire in $R_2$ verso l'uscita:
 
 $$
 \frac{v_{in} - 0}{R_1} = \frac{0 - v_o}{R_2} \implies A_v = \frac{v_o}{v_{in}} = -\frac{R_2}{R_1}
 $$
 
-Il guadagno ad anello chiuso dipende esclusivamente dal rapporto tra due resistori esterni. Il segno negativo indica l'inversione di fase di $180^\circ$: una tensione d'ingresso positiva costringe l'uscita a scendere sotto zero per richiamare corrente attraverso $R_2$. Scegliendo $R_2 < R_1$ il circuito può anche attenuare ($|A_v| < 1$).
+Dalla struttura circuitale discendono tre proprietà dirette:
 
-Nota metodologica essenziale: nell'analisi degli Op-Amp la KCL si scrive sempre sui nodi d'ingresso ($v^-$ o $v^+$), **mai** sul nodo d'uscita, poiché l'uscita dell'Op-Amp eroga o assorbe una corrente incognita direttamente dalle alimentazioni per mantenere $v_o$ al valore richiesto.
+* **Opposizione di fase e possibilità di attenuare:** il segno negativo indica uno sfasamento di $180^\circ$ ($v_{in} > 0$ costringe $v_o < 0$ per richiamare $i_1$ attraverso $R_2$). Scegliendo $R_2 < R_1$ si ottiene anche un'attenuazione controllata ($\lvert A_v \rvert < 1$).
+* **Resistenza d'ingresso finita ($R_{in} = R_1$):** poiché l'estremo destro di $R_1$ è tenuto a $0\,\text{V}$ dalla massa virtuale, la sorgente vede una resistenza pari esattamente a $R_1$. Se il generatore possiede una resistenza interna $R_{sig}$ non trascurabile, nasce in ingresso il partitore $R_1 / (R_{sig} + R_1)$ che attenua il segnale prima dell'amplificazione.
+* **Resistenza d'uscita nulla ($R_{out} = 0$):** la tensione $v_o$ non dipende dal carico collegato.
 
-Per quanto riguarda le impedenze alle porte dello stadio invertente:
+*Verifica numerica:* con $R_1 = 10\,\text{k}\Omega$, $R_2 = 100\,\text{k}\Omega$ e $v_{in} = +0.20\,\text{V}$ (alimentazioni $\pm 12\,\text{V}$), scorre $i_1 = 0.20\,\text{V}/10\,\text{k}\Omega = 20\,\mu\text{A}$ e l'uscita si porta a $v_o = -(100\,\text{k}\Omega)(20\,\mu\text{A}) = -2.0\,\text{V}$.
 
-* **Resistenza d'ingresso ($R_{in} = R_1$):** poiché il terminale destro di $R_1$ è tenuto fisso a $0\,\text{V}$ dalla massa virtuale, il generatore d'ingresso vede esattamente una resistenza pari a $R_1$ verso massa. Se il sensore ha una propria resistenza interna $R_s$ non trascurabile, si forma un partitore in ingresso tra $R_s$ e $R_1$ che attenua il segnale prima ancora che venga amplificato.
-* **Resistenza d'uscita ($R_{out} = 0$):** grazie all'Op-Amp ideale e alla retroazione negativa, un carico collegato in uscita non altera $v_o$.
+#### Transresistenza
 
-*Verifica numerica:* con $R_1 = 10\,\text{k}\Omega$, $R_2 = 100\,\text{k}\Omega$ ($A_v = -10$), alimentazione $\pm 12\,\text{V}$ e $v_{in} = +0.20\,\text{V}$, in $R_1$ entra una corrente $i_1 = 0.20\,\text{V}/10\,\text{k}\Omega = 20\,\mu\text{A}$ che, attraversando $R_2$, porta l'uscita a $v_o = -(100\,\text{k}\Omega)(20\,\mu\text{A}) = -2.0\,\text{V}$, ben entro i limiti di saturazione.
-
-#### Convertitore Corrente-Tensione (Transresistenza)
-
-Molti sensori ottici (come i fotodiodi) generano fisicamente una corrente $i_s$ proporzionale alla grandezza misurata anziché una tensione. Eliminando $R_1$ e iniettando direttamente $i_s$ nel nodo di massa virtuale ([la figura](#fig-transresistance-opamp)), otteniamo un **amplificatore di transresistenza**.
+Quando il trasduttore genera fisicamente una corrente di segnale $i_s$ anziché una tensione (come avviene in un fotodiodo), si rimuove $R_1$ e si inietta direttamente $i_s$ nel nodo di massa virtuale $v^- = 0\,\text{V}$ ([la figura](#fig-transresistance-opamp)), ottenendo un **convertitore corrente-tensione** (o **amplificatore di transresistenza**).
 
 <figure id="fig-transresistance-opamp" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-transresistance-opamp.svg" alt="Convertitore corrente-tensione (amplificatore di transresistenza) con ingresso in massa virtuale (R_in = 0)." />
-  <figcaption>Convertitore corrente-tensione (amplificatore di transresistenza) con ingresso in massa virtuale ($R_{in} = 0$).</figcaption>
+  <img src="/dynamic-courses/diagrams/elettronica/fig-transresistance-opamp.svg" alt="Convertitore corrente-tensione (transresistenza) con generatore di corrente is collegato direttamente alla massa virtuale v- = 0 V." />
+  <figcaption>Convertitore di transresistenza: la massa virtuale offre $R_{in} = 0\,\Omega$ al generatore di corrente $i_s$.</figcaption>
 </figure>
 
-Poiché $v^- = 0\,\text{V}$ indipendentemente da quanto vale $i_s$, il sensore vede ai suoi capi tensione nulla e dunque una resistenza d'ingresso ideale $R_{in} = 0\,\Omega$: tutta la corrente $i_s$ viene raccolta senza perdite su eventuali resistenze parassite del fotodiodo e convogliata in $R_2$:
+Poiché $i^- = 0$, l'intera corrente $i_s$ è costretta ad attraversare il resistore di retroazione $R_2$, producendo in uscita una tensione proporzionale alla corrente d'ingresso:
 
 $$
 v_o = -R_2 i_s \implies R_m = \frac{v_o}{i_s} = -R_2
 $$
 
-<StepCheck client:load lang="it" mode="choice" prompt="In uno stadio invertente con $R_1 = 10\,\text{k}\Omega$ e $R_2 = 100\,\text{k}\Omega$, quale resistenza d'ingresso $R_{in}$ vede una sorgente di tensione collegata al circuito, e perché?" options={["$R_{in} \\to \\infty$, perché l'Op-Amp ideale non assorbe corrente", "$R_{in} = R_1 + R_2 = 110\\,\\text{k}\\Omega$, perché i due resistori sono in serie", "$R_{in} = R_1 = 10\\,\\text{k}\\Omega$, perché la massa virtuale fissa il nodo $v^-$ a $0\\,\\text{V}$", "$R_{in} = 0\\,\\Omega$, perché il nodo invertente è a massa virtuale"]} correctIndex={2} explanation="La massa virtuale inchioda l'estremo destro di $R_1$ a $0\,\text{V}$: la sorgente spinge corrente attraverso il solo $R_1$ verso un potenziale fisso a zero, quindi $R_{in} = R_1$." />
+dove $R_m$ (espressa in $\text{V/A} = \Omega$) è il guadagno di transresistenza. Poiché il nodo d'ingresso resta bloccato a $v^- = 0\,\text{V}$ per qualunque valore di $i_s$, il sensore vede ai propri capi tensione nulla, ossia **resistenza d'ingresso ideale nulla ($R_{in} = 0\,\Omega$)** (e $R_{out} = 0\,\Omega$), evitando qualsiasi perdita di corrente sulle resistenze parassite interne del trasduttore.
 
-<Divider label="3 · Configurazione Non Invertente e Buffer" />
+<StepCheck client:load lang="it" mode="choice" prompt="In un amplificatore invertente con $R_1 = 10\,\text{k}\Omega$ e $R_2 = 100\,\text{k}\Omega$, quanto vale la resistenza d'ingresso $R_{in}$ vista dal generatore $v_{in}$?" options={["$R_{in} \\to \\infty$, perché i morsetti dell'Op-Amp non assorbono corrente", "$R_{in} = R_1 + R_2 = 110\\,\\text{k}\\Omega$, perché $R_1$ e $R_2$ sono attraversati dalla stessa corrente", "$R_{in} = R_1 = 10\\,\\text{k}\\Omega$, perché il nodo $v^-$ è tenuto fisso a $0\\,\\text{V}$ dalla massa virtuale", "$R_{in} = 0\\,\\Omega$, perché è presente una massa virtuale"]} correctIndex={2} explanation="La massa virtuale fissa l'estremo destro di $R_1$ a $0\,\text{V}$: il generatore $v_{in}$ eroga quindi una corrente $i_1 = v_{in}/R_1$, vedendo esattamente $R_{in} = R_1$." />
 
-### Disaccoppiamento ad Alta Impedenza d'Ingresso
+### Non Invertenti
 
-Quando una sorgente ha un'alta resistenza interna $R_s$, la resistenza d'ingresso finita $R_1$ dello stadio invertente produce un partitore che attenua il segnale prima dell'amplificazione. Applicando invece il segnale direttamente sul morsetto **non invertente** ($+$), l'assorbimento di corrente è nullo ($i^+ = 0$): su $R_s$ non si verifica alcuna caduta e l'intera tensione a vuoto giunge intatta sull'ingresso.
-
-La retroazione su $R_1$–$R_2$ costringe $v^-$ a inseguire $v_{in}$ fornendo un guadagno positivo $\ge 1$ con resistenza d'ingresso ideale infinita e resistenza d'uscita nulla; nel caso limite di retroazione unitaria ($R_2 = 0, R_1 \to \infty$), lo stadio diventa un **buffer di tensione** puro dedicato all'adattamento di impedenza.
-
-### Teoria — Stadio Non Invertente e Buffer di Tensione
-
-Per evitare l'effetto di carico tipico dello stadio invertente quando si usano sorgenti ad alta impedenza, il segnale $v_{in}$ viene applicato direttamente al morsetto **non invertente** ($+$), mentre la rete resistiva $R_1\text{--}R_2$ provvede alla retroazione negativa collegando l'uscita al morsetto invertente ($-$).
+Per acquisire una sorgente di tensione con elevata resistenza interna $R_{sig}$ senza attenuarla con un partitore d'ingresso, si applica $v_{in}$ direttamente al morsetto **non invertente** ($+$), lasciando la rete $R_1\text{--}R_2$ sul morsetto invertente ($-$) per garantire la retroazione negativa. In questa famiglia continua a valere il **corto circuito virtuale** ($v^- = v^+ = v_{in}$), ma **non** c'è massa virtuale perché entrambi gli ingressi si muovono insieme a $v_{in}$.
 
 #### Amplificatore Non Invertente
 
-Nella configurazione non invertente ([la figura](#fig-noninverting-opamp)), la sorgente vede direttamente l'ingresso $v^+$.
+Nello stadio non invertente ([la figura](#fig-noninverting-opamp)), il segnale entra sul terminale $+$, mentre $R_2$ collega $v_o$ a $v^-$ e $R_1$ collega $v^-$ a massa.
 
 <figure id="fig-noninverting-opamp" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-noninverting-opamp.svg" alt="Configurazione amplificatrice non invertente ad altissima impedenza d'ingresso." />
-  <figcaption>Configurazione amplificatrice non invertente ad altissima impedenza d'ingresso.</figcaption>
+  <img src="/dynamic-courses/diagrams/elettronica/fig-noninverting-opamp.svg" alt="Amplificatore non invertente con ingresso su v+, corto virtuale v- = vin e partitore scarico R1-R2 alimentato da vo." />
+  <figcaption>Amplificatore non invertente: assorbimento nullo in ingresso ($R_{in} \to \infty$) e partitore di retroazione $R_1\text{--}R_2$.</figcaption>
 </figure>
 
-Seguiamo la catena causale completa:
+Il legame ingresso-uscita si ricava in tre passaggi immediati:
 
-1. **Nessun prelievo di corrente in ingresso:** poiché $i^+ = 0$, su un'eventuale resistenza interna $R_s$ del sensore non cade alcuna tensione e sul morsetto arriva l'intero segnale a vuoto: $v^+ = v_{in}$.
-2. **Inseguimento tramite corto virtuale:** la retroazione negativa su $R_2$ impone $v^- = v^+ = v_{in}$. Si noti la differenza rispetto allo stadio invertente: qui vale sempre il **corto circuito virtuale** ($v^- = v^+$), ma **non** c'è massa virtuale perché entrambi i morsetti oscillano al potenziale $v_{in}$.
-3. **Partitore scarico nella rete di retroazione:** poiché $i^- = 0$, la corrente che scende da $v_o$ lungo $R_2$ prosegue interamente dentro $R_1$ verso massa. I due resistori formano quindi un partitore di tensione ideale alimentato da $v_o$:
+1. **Ingresso a vuoto:** poiché $i^+ = 0$, su un'eventuale resistenza interna $R_{sig}$ del sensore non cade tensione e risulta $v^+ = v_{in}$.
+2. **Inseguimento sul nodo invertente:** per il corto circuito virtuale, $v^- = v^+ = v_{in}$.
+3. **Partitore scarico su $R_1\text{--}R_2$:** poiché $i^- = 0$, tutta la corrente che scende da $v_o$ attraverso $R_2$ prosegue in $R_1$ verso massa; $R_1$ e $R_2$ formano quindi un partitore di tensione non caricato alimentato da $v_o$:
 
 $$
 v^- = v_o \frac{R_1}{R_1 + R_2}
 $$
 
-4. **Guadagno ed impedenze di porta:** sostituendo $v^- = v_{in}$ e risolvendo rispetto a $v_o / v_{in}$, otteniamo:
+Sostituendo $v^- = v_{in}$ si ottiene il guadagno di tensione:
 
 $$
 v_{in} = v_o \frac{R_1}{R_1 + R_2} \implies A_v = \frac{v_o}{v_{in}} = 1 + \frac{R_2}{R_1}
 $$
 
-Il guadagno è sempre **positivo** (nessuna inversione di fase) e sempre **maggiore o uguale a $1$**. Le impedenze alle porte corrispondono a quelle di un amplificatore di tensione ideale:
+* **Fase concorde e guadagno $\ge 1$:** l'uscita è in fase con l'ingresso ($A_v > 0$), ma a differenza dello stadio invertente **non può attenuare** ($A_v \ge 1$ per qualunque coppia di resistori positivi).
+* **Impedenze ideali di tensione:** $R_{in} \to \infty$ (zero effetto di carico sulla sorgente) e $R_{out} = 0$.
 
-$$
-R_{in} \to \infty, \qquad R_{out} = 0
-$$
+#### Buffer
 
-*Verifica numerica:* con $R_1 = 10\,\text{k}\Omega$, $R_2 = 40\,\text{k}\Omega$ ($A_v = 1 + 40/10 = 5$) e un elettrodo da $v_s = +0.40\,\text{V}$ con $R_s = 50\,\text{k}\Omega$, su $R_s$ non scorre corrente ($v^+ = +0.40\,\text{V}$) e l'uscita si porta a $v_o = 5 \cdot 0.40\,\text{V} = +2.00\,\text{V}$.
-
-#### Buffer di Tensione (Inseguitore Unitario)
-
-Il **buffer di tensione** ([la figura](#fig-buffer-opamp)) è il caso limite dello stadio non invertente in cui si apre il ramo verso massa ($R_1 \to \infty$) e si cortocircuita il ramo di retroazione ($R_2 = 0$), collegando direttamente $v_o$ al morsetto invertente.
+Portando al limite la configurazione non invertente con $R_1 \to \infty$ (ramo verso massa aperto) e $R_2 = 0$ (collegamento diretto in filo tra $v_o$ e $v^-$), si ottiene il **buffer di tensione** o **inseguitore unitario** ([la figura](#fig-buffer-opamp)).
 
 <figure id="fig-buffer-opamp" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-buffer-opamp.svg" alt="Buffer di tensione (inseguitore di tensione) a guadagno unitario." />
-  <figcaption>Buffer di tensione (inseguitore di tensione) a guadagno unitario.</figcaption>
+  <img src="/dynamic-courses/diagrams/elettronica/fig-buffer-opamp.svg" alt="Buffer di tensione (inseguitore a guadagno unitario) con retroazione diretta tra vo e v-." />
+  <figcaption>Buffer di tensione (inseguitore unitario): $v_o = v_{in}$ con $R_{in} \to \infty$ e $R_{out} = 0$.</figcaption>
 </figure>
 
-Il collegamento diretto impone $v^- = v_o$. Applicando il corto circuito virtuale ($v^- = v^+ = v_{in}$), si ottiene immediatamente:
+Il filo di retroazione impone $v^- = v_o$, mentre il corto circuito virtuale impone $v^- = v^+ = v_{in}$, da cui:
 
 $$
-v_o = v_{in} \implies A_v = 1, \qquad R_{in} \to \infty, \qquad R_{out} = 0
+v_o = v_{in} \implies A_v = +1, \qquad R_{in} \to \infty, \qquad R_{out} = 0
 $$
 
-Anche se non amplifica in tensione, il buffer svolge una funzione insostituibile di **trasformatore d'impedenza**: interposto tra una sorgente ad alta resistenza interna $R_s$ e un carico pesante a bassa resistenza $R_L$, evita che il partitore $R_s\text{--}R_L$ abbatta il segnale. La sorgente lavora a vuoto ($i^+ = 0$), mentre l'intera corrente $i_L = v_o / R_L$ richiesta dal carico viene fornita dalle alimentazioni dell'Op-Amp.
+Pur non amplificando l'ampiezza della tensione ($A_v = 1$), il buffer agisce da **disaccoppiatore (adattatore d'impedenza)**: inserito tra un sensore ad alta resistenza interna $R_{sig}$ e un carico piccolo $R_L$, impedisce che il partitore $R_L / (R_{sig} + R_L)$ abbatta il segnale. Dal sensore non viene prelevata alcuna corrente ($i^+ = 0$), mentre l'intera corrente $i_L = v_{in} / R_L$ richiesta dal carico viene fornita dallo stadio d'uscita dell'Op-Amp.
 
-<StepCheck client:load lang="it" mode="choice" prompt="Perché conviene inserire un buffer a guadagno unitario ($A_v = 1$) tra un sensore ad alta resistenza interna $R_s$ e un carico a bassa resistenza $R_L$?" options={["Perché il buffer riduce a zero la resistenza $R_s$ del sensore modificandone la fisica interna", "Perché il buffer assorbe corrente nulla dal sensore ($R_{in} \\to \\infty$) ed eroga tutta la corrente richiesta da $R_L$ tramite le proprie alimentazioni ($R_{out} = 0$)", "Perché il buffer raddoppia la tensione disponibile compensando la caduta su $R_L$", "Perché il buffer trasforma un segnale differenziale in una corrente continua costante"]} correctIndex={1} explanation="Senza buffer, $R_s$ e $R_L$ formano un partitore sfavorevole che attenua il segnale. Con il buffer, $i^+ = 0$ lascia il sensore a vuoto e l'uscita a bassa impedenza trasferisce l'intera tensione su $R_L$." />
+<StepCheck client:load lang="it" mode="choice" prompt="Qual è la funzione di un buffer ($A_v = +1$) inserito tra un sensore con $R_{sig} = 100\,\text{k}\Omega$ e un carico $R_L = 1\,\text{k}\Omega$?" options={["Riduce fisicamente la resistenza interna $R_{sig}$ del sensore", "Isola il sensore ($i^+ = 0$, $R_{in} \\to \\infty$) eliminando il partitore attenuatore ed eroga al carico la corrente necessaria con $R_{out} = 0$", "Inverte la fase del segnale per cancellare i disturbi sul carico", "Permette di attenuare la tensione senza dissipare potenza"]} correctIndex={1} explanation="Collegando direttamente sensore e carico si perderebbe il $99\%$ del segnale sul partitore $1/(100+1)$; il buffer lascia il sensore a vuoto e pilota $R_L$ a bassa impedenza." />
 
-<Divider label="4 · Sintesi" />
+<Divider label="3 · Sintesi" />
 
-| Configurazione | Guadagno $v_o / v_{in}$ | Resistenza d'ingresso $R_{in}$ | Resistenza d'uscita $R_{out}$ | Stato del nodo invertente |
-| :--- | :--- | :--- | :--- | :--- |
-| **Invertente** | $-\frac{R_2}{R_1}$ | $R_1$ | $0$ | **Massa virtuale** ($v^- = 0\,\text{V}$) |
-| **Transresistenza** | $v_o / i_s = -R_2$ | $0$ | $0$ | **Massa virtuale** ($v^- = 0\,\text{V}$) |
-| **Non invertente** | $1 + \frac{R_2}{R_1}$ | $\infty$ | $0$ | Corto virtuale ($v^- = v_{in}$) |
-| **Buffer (inseguitore)** | $+1$ | $\infty$ | $0$ | $R_2 = 0,\; R_1 = \infty$ ($v^- = v_o = v_{in}$) |
+## Sintesi
+
+| Configurazione | Famiglia | Guadagno | $R_{in}$ | $R_{out}$ | Potenziale del nodo $v^-$ |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Amplificatore Invertente** | Invertente | $-R_2 / R_1$ | $R_1$ | $0$ | Massa virtuale ($0\,\text{V}$) |
+| **Transresistenza** | Invertente | $v_o / i_s = -R_2$ | $0$ | $0$ | Massa virtuale ($0\,\text{V}$) |
+| **Amplificatore Non Invertente** | Non Invertente | $1 + R_2 / R_1$ | $\infty$ | $0$ | Corto virtuale ($v_{in}$) |
+| **Buffer** | Non Invertente | $+1$ | $\infty$ | $0$ | $v^- = v_o = v_{in}$ |
 
 ### Procedura di Analisi
 
-1. **Controllo della retroazione:** verificare che esista un percorso chiuso dall'uscita verso il morsetto invertente ($-$).
-2. **Regole del corto virtuale:** imporre $i^+ = i^- = 0$ e $v^- = v^+$.
-3. **Bilancio nodale (KCL):** scrivere l'equazione alle correnti sui morsetti d'ingresso $v^-$ e $v^+$ (mai sul nodo d'uscita dell'Op-Amp).
-4. **Controllo di linearità:** verificare che la tensione $v_o$ calcolata resti strettamente compresa tra $-V_{EE}$ e $+V_{CC}$.
+1. **Verifica della retroazione negativa:** controllare che esista un legame circuitale dall'uscita $v_o$ verso il morsetto invertente ($-$).
+2. **Corto circuito virtuale:** imporre $v^- = v^+$ e $i^+ = i^- = 0$.
+3. **KCL sugli ingressi:** scrivere i bilanci di corrente sui nodi collegati a $v^-$ e $v^+$ (mai sul terminale d'uscita $v_o$).
+4. **Verifica di non saturazione:** controllare che il valore finale di $v_o$ rimanga compreso tra $-V_{EE}$ e $+V_{CC}$.
 
 <Callout type="warning" title="Errori Comuni">
 
-* **Applicare $v^+ = v^-$ senza retroazione negativa:** ad anello aperto o con retroazione positiva l'uscita satura a $\pm V_{sat}$ e i due ingressi possono avere tensioni completamente diverse.
-* **Scrivere la KCL sul nodo d'uscita dell'Op-Amp:** la corrente che entra o esce dal terminale $v_o$ proviene dalle alimentazioni ed è un'incognita interna; l'analisi si fa sempre sui nodi d'ingresso.
-* **Confondere corto virtuale e massa virtuale:** il corto virtuale ($v^- = v^+$) vale in tutte le configurazioni lineari retroazionate; la **massa virtuale** ($v^- = 0\,\text{V}$) si ha solo quando $v^+$ è collegato a massa (invertente e transresistenza).
+* **Usare $v^+ = v^-$ senza retroazione negativa:** ad anello aperto o con retroazione sul morsetto $+$, l'uscita satura contro le alimentazioni e $v^+ \neq v^-$.
+* **Scrivere la KCL sul nodo d'uscita $v_o$:** la corrente che esce dal pin d'uscita dell'Op-Amp arriva dalle alimentazioni interne ed è incognita; le equazioni nodali vanno scritte sui morsetti d'ingresso.
+* **Confondere corto virtuale e massa virtuale:** il corto virtuale ($v^- = v^+$) vale in ogni circuito lineare retroazionato; diventa **massa virtuale** ($v^- = 0\,\text{V}$) solo quando $v^+$ è a massa.
 
 </Callout>
 
-<Divider label="5 · Esercizi" />
+<Divider label="4 · Esercizi" />
 
-<Exercise client:load lang="it" id="ex-10-1" title="Esercizio 10.1 — Corto Circuito Virtuale e Retroazione" level="Base">
+## Esercizi
 
-All'esame orale viene mostrato un Op-Amp ideale in cui il resistore di retroazione $R_2$ collega per errore l'uscita al morsetto **non invertente** ($+$), mentre il segnale entra su $v^-$.
+<Exercise client:load lang="it" id="ex-10-1" title="Esercizio 10.1 — Retroazione Positiva vs Negativa" level="Base">
 
-<StepCheck client:load lang="it" mode="choice" prompt="Cosa accade al circuito in questa configurazione e perché non vale $v^+ = v^-$?" options={["Vale comunque $v^+ = v^-$ perché $A_0 \\to \\infty$ in qualunque circuito", "La retroazione è positiva: ogni piccola perturbazione viene amplificata nello stesso verso fino alla saturazione a $+V_{sat}$ o $-V_{sat}$, dove $v^+ \\neq v^-$", "Il circuito funziona come amplificatore non invertente con guadagno $1 + R_2/R_1$", "La corrente d'ingresso $i^+$ diventa infinita bruciando il resistore"]} correctIndex={1} explanation="Se $v_o$ è riportato su $v^+$, un aumento di $v^+$ fa crescere $v_o$, che fa crescere ulteriormente $v^+$: il sistema è instabile e satura contro le alimentazioni, invalidando $v^+ = v^-$." />
+In uno schema ad Op-Amp ideale il resistore di retroazione $R_2$ viene collegato per errore tra l'uscita $v_o$ e il morsetto **non invertente** ($+$), mentre il segnale entra sul morsetto invertente ($-$).
+
+<StepCheck client:load lang="it" mode="choice" prompt="Come si comporta il circuito e perché non è lecito imporre $v^+ = v^-$?" options={["Continua a valere $v^+ = v^-$ perché $A_0 \\to \\infty$", "Si instaura una retroazione positiva che spinge l'uscita in saturazione ($+V_{CC}$ o $-V_{EE}$), dove $v^+ \\neq v^-$", "Il circuito funziona da amplificatore non invertente con guadagno $1 + R_2/R_1$", "La corrente $i^+$ diventa infinita"]} correctIndex={1} explanation="Riportando $v_o$ su $v^+$, ogni piccolo aumento di $v^+$ fa salire $v_o$ che alza ulteriormente $v^+$, portando subito il circuito fuori dalla regione lineare fino alla saturazione." />
 
 <details className="dc-solution">
-<summary>Mostra Risposta Orale Modello</summary>
+<summary>Mostra Soluzione</summary>
 
-1. La condizione di corto circuito virtuale $v^+ = v^-$ discende da $v^+ - v^- = v_o / A_0$ nell'ipotesi che $v_o$ rimanga finito e in regione lineare mentre $A_0 \to \infty$.
-2. Perché $v_o$ resti finito serve una **retroazione negativa**: se $v^-$ tende a salire sopra $v^+$, $v_o$ deve scendere per riportare giù $v^-$ verso l'equilibrio.
-3. Collegando l'uscita all'ingresso $+$ si instaura invece una **retroazione positiva**: una minima variazione su $v^+$ spinge $v_o$ nella stessa direzione, rinforzando lo squilibrio iniziale fino a bloccare l'uscita in saturazione ($\pm V_{sat}$). Con $v_o$ saturo, il modello lineare non vale più e $v^+ \neq v^-$.
+1. La relazione $v^+ = v^-$ deriva da $v^+ - v^- = v_o / A_0$ solo se $v_o$ resta **finito** in regione lineare mentre $A_0 \to \infty$.
+2. Con il collegamento tra $v_o$ e $v^+$ la **retroazione è positiva**: qualunque minima perturbazione su $v^+$ viene amplificata in fase da $v_o$ e riportata con lo stesso segno su $v^+$, rigenerandosi fino a bloccare l'uscita contro $+V_{CC}$ o $-V_{EE}$.
+3. Una volta in saturazione, la legge lineare $v_o = A_0(v^+ - v^-)$ cessa di valere e i due ingressi assumono potenziali diversi ($v^+ \neq v^-$).
 
 </details>
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-10-2" title="Esercizio 10.2 — Scelta della Topologia e Impedenza d'Ingresso" level="Intermedio">
+<Exercise client:load lang="it" id="ex-10-2" title="Esercizio 10.2 — Scelta della Configurazione in Base alla Sorgente" level="Intermedio">
 
-Devi acquisire due segnali distinti: (a) una debole tensione proveniente da un elettrodo pH con resistenza interna $R_s = 100\,\text{k}\Omega$; (b) una corrente generata da un fotodiodo.
+Occorre interfacciare due trasduttori: (a) una sonda di tensione con resistenza interna elevata $R_{sig} = 100\,\text{k}\Omega$; (b) un fotodiodo che genera una corrente $i_s$.
 
-<StepCheck client:load lang="it" mode="choice" prompt="Quale coppia di configurazioni garantisce l'assenza di attenuazione sul sensore (a) e la massima raccolta di corrente sul sensore (b)?" options={["Invertente per entrambi, scegliendo $R_1 = 1\\,\\text{k}\\Omega$", "Non invertente (o buffer) per l'elettrodo ($R_{in} \\to \\infty$) e convertitore di transresistenza per il fotodiodo ($R_{in} = 0$)", "Transresistenza per l'elettrodo e non invertente per il fotodiodo", "Buffer per entrambi i sensori"]} correctIndex={1} explanation="Una sorgente di tensione ad alta $R_s$ richiede $R_{in} \to \infty$ (non invertente o buffer) per non creare partitori in ingresso; una sorgente di corrente richiede $R_{in} = 0$ (transresistenza su massa virtuale) per assorbire l'intera $i_s$ a caduta nulla." />
+<StepCheck client:load lang="it" mode="choice" prompt="Quale abbinamento evita perdite di segnale sia sulla sonda di tensione (a) sia sul fotodiodo (b)?" options={["Amplificatore invertente per entrambi con $R_1 = 1\\,\\text{k}\\Omega$", "Non invertente (o buffer) per la sonda ($R_{in} \\to \\infty$) e transresistenza per il fotodiodo ($R_{in} = 0$)", "Transresistenza per la sonda e non invertente per il fotodiodo", "Buffer per entrambi i sensori"]} correctIndex={1} explanation="Una sorgente di tensione con $R_{sig}$ elevata richiede $R_{in} \to \infty$ per azzerare la corrente prelevata; una sorgente di corrente richiede $R_{in} = 0$ (massa virtuale) per raccogliere tutta $i_s$ a tensione nulla." />
 
 <details className="dc-solution">
-<summary>Mostra Risposta Orale Modello</summary>
+<summary>Mostra Soluzione</summary>
 
-1. **Sorgente di tensione ad alta impedenza (elettrodo pH):** uno stadio invertente presenterebbe una resistenza d'ingresso finita $R_{in} = R_1$, formando un partitore $R_1 / (R_s + R_1)$ che attenuerebbe il segnale. Lo **stadio non invertente** (o un **buffer** seguito da un altro stadio) applica il segnale sul terminale $+$ dove $i^+ = 0$, offrendo $R_{in} \to \infty$ e azzerando la caduta su $R_s$.
-2. **Sorgente di corrente (fotodiodo):** iniettando la corrente $i_s$ direttamente nel nodo di **massa virtuale** di un convertitore di **transresistenza**, il nodo resta inchiodato a $0\,\text{V}$ ($R_{in} = 0\,\Omega$). Il fotodiodo lavora a tensione nulla ai suoi capi e tutta la sua corrente attraversa $R_2$, dando $v_o = -R_2 i_s$.
+1. **Sonda di tensione ($R_{sig}$ alta):** uno stadio invertente presenterebbe $R_{in} = R_1$, creando il partitore attenuatore $R_1/(R_{sig} + R_1)$. Uno stadio **non invertente** (o un **buffer**) riceve invece il segnale su $v^+$ dove $i^+ = 0$ ($R_{in} \to \infty$), annullando la caduta su $R_{sig}$.
+2. **Fotodiodo (sorgente di corrente $i_s$):** il convertitore di **transresistenza** fissa l'ingresso a massa virtuale ($v^- = 0\,\text{V}$, $R_{in} = 0\,\Omega$), convogliando tutta $i_s$ in $R_2$ e fornendo $v_o = -R_2 i_s$.
 
 </details>
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-10-3" title="Esercizio 10.3 — Confronto di Guadagno e Verifica Rapida" level="Base" hint="Invertente: $A_v = -R_2/R_1$; non invertente: $A_v = 1 + R_2/R_1$.">
+<Exercise client:load lang="it" id="ex-10-3" title="Esercizio 10.3 — Attenuazione e Verifica Numerica" level="Base" hint="Confronta i moduli di $-R_2/R_1$ e $1 + R_2/R_1$.">
 
-Un progettista dispone di due resistori $R_1 = 10\,\text{k}\Omega$ e $R_2 = 5\,\text{k}\Omega$ e vuole ottenere un'attenuazione con $|A_v| = 0.5$. Può realizzarla con lo stadio non invertente oppure deve usare quello invertente? Verifica inoltre quale tensione $v_o$ si ottiene applicando $v_{in} = +2.0\,\text{V}$ allo stadio adatto.
+Con due resistori $R_1 = 10\,\text{k}\Omega$ e $R_2 = 5\,\text{k}\Omega$ si vuole realizzare uno stadio con guadagno in modulo $\lvert A_v \rvert = 0.5$ alimentato da un ingresso $v_{in} = +2.0\,\text{V}$.
 
-<StepCheck client:load lang="it" prompt="Con la configurazione capace di attenuare ($R_1 = 10\,\text{k}\Omega$, $R_2 = 5\,\text{k}\Omega$, $v_{in} = +2.0\,\text{V}$), quanto vale la tensione d'uscita $v_o$ (in $\text{V}$)?" expected={-1.0} tolerance={0.02} unit="$\text{V}$" explanation="Solo lo stadio invertente consente $|A_v| < 1$: $A_v = -R_2/R_1 = -5/10 = -0.5$, quindi $v_o = -0.5 \cdot 2.0\,\text{V} = -1.0\,\text{V}$." />
+<StepCheck client:load lang="it" prompt="Usando l'unica configurazione in grado di attenuare ($R_1 = 10\,\text{k}\Omega$, $R_2 = 5\,\text{k}\Omega$, $v_{in} = +2.0\,\text{V}$), quanto vale l'uscita $v_o$ (in $\text{V}$)?" expected={-1.0} tolerance={0.02} unit="$\text{V}$" explanation="Lo stadio non invertente ha sempre $A_v = 1 + R_2/R_1 \ge 1$; solo l'invertente può attenuare: $A_v = -R_2/R_1 = -5/10 = -0.5$, da cui $v_o = -0.5 \cdot 2.0\,\text{V} = -1.0\,\text{V}$." />
 
 <details className="dc-solution">
-<summary>Mostra Risposta Orale Modello</summary>
+<summary>Mostra Soluzione</summary>
 
-1. **Confronto concettuale:** nello **stadio non invertente** il guadagno vale $A_v = 1 + R_2/R_1$: poiché i resistori sono positivi, risulta sempre $A_v \ge 1$ e non è possibile attenuare il segnale con questa sola topologia.
-2. Nello **stadio invertente**, invece, $A_v = -R_2/R_1$: scegliendo $R_2 < R_1$ si può ottenere qualsiasi attenuazione ($|A_v| < 1$), al prezzo di un'inversione di fase di $180^\circ$ e di una resistenza d'ingresso finita $R_{in} = R_1$.
-3. **Verifica numerica:** con $R_1 = 10\,\text{k}\Omega$ e $R_2 = 5\,\text{k}\Omega$, il guadagno invertente è $A_v = -5/10 = -0.5$. Con $v_{in} = +2.0\,\text{V}$, in $R_1$ scorre $i_1 = 2.0\,\text{V}/10\,\text{k}\Omega = 0.2\,\text{mA}$ verso la massa virtuale, producendo su $R_2$ l'uscita $v_o = -(5\,\text{k}\Omega)(0.2\,\text{mA}) = -1.0\,\text{V}$.
+1. Nella configurazione **non invertente** $A_v = 1 + R_2/R_1 \ge 1$, quindi non è possibile ottenere $\lvert A_v \rvert = 0.5$.
+2. Nella configurazione **invertente** $A_v = -R_2/R_1 = -5\,\text{k}\Omega / 10\,\text{k}\Omega = -0.5$.
+3. Con $v_{in} = +2.0\,\text{V}$, in $R_1$ scorre $i_1 = 2.0\,\text{V} / 10\,\text{k}\Omega = 0.2\,\text{mA}$ verso la massa virtuale; proseguendo in $R_2$, genera $v_o = -(5\,\text{k}\Omega)(0.2\,\text{mA}) = -1.0\,\text{V}$.
 
 </details>
 
