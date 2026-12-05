@@ -35,6 +35,8 @@ def strip_jsx_for_llm(mdx: str) -> str:
     txt = re.sub(r'<StepCheck[^>]*prompt="([^"]+)"[^>]*/>', r"- **Check:** \1", txt)
     txt = re.sub(r"<details[^>]*>\s*<summary>[^<]*</summary>", "**Worked Solution:**", txt)
     txt = txt.replace("</details>", "")
+    txt = re.sub(r'<ProofModal[^>]*title="([^"]+)"[^>]*>', r"> **Proof — \1:**\n", txt)
+    txt = txt.replace("</ProofModal>", "")
     txt = re.sub(r"<figure[^>]*>.*?<figcaption>(.*?)</figcaption>\s*</figure>", r"*Figure: \1*", txt, flags=re.S)
 
     return re.sub(r"\n{3,}", "\n\n", txt).strip()

@@ -1,8 +1,8 @@
 #flashcards/automatica/06_02_kalman_observability
 
-Why does observability depend strictly on $(\mathbf{A}, \mathbf{C})$ and never on $\mathbf{B}$, $\mathbf{D}$, or $\mathbf{u}(t)$?
+Which system matrices determine observability, and what is the free-output condition for complete observability?
 ?
-Since $(\mathbf{A}, \mathbf{B}, \mathbf{C}, \mathbf{D})$ and $\mathbf{u}(t)$ are known, subtracting the forced response isolates $\mathbf{y}_{\text{free}}(t) = \mathbf{C}e^{\mathbf{A}t}\mathbf{x}_0$.
+Observability depends strictly on $(\mathbf{A}, \mathbf{C})$ (never on $\mathbf{B}$, $\mathbf{D}$, or $\mathbf{u}(t)$): $\mathbf{C}e^{\mathbf{A}t}\mathbf{x}(0) = \mathbf{0}$ for all $t \in [0, t_f] \iff \mathbf{x}(0) = \mathbf{0}$.
 
 ---
 
@@ -18,15 +18,9 @@ $\operatorname{rank}(\mathcal{O}) = n$, tested by $\det(\mathcal{O}) \neq 0$ whe
 
 ---
 
-When $\operatorname{rank}(\mathcal{O}) = r_o < n$, what subspace defines the unobservable states $\mathcal{X}_{no}$ and its dimension?
+When $\operatorname{rank}(\mathcal{O}) = r_o < n$, what subspace defines the unobservable states $\mathcal{X}_{no}$, what is its dimension, and what does it mean physically?
 ?
-$\mathcal{X}_{no} = \ker(\mathcal{O}) = \bigcap_{k=0}^{n-1}\ker(\mathbf{C}\mathbf{A}^k)$, of dimension $n - r_o$.
-
----
-
-What two geometric properties satisfy the unobservable subspace $\mathcal{X}_{no} = \ker(\mathcal{O})$?
-?
-It is $\mathbf{A}$-invariant ($\mathbf{A}\mathcal{X}_{no} \subseteq \mathcal{X}_{no}$) and contained in the sensor null space ($\mathcal{X}_{no} \subseteq \ker(\mathbf{C})$).
+$\mathcal{X}_{no} = \ker(\mathcal{O})$, of dimension $n - r_o$. It is $\mathbf{A}$-invariant and inside $\ker(\mathbf{C})$, so any state starting in $\mathcal{X}_{no}$ stays invisible to $\mathbf{y}_{\text{free}}(t)$ forever.
 
 ---
 
@@ -44,10 +38,4 @@ $$\operatorname{rank}\begin{bmatrix} \lambda\mathbf{I} - \mathbf{A} \\ \mathbf{C
 
 In the PBH eigenvector test, which eigenvectors diagnose an unobservable eigenvalue $\lambda \in \sigma(\mathbf{A})$?
 ?
-There exists a non-zero right eigenvector $\mathbf{v} \neq \mathbf{0}$ satisfying $\mathbf{A}\mathbf{v} = \lambda\mathbf{v}$ and $\mathbf{C}\mathbf{v} = \mathbf{0}$.
-
----
-
-What avoids output-derivative noise amplification when reconstructing $\mathbf{x}_0$ in continuous time on physical hardware?
-?
-Integrating over $[0, t_f]$ with the observability Gramian $\mathbf{W}_o(t_f) = \int_0^{t_f} e^{\mathbf{A}^T t}\mathbf{C}^T\mathbf{C}e^{\mathbf{A}t}\,dt$ ($\ker(\mathbf{W}_o) = \ker(\mathcal{O})$).
+There exists a non-zero **right eigenvector** $\mathbf{v} \neq \mathbf{0}$ satisfying $\mathbf{A}\mathbf{v} = \lambda\mathbf{v}$ and $\mathbf{C}\mathbf{v} = \mathbf{0}$.
