@@ -139,6 +139,26 @@ export const FISICA_NODES: OralTopicNode[] = [
           'Isolante: gap molto ampio ($> 4\\text{--}5\\,\\text{eV}$, es. $\\text{SiO}_2 \\approx 9\\,\\text{eV}$), conduzione trascurabile a temperatura ambiente.',
         ],
       },
+      {
+        id: 'fis-bn-f2',
+        prompt: 'Perché i livelli energetici introdotti dai donori ($E_D$) e dagli accettori ($E_A$) sono detti "superficiali" (vicini a $E_C$ ed $E_V$) e cosa comporta a temperatura ambiente?',
+        angle: 'Meccanismo',
+        hint: 'Energia di ionizzazione $\\sim 0.04\\text{--}0.05\\,\\text{eV}$ rispetto a $kT \\approx 0.026\\,\\text{eV}$ (ionizzazione completa).',
+        keyPoints: [
+          'Nel silicio $E_C - E_D \\approx 0.045\\,\\text{eV}$ ed $E_A - E_V \\approx 0.045\\,\\text{eV}$, molto più piccoli di $E_G = 1.12\\,\\text{eV}$.',
+          'A temperatura ambiente ($300\\,\\text{K}$) l’energia termica è sufficiente a ionizzare praticamente tutti gli atomi droganti ($n \\approx N_D$ o $p \\approx N_A$).',
+        ],
+      },
+      {
+        id: 'fis-bn-f3',
+        prompt: 'Cosa accade alla resistività $\\rho$ del silicio intrinseco se lo droghi anche solo con una piccola concentrazione di donori $N_D = 10^{15}\\,\\text{cm}^{-3}$?',
+        angle: 'What-If',
+        hint: 'Confronta $n \\approx 10^{15}$ con $n_i \\approx 10^{10}\\,\\text{cm}^{-3}$ nella formula $\\sigma = q(n\\mu_n + p\\mu_p)$.',
+        keyPoints: [
+          'La concentrazione di elettroni liberi passa da $10^{10}$ a $10^{15}\\,\\text{cm}^{-3}$ (cinque ordini di grandezza in più).',
+          'La conducibilità $\\sigma \\approx q N_D \\mu_n$ cresce di circa cinque ordini di grandezza e la resistività $\\rho = 1/\\sigma$ crolla dello stesso fattore.',
+        ],
+      },
     ],
     neighbors: ['fisica-portatori-drogaggio', 'diodi-giunzione-iv', 'mos-condensatore'],
   },

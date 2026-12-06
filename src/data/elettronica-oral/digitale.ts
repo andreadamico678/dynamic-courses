@@ -172,6 +172,16 @@ export const DIGITALE_NODES: OralTopicNode[] = [
           '$t_{setup}$ è il tempo minimo in cui $D$ deve restare stabile *prima* del fronte; $t_{hold}$ è il tempo minimo in cui $D$ deve restare stabile *dopo* il fronte per evitare metastabilità.',
         ],
       },
+      {
+        id: 'dig-seq-f2',
+        prompt: 'In un contatore binario asincrono a 4 bit costruito con Flip-flop T in cascata, qual è il limite principale in alta frequenza rispetto a un contatore sincrono?',
+        angle: 'Meccanismo',
+        hint: 'I ritardi di propagazione $\\tau_P$ dei singoli stadi si sommano in cascata (ripple).',
+        keyPoints: [
+          'Nel contatore asincrono ogni stadio riceve il clock dall’uscita del precedente, quindi il bit più significativo commuta solo dopo $4 \\cdot \\tau_P$ (accumulo del ritardo *ripple*).',
+          'Nel contatore sincrono tutti i Flip-flop ricevono lo stesso segnale di clock in parallelo, limitando il ritardo al singolo stadio più la logica combinatoria di comando.',
+        ],
+      },
     ],
     neighbors: ['dig-memorie', 'dig-inverter'],
   },
@@ -215,6 +225,16 @@ export const DIGITALE_NODES: OralTopicNode[] = [
         keyPoints: [
           '**Write-back:** avviene subito dopo ogni singola lettura perché il *charge sharing* tra $C_S$ e $C_{BL}$ distrugge la carica immagazzinata.',
           '**Refresh:** avviene periodicamente su tutte le righe anche se la memoria non viene letta, perché le correnti di *leakage* scaricano lentamente $C_S$.',
+        ],
+      },
+      {
+        id: 'dig-mem-f2',
+        prompt: 'Nella cella SRAM 6-T, perché durante l’operazione di lettura i transistori NMOS di pull-down devono essere più forti degli NMOS di accesso?',
+        angle: 'Meccanismo',
+        hint: 'Altrimenti la Bit-Line precaricata a $V_{DD}$ farebbe salire il nodo a `0` oltre $V_M$, ribaltando il bit!',
+        keyPoints: [
+          'All’inizio della lettura la Bit-Line è precaricata a $V_{DD}$ e l’NMOS di accesso forma un partitore con l’NMOS di pull-down del nodo a `0`.',
+          'Se il pull-down non è abbastanza forte da tenere quel nodo al di sotto della soglia $V_M$ dell’inverter opposto, la cella commuta per errore (**distruzione del bit in lettura**).',
         ],
       },
     ],

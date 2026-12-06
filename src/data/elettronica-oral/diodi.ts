@@ -181,6 +181,26 @@ export const DIODI_NODES: OralTopicNode[] = [
           'Regolazione di carico: resistenza vista dal carico pari a $r_z \\parallel R_{\\text{serie}} \\implies \\frac{\\Delta V_o}{\\Delta I_L} = -(r_z \\parallel R_{\\text{serie}}) \\approx -r_z$.',
         ],
       },
+      {
+        id: 'dio-zen-f2',
+        prompt: 'Sulla curva caratteristica $I/V$ del regolatore a diodo Zener, come varia la tensione ai capi del carico se la resistenza $R_L$ scende sotto il valore minimo $R_{L,\\min}$?',
+        angle: 'What-If',
+        hint: 'Lo Zener esce dal breakdown ($I_Z = 0$) e il circuito diventa un semplice partitore resistivo.',
+        keyPoints: [
+          'Se $R_L < R_{L,\\min}$, il carico assorbe troppa corrente e la tensione di uscita scende sotto $V_Z$, spegnendo lo Zener ($I_Z = 0$).',
+          'Senza Zener in conduzione, la regolazione si perde e $V_o = V_S \\frac{R_L}{R_{\\text{serie}} + R_L}$ varia linearmente con $V_S$ e con $R_L$.',
+        ],
+      },
+      {
+        id: 'dio-zen-f3',
+        prompt: 'Perché nei diodi Zener con tensione nominale attorno a $5\\text{--}6\\,\\text{V}$ la deriva termica della tensione di breakdown è quasi nulla?',
+        angle: 'Trappola',
+        hint: 'Compensazione tra coefficiente negativo (Zener) e positivo (Valanga).',
+        keyPoints: [
+          'L’effetto Zener ($< 5.6\\,\\text{V}$) ha coefficiente di temperatura negativo (al crescere di $T$ il gap si riduce e il tunneling è più facile).',
+          'L’effetto Valanga ($> 5.6\\,\\text{V}$) ha coefficiente positivo (al crescere di $T$ aumentano gli urti con il reticolo e serve un campo maggiore). Intorno a $5.6\\,\\text{V}$ i due effetti si compensano.',
+        ],
+      },
     ],
     neighbors: ['diodi-raddrizzatori', 'diodi-giunzione-iv', 'diodi-modelli-piccolo-segnale'],
   },

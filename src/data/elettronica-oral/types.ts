@@ -31,6 +31,7 @@ export interface OralQuestionItem {
   angle: QuestionAngle;
   hint: string;
   keyPoints: string[];
+  timeLimitSec?: number;
 }
 
 export interface OralTopicNode {
@@ -56,6 +57,7 @@ export interface DrillStep {
   question: OralQuestionItem;
   userAnswer: string;
   showHint: boolean;
+  revealed?: boolean;
   grade?: SelfGrade;
 }
 

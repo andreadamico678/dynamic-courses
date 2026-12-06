@@ -7,7 +7,12 @@ import { STADI_NODES } from './stadi';
 import type { OralTopicNode } from './types';
 
 export * from './types';
-export { buildDrillSequence, findSwapStep, transitionBadge } from './engine';
+export {
+  buildDrillSequence,
+  findSwapStep,
+  getTimeLimitSec,
+  transitionBadge,
+} from './engine';
 
 export const ORAL_TOPIC_GRAPH: OralTopicNode[] = [
   ...FISICA_NODES,

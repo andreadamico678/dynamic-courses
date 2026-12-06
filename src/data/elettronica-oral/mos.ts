@@ -149,6 +149,16 @@ export const MOS_NODES: OralTopicNode[] = [
           'In AC a centro banda $C_S$ è un corto circuito verso massa, escludendo $R_S$ dal percorso di segnale per non abbattere il guadagno di tensione ($|A_v|$ passa da $\\frac{g_m R_D}{1 + g_m R_S}$ a $g_m R_D$).',
         ],
       },
+      {
+        id: 'mos-pol-f2',
+        prompt: 'Come si imposta la polarizzazione a 4 resistori se al posto di un NMOS usi un transistore PMOS?',
+        angle: 'Confronto',
+        hint: 'Source verso $V_{DD}$ tramite $R_S$, Drain verso massa (o $-V_{SS}$) tramite $R_D$.',
+        keyPoints: [
+          'Nel PMOS il Source è collegato a $V_{DD}$ attraverso $R_S$, il Drain va a massa attraverso $R_D$ e il partitore $R_1, R_2$ fissa $V_G < V_S$.',
+          'Il meccanismo stabilizzante è identico: se $I_D$ cresce, $V_S = V_{DD} - I_D R_S$ scende, riducendo $V_{SG} = V_S - V_G$ e frenando $I_D$.',
+        ],
+      },
     ],
     neighbors: ['mos-triodo-saturazione', 'mos-piccolo-segnale', 'stadi-cs', 'stadi-cd'],
   },
@@ -192,6 +202,16 @@ export const MOS_NODES: OralTopicNode[] = [
         keyPoints: [
           'I due modelli sono elettricamente identici: nel modello a T tra Gate e Source c’è la resistenza $1/g_m$ percorsa dalla corrente di Source $i_s = g_m v_{gs}$, che poi fluisce nel Drain.',
           'Il modello a T rende immediata per ispezione l’analisi degli stadi dove il Source non è a massa AC (CS con $R_S$, Common Drain, Common Gate).',
+        ],
+      },
+      {
+        id: 'mos-ps-f3',
+        prompt: 'Nel modello di piccolo segnale del MOSFET, che effetto ha la resistenza $r_o$ quando lo stadio è chiuso su un carico resistivo $R_D$?',
+        angle: 'Meccanismo',
+        hint: '$r_o$ è in parallelo a $R_D$ (riduce leggermente il guadagno a $g_m(R_D \\parallel r_o)$).',
+        keyPoints: [
+          'Con il Source a massa AC, $r_o$ collega il Drain a massa in parallelo al resistore di carico $R_D$.',
+          'La resistenza equivalente di uscita diventa $R_D \\parallel r_o$, riducendo il guadagno rispetto al caso ideale $r_o \\to \\infty$.',
         ],
       },
     ],

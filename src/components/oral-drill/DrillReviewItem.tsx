@@ -2,18 +2,14 @@ import React from 'react';
 import type { DrillStep, SelfGrade } from '../../data/elettronica-oral';
 import MathText from '../MathText';
 import DrillStepHeader from './DrillStepHeader';
+import GradeButtons from './GradeButtons';
+import KeyPointsBox from './KeyPointsBox';
 
 interface DrillReviewItemProps {
   step: DrillStep;
   index: number;
   onGrade: (grade: SelfGrade) => void;
 }
-
-const GRADE_OPTIONS: Array<{ value: SelfGrade; label: string }> = [
-  { value: 'solid', label: 'Solida' },
-  { value: 'partial', label: 'Parziale' },
-  { value: 'review', label: 'Da ripassare' },
-];
 
 export default function DrillReviewItem({
   step,
@@ -46,31 +42,10 @@ export default function DrillReviewItem({
           </div>
         )}
 
-        <div className="dc-oral-compare-col">
-          <ul className="dc-oral-keypoints">
-            {step.question.keyPoints.map((kp, kIdx) => (
-              <li key={kIdx}>
-                <MathText text={kp} rich />
-              </li>
-            ))}
-          </ul>
-        </div>
+        <KeyPointsBox keyPoints={step.question.keyPoints} />
       </div>
 
-      <div className="dc-oral-grade-row">
-        {GRADE_OPTIONS.map((opt) => (
-          <button
-            key={opt.value}
-            type="button"
-            className={`dc-btn dc-oral-grade-btn grade-${opt.value} ${
-              step.grade === opt.value ? 'is-selected' : ''
-            }`}
-            onClick={() => onGrade(opt.value)}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
+      <GradeButtons grade={step.grade} onGrade={onGrade} />
     </div>
   );
 }

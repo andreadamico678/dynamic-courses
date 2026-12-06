@@ -123,6 +123,16 @@ export const OPAMP_NODES: OralTopicNode[] = [
           'Ridurre $R_f$ stabilizza meglio la continua ma restringe la banda in cui il circuito si comporta da integratore.',
         ],
       },
+      {
+        id: 'op-int-f2',
+        prompt: 'Sul diagramma di Bode del modulo, che differenza c’è tra la risposta dell’integratore di Miller ideale e quella dell’integratore smorzato alle basse frequenze?',
+        angle: 'Relazione / Grafico',
+        hint: 'Retta a $-20\\,\\text{dB/dec}$ che sale all’infinito per $f \\to 0$ vs plateau orizzontale a $20\\log_{10}(R_f/R)$ sotto $f_p$.',
+        keyPoints: [
+          'L’integratore di Miller ideale ha una pendenza costante di $-20\\,\\text{dB/dec}$ fino a $f \\to 0$ (guadagno infinito in DC).',
+          'L’integratore smorzato introduce un polo a $f_p = 1/(2\\pi R_f C)$: per $f < f_p$ il guadagno si appiattisce sul valore finito $R_f/R$, mentre per $f \\gg f_p$ torna a scendere a $-20\\,\\text{dB/dec}$.',
+        ],
+      },
     ],
     neighbors: ['opamp-ideale-base', 'opamp-non-idealita'],
   },
@@ -155,6 +165,16 @@ export const OPAMP_NODES: OralTopicNode[] = [
         keyPoints: [
           'Con un solo stadio a guadagno $100$: $f_{cl} \\approx 1\\,\\text{MHz}/100 = 10\\,\\text{kHz}$.',
           'Dividendo il guadagno in due stadi da $10$ in cascata, ciascuno ha banda $\\approx 100\\,\\text{kHz}$ (banda complessiva $\\approx 64\\,\\text{kHz}$), molto superiore ai $10\\,\\text{kHz}$ del singolo stadio.',
+        ],
+      },
+      {
+        id: 'op-ni-f2',
+        prompt: 'Nella configurazione invertente con guadagno ad anello aperto finito $A_0$, quanto vale il guadagno esatto ad anello chiuso e da dove proviene la corrente erogata dall’uscita dell’Op-Amp?',
+        angle: 'Trappola',
+        hint: '$v^- = -v_o/A_0$; la corrente di uscita proviene dalle alimentazioni dell’Op-Amp (non dai morsetti $+$ e $-$!).',
+        keyPoints: [
+          'Con $v^- = -v_o/A_0$, il guadagno esatto risulta $A_{cl} = \\frac{-R_2/R_1}{1 + (1 + R_2/R_1)/A_0}$ (l’errore cresce con $|A_{\\text{id}}|$).',
+          'La corrente $i_o$ erogata dal morsetto di uscita verso il carico e la retroazione proviene dai pin di **alimentazione** ($V_{CC}/V_{EE}$) dell’Op-Amp: i morsetti d’ingresso hanno impedenza infinita e non forniscono corrente.',
         ],
       },
     ],

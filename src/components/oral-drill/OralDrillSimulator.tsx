@@ -17,6 +17,7 @@ export default function OralDrillSimulator() {
   const [scope, setScope] = useState<ScopeSelection>('all');
   const [length, setLength] = useState<number>(4);
   const [allowBranching, setAllowBranching] = useState<boolean>(true);
+  const [checkPerStep, setCheckPerStep] = useState<boolean>(true);
   const [phase, setPhase] = useState<DrillPhase>('setup');
   const [steps, setSteps] = useState<DrillStep[]>([]);
   const [currentIdx, setCurrentIdx] = useState<number>(0);
@@ -68,6 +69,7 @@ export default function OralDrillSimulator() {
         uid: `retry-${idx}-${s.question.id}-${Date.now()}`,
         userAnswer: '',
         showHint: false,
+        revealed: false,
         grade: undefined,
       })),
     );
@@ -113,6 +115,8 @@ export default function OralDrillSimulator() {
         onLengthChange={setLength}
         allowBranching={allowBranching}
         onAllowBranchingChange={setAllowBranching}
+        checkPerStep={checkPerStep}
+        onCheckPerStepChange={setCheckPerStep}
         phase={phase}
         onStart={startNewDrill}
       />
@@ -122,10 +126,15 @@ export default function OralDrillSimulator() {
           step={currentStep}
           index={currentIdx}
           total={steps.length}
+          checkPerStep={checkPerStep}
           onAnswerChange={(val) => updateStep(currentIdx, { userAnswer: val })}
           onToggleHint={() =>
             updateStep(currentIdx, { showHint: !currentStep.showHint })
           }
+          onToggleReveal={() =>
+            updateStep(currentIdx, { revealed: !currentStep.revealed })
+          }
+          onGrade={(grade: SelfGrade) => updateStep(currentIdx, { grade })}
           onSwap={swapCurrentQuestion}
           onFinishEarly={() => setPhase('review')}
           onNext={handleNext}

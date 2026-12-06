@@ -160,6 +160,26 @@ export const STADI_NODES: OralTopicNode[] = [
           "Il fattore $(1 + g_m R_L') = (1 + |A_v|)$ riproduce esattamente la moltiplicazione capacitiva di Miller $C_M = C_{gd}(1 + |A_v|)$ all’ingresso.",
         ],
       },
+      {
+        id: 'st-rf-f3',
+        prompt: 'Perché nel metodo SCTC si cortocircuitano gli altri condensatori esterni mentre nel metodo OCTC si aprono le altre capacità parassite?',
+        angle: 'Confronto',
+        hint: 'In banda bassa ($f_L$) gli altri condensatori grandi dovrebbero già essere in conduzione (corto); in banda alta ($f_H$) le altre parassite dovrebbero ancora essere aperte.',
+        keyPoints: [
+          'In **SCTC** (stima di $f_L$): si valuta il polo di un condensatore esterno assumendo che gli altri condensatori esterni lavorino già a centro banda (corto circuito ideale).',
+          'In **OCTC** (stima di $f_H$): si valuta il polo di una capacità parassita assumendo che le altre parassite siano ancora trascurabili (circuito aperto ideale).',
+        ],
+      },
+      {
+        id: 'st-rf-f4',
+        prompt: 'Nel Common Drain e nel Common Gate, perché la frequenza di taglio superiore $f_H$ è tipicamente molto più alta rispetto al Common Source a parità di transistore?',
+        angle: 'Confronto',
+        hint: 'Assenza di effetto Miller su $C_{gd}$ (nel CD è verso massa, nel CG il Gate scherma Source e Drain).',
+        keyPoints: [
+          'Nel **Common Source** $C_{gd}$ è moltiplicata all’ingresso di $(1 + |A_v|)$ per l’effetto Miller, dominando $\\tau_H$.',
+          'Nel **Common Drain** $C_{gd}$ è a massa AC (e $C_{gs}$ è attenuata da $1 - A_v \\approx 0$); nel **Common Gate** il Gate a massa scherma ingresso e uscita eliminando completamente il ponte $C_{gd}$.',
+        ],
+      },
     ],
     neighbors: ['stadi-cs', 'stadi-cd', 'stadi-cg', 'mos-capacita'],
   },

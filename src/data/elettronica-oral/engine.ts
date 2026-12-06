@@ -42,6 +42,16 @@ export function transitionBadge(
   return angle;
 }
 
+const DEFAULT_TIME_LIMIT_SEC: Record<DrillStep['transitionKind'], number> = {
+  main: 180,
+  branch: 120,
+  zoom: 90,
+};
+
+export function getTimeLimitSec(step: DrillStep): number {
+  return step.question.timeLimitSec ?? DEFAULT_TIME_LIMIT_SEC[step.transitionKind];
+}
+
 export function buildDrillSequence(
   graph: OralTopicNode[],
   nodeById: Record<string, OralTopicNode>,

@@ -12,6 +12,8 @@ interface DrillSetupPanelProps {
   onLengthChange: (length: number) => void;
   allowBranching: boolean;
   onAllowBranchingChange: (allow: boolean) => void;
+  checkPerStep: boolean;
+  onCheckPerStepChange: (check: boolean) => void;
   phase: DrillPhase;
   onStart: () => void;
 }
@@ -23,6 +25,8 @@ export default function DrillSetupPanel({
   onLengthChange,
   allowBranching,
   onAllowBranchingChange,
+  checkPerStep,
+  onCheckPerStepChange,
   phase,
   onStart,
 }: DrillSetupPanelProps) {
@@ -70,6 +74,15 @@ export default function DrillSetupPanel({
               onChange={(e) => onAllowBranchingChange(e.target.checked)}
             />
             <span>Collegamenti</span>
+          </label>
+
+          <label className="dc-oral-toggle">
+            <input
+              type="checkbox"
+              checked={checkPerStep}
+              onChange={(e) => onCheckPerStepChange(e.target.checked)}
+            />
+            <span>Soluzione subito</span>
           </label>
         </div>
 
