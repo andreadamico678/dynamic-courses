@@ -28,17 +28,13 @@ export default function DrillSetupPanel({
 }: DrillSetupPanelProps) {
   return (
     <div className="dc-step-box dc-oral-controls not-content">
-      <div className="dc-oral-section-label">
-        1. Scegli l’area d’esame (dalla lista ufficiale)
-      </div>
-
       <div className="dc-oral-part-grid">
         <button
           type="button"
           className={`dc-btn ${scope === 'all' ? 'dc-btn-primary' : ''}`}
           onClick={() => onScopeChange('all')}
         >
-          Tutte le 6 aree (Misto)
+          Tutte
         </button>
         {ORAL_PARTS.map((p) => (
           <button
@@ -47,15 +43,14 @@ export default function DrillSetupPanel({
             className={`dc-btn ${scope === p.id ? 'dc-btn-primary' : ''}`}
             onClick={() => onScopeChange(p.id)}
           >
-            {p.label}
+            {p.number}. {p.shortLabel}
           </button>
         ))}
       </div>
 
       <div className="dc-oral-options-row">
         <div className="dc-oral-option-group">
-          <span className="dc-oral-option-label">Domande per drill:</span>
-          <div className="dc-seg">
+          <div className="dc-seg" aria-label="Numero di domande">
             {[3, 4, 5].map((n) => (
               <button
                 key={n}
@@ -67,23 +62,23 @@ export default function DrillSetupPanel({
               </button>
             ))}
           </div>
-        </div>
 
-        <label className="dc-oral-toggle">
-          <input
-            type="checkbox"
-            checked={allowBranching}
-            onChange={(e) => onAllowBranchingChange(e.target.checked)}
-          />
-          <span>Collegamenti dinamici tra argomenti</span>
-        </label>
+          <label className="dc-oral-toggle">
+            <input
+              type="checkbox"
+              checked={allowBranching}
+              onChange={(e) => onAllowBranchingChange(e.target.checked)}
+            />
+            <span>Collegamenti</span>
+          </label>
+        </div>
 
         <button
           type="button"
           className="dc-btn dc-btn-primary"
           onClick={onStart}
         >
-          {phase === 'setup' ? 'Avvia Drill Orale' : 'Nuovo Drill Casuale'}
+          {phase === 'setup' ? 'Avvia' : 'Nuovo'}
         </button>
       </div>
     </div>

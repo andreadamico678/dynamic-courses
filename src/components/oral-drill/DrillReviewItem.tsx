@@ -20,6 +20,8 @@ export default function DrillReviewItem({
   index,
   onGrade,
 }: DrillReviewItemProps) {
+  const hasAnswer = step.userAnswer.trim().length > 0;
+
   return (
     <div className="dc-step-box dc-oral-review-item not-content">
       <DrillStepHeader
@@ -36,20 +38,15 @@ export default function DrillReviewItem({
         <MathText text={step.question.prompt} rich />
       </div>
 
-      <div className="dc-oral-compare-grid">
-        <div className="dc-oral-compare-col">
-          <div className="dc-oral-col-title">La tua risposta</div>
-          {step.userAnswer.trim() ? (
+      <div className={hasAnswer ? 'dc-oral-compare-grid' : 'dc-oral-single-col'}>
+        {hasAnswer && (
+          <div className="dc-oral-compare-col">
+            <div className="dc-oral-col-title">La tua risposta</div>
             <div className="dc-oral-user-text">{step.userAnswer}</div>
-          ) : (
-            <div className="dc-oral-muted">
-              Nessun testo inserito (risposta mentale / su tablet).
-            </div>
-          )}
-        </div>
+          </div>
+        )}
 
         <div className="dc-oral-compare-col">
-          <div className="dc-oral-col-title">Punti chiave della soluzione</div>
           <ul className="dc-oral-keypoints">
             {step.question.keyPoints.map((kp, kIdx) => (
               <li key={kIdx}>
@@ -61,7 +58,6 @@ export default function DrillReviewItem({
       </div>
 
       <div className="dc-oral-grade-row">
-        <span className="dc-oral-option-label">Autovalutazione:</span>
         {GRADE_OPTIONS.map((opt) => (
           <button
             key={opt.value}

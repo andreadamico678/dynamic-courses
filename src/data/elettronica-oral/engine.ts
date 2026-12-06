@@ -37,9 +37,9 @@ export function transitionBadge(
   kind: DrillStep['transitionKind'],
   angle: QuestionAngle,
 ): string {
-  if (kind === 'main') return 'Domanda Principale';
+  if (kind === 'main') return 'Principale';
   if (kind === 'branch') return `Collegamento · ${angle}`;
-  return `Approfondimento · ${angle}`;
+  return angle;
 }
 
 export function buildDrillSequence(

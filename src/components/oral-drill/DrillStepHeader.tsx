@@ -17,7 +17,7 @@ export default function DrillStepHeader({
   return (
     <div className="dc-oral-card-top">
       <span className="dc-badge">
-        Domanda {index + 1}
+        {index + 1}
         {total !== undefined ? ` / ${total}` : ''}
       </span>
       <span className={`dc-oral-angle-pill kind-${step.transitionKind}`}>

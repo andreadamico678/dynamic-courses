@@ -32,20 +32,16 @@ export default function DrillReviewPanel({
   return (
     <div className="dc-oral-review not-content">
       <div className="dc-step-box dc-oral-review-header">
-        <div>
-          <h3 className="dc-oral-review-title">Confronto Finale del Drill</h3>
-          <p className="dc-oral-muted">
-            Valuta ogni risposta confrontandola con i punti chiave: Solide{' '}
-            <strong>{summary.solid}</strong> · Parziali{' '}
-            <strong>{summary.partial}</strong> · Da ripassare{' '}
-            <strong>{summary.review}</strong>
-          </p>
-        </div>
+        <span className="dc-oral-muted">
+          Solide <strong>{summary.solid}</strong> · Parziali{' '}
+          <strong>{summary.partial}</strong> · Da ripassare{' '}
+          <strong>{summary.review}</strong>
+        </span>
 
         <div className="dc-btn-group">
           {weakCount > 0 && (
             <button type="button" className="dc-btn" onClick={onRetryWeak}>
-              Ripeti solo quelle da ripassare ({weakCount})
+              Ripeti ({weakCount})
             </button>
           )}
           <button
@@ -53,7 +49,7 @@ export default function DrillReviewPanel({
             className="dc-btn dc-btn-primary"
             onClick={onStartNew}
           >
-            Nuovo Drill →
+            Nuovo →
           </button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
   NODE_BY_ID,
   ORAL_TOPIC_GRAPH,
@@ -102,15 +102,6 @@ export default function OralDrillSimulator() {
     }
   };
 
-  const pathTrail = useMemo(() => {
-    const out: string[] = [];
-    for (let i = 0; i <= currentIdx && i < steps.length; i++) {
-      const label = steps[i].partLabel;
-      if (out[out.length - 1] !== label) out.push(label);
-    }
-    return out;
-  }, [steps, currentIdx]);
-
   const currentStep = steps[currentIdx];
 
   return (
@@ -126,29 +117,11 @@ export default function OralDrillSimulator() {
         onStart={startNewDrill}
       />
 
-      {phase === 'setup' && (
-        <div className="dc-step-box not-content">
-          <p>
-            Ogni drill inizia sempre con una <strong>domanda principale</strong> scelta
-            casualmente dall’area selezionata e prosegue con{' '}
-            <strong>follow-up non prevedibili</strong> (approfondimenti sullo stesso
-            argomento o collegamenti ad argomenti vicini).
-          </p>
-          <p className="dc-oral-muted">
-            Puoi scrivere la risposta a punti mentre la formuli mentalmente (o
-            dettarla/scriverla su tablet) oppure lasciare il campo vuoto e rispondere
-            a mente: le soluzioni modello compaiono tutte insieme solo al termine del
-            drill.
-          </p>
-        </div>
-      )}
-
       {phase === 'drilling' && currentStep && (
         <DrillActiveCard
           step={currentStep}
           index={currentIdx}
           total={steps.length}
-          pathTrail={pathTrail}
           onAnswerChange={(val) => updateStep(currentIdx, { userAnswer: val })}
           onToggleHint={() =>
             updateStep(currentIdx, { showHint: !currentStep.showHint })
