@@ -1,0 +1,166 @@
+import type { OralTopicNode } from './types';
+
+export const STADI_NODES: OralTopicNode[] = [
+  // 6. AMPLIFICATORI A SINGOLO STADIO
+  // =========================================================================
+  {
+    id: 'stadi-cs',
+    part: 'stadi',
+    title: 'Amplificatore Common Source',
+    isMacro: true,
+    chapterLink: '/dynamic-courses/elettronica/04-amplificatori-frequenza/13-common-source/',
+    chapterLabel: 'Cap. 13 — Amplificatore Common Source',
+    openers: [
+      {
+        id: 'st-cs-op1',
+        prompt: 'Disegna l’amplificatore Common Source (con polarizzazione e condensatori), spiega perché si chiama così e ricava guadagno di tensione $A_v$, resistenza d’ingresso $R_{in}$ e resistenza d’uscita $R_{out}$ a centro banda.',
+        angle: 'Domanda Principale',
+        hint: 'Ingresso al Gate, uscita al Drain, Source a massa AC; $A_v = -g_m(R_D \\parallel r_o \\parallel R_L)$, $R_{in} = R_1 \\parallel R_2$, $R_{out} = R_D \\parallel r_o$.',
+        keyPoints: [
+          'Si chiama **Common Source** perché il Source è il terminale comune di riferimento (a massa AC tramite $C_S$) tra ingresso (Gate) e uscita (Drain).',
+          '**Guadagno a centro banda:** $A_v = -g_m (R_D \\parallel r_o \\parallel R_L)$ (invertente, elevato guadagno di tensione).',
+          '**Resistenza d’ingresso:** $R_{in} = R_1 \\parallel R_2$ (elevata, determinata solo dal partitore di polarizzazione).',
+          '**Resistenza d’uscita:** $R_{out} = R_D \\parallel r_o$ (medio–alta).',
+        ],
+      },
+    ],
+    followUps: [
+      {
+        id: 'st-cs-f1',
+        prompt: 'Cosa cambia nel Common Source se rimuovi il condensatore di bypass $C_S$ lasciando $R_S$ attiva in AC (degenerazione di Source)?',
+        angle: 'What-If',
+        hint: "Il guadagno scende a $-\\frac{g_m R_L'}{1 + g_m R_S}$, ma diventa più lineare/stabile e $R_{out}$ cresce.",
+        keyPoints: [
+          "Il guadagno si riduce: $A_v \\approx -\\frac{g_m R_L'}{1 + g_m R_S} \\approx -\\frac{R_L'}{R_S}$ (per $g_m R_S \\gg 1$ dipende quasi solo dal rapporto di due resistori, diventando molto stabile e lineare).",
+          'La resistenza d’uscita vista nel Drain aumenta drasticamente a $r_o(1 + g_m R_S) + R_S$.',
+        ],
+      },
+      {
+        id: 'st-cs-f2',
+        prompt: 'Qual è il punto debole principale del Common Source in alta frequenza?',
+        angle: 'Meccanismo',
+        hint: 'Effetto Miller su $C_{gd}$ a causa del guadagno invertente elevato.',
+        keyPoints: [
+          'La capacità parassita $C_{gd}$ collega ingresso (Gate) e uscita (Drain) con guadagno invertente $-|A_v|$.',
+          'Per il Teorema di Miller si riflette all’ingresso una capacità moltiplicata $C_M = C_{gd}(1 + |A_v|)$, che limita fortemente la banda superiore $f_H$.',
+        ],
+      },
+    ],
+    neighbors: ['mos-piccolo-segnale', 'mos-polarizzazione', 'stadi-risposta-frequenza', 'stadi-cd', 'stadi-cg'],
+  },
+  {
+    id: 'stadi-cd',
+    part: 'stadi',
+    title: 'Amplificatore Common Drain',
+    isMacro: true,
+    chapterLink: '/dynamic-courses/elettronica/04-amplificatori-frequenza/14-common-drain/',
+    chapterLabel: 'Cap. 14 — Amplificatore Common Drain',
+    openers: [
+      {
+        id: 'st-cd-op1',
+        prompt: 'Descrivi l’amplificatore Common Drain (inseguitore di Source), ricava $A_v$, $R_{in}$ e $R_{out}$ a centro banda e spiega perché viene usato anche se non amplifica in tensione.',
+        angle: 'Domanda Principale',
+        hint: 'Ingresso al Gate, uscita al Source, Drain a massa AC; $A_v \\lesssim 1$, $R_{in}$ alta, $R_{out} \\approx (1/g_m) \\parallel R_S$ molto bassa.',
+        keyPoints: [
+          'Ingresso al Gate, uscita al Source, Drain collegato a $V_{DD}$ (massa AC).',
+          '**Guadagno di tensione:** $A_v = \\frac{g_m (R_S \\parallel R_L)}{1 + g_m (R_S \\parallel R_L)} \\lesssim 1$ (non invertente, quasi unitario).',
+          '**Impedenze:** $R_{in} = R_1 \\parallel R_2$ (molto alta) e $R_{out} = \\frac{1}{g_m} \\parallel R_S \\parallel r_o \\approx \\frac{1}{g_m}$ (molto bassa).',
+          '**Ruolo:** **buffer di tensione** (adattatore d’impedenza) per pilotare carichi bassi $R_L$ senza attenuare il segnale dello stadio precedente.',
+        ],
+      },
+    ],
+    followUps: [
+      {
+        id: 'st-cd-f1',
+        prompt: 'Perché nel Common Drain non si verifica la moltiplicazione di Miller che affligge il Common Source?',
+        angle: 'Confronto',
+        hint: '$C_{gd}$ è collegata verso massa AC (Drain), e tra Gate e Source ($C_{gs}$) il guadagno è $+1$, quindi $(1 - A_v) \\approx 0$.',
+        keyPoints: [
+          'Il Drain è a massa AC, quindi $C_{gd}$ è semplicemente una capacità verso massa (nessun ponte ingresso–uscita).',
+          'La capacità $C_{gs}$ collega ingresso e uscita, ma poiché $A_v \\approx +1$, il fattore di Miller $(1 - A_v) \\approx 0$ riduce anziché amplificare $C_{gs}$.',
+        ],
+      },
+    ],
+    neighbors: ['stadi-cs', 'stadi-cg', 'mos-piccolo-segnale', 'stadi-risposta-frequenza'],
+  },
+  {
+    id: 'stadi-cg',
+    part: 'stadi',
+    title: 'Amplificatore Common Gate',
+    isMacro: true,
+    chapterLink: '/dynamic-courses/elettronica/04-amplificatori-frequenza/15-common-gate-multistadio/',
+    chapterLabel: 'Cap. 15 — Common Gate e Multistadio',
+    openers: [
+      {
+        id: 'st-cg-op1',
+        prompt: 'Descrivi l’amplificatore Common Gate, calcola $A_v$, $R_{in}$ e $R_{out}$ a centro banda e confrontalo con Common Source e Common Drain.',
+        angle: 'Domanda Principale',
+        hint: 'Gate a massa AC, ingresso al Source, uscita al Drain; $R_{in} \\approx (1/g_m) \\parallel R_S$ bassa, $A_v = +g_m (R_D \\parallel R_L)$ non invertente, nessun effetto Miller.',
+        keyPoints: [
+          'Gate a massa AC (schermo elettrostatico), ingresso applicato al Source, uscita prelevata al Drain.',
+          '**Guadagno di tensione:** $A_v \\approx +g_m (R_D \\parallel R_L)$ (non invertente, stesso modulo del CS).',
+          '**Resistenza d’ingresso:** molto bassa, $R_{in} \\approx \\frac{1}{g_m} \\parallel R_S$ (ideale come **buffer di corrente** o per adattamento a sorgenti a bassa impedenza come linee RF a $50\\,\\Omega$).',
+          '**Alta frequenza:** il Gate a massa separa fisicamente Source e Drain, eliminando l’effetto Miller e garantendo un’ampia banda superiore.',
+        ],
+      },
+    ],
+    followUps: [
+      {
+        id: 'st-cg-f1',
+        prompt: 'Confronta in una tabella mentale le tre topologie CS, CD e CG per: segno e modulo di $A_v$, $R_{in}$, $R_{out}$ ed effetto Miller.',
+        angle: 'Confronto',
+        hint: 'CS: alto $-A_v$, alta $R_{in}$, Miller forte; CD: $A_v \\approx +1$, alta $R_{in}$, bassa $R_{out}$; CG: alto $+A_v$, bassa $R_{in}$, no Miller.',
+        keyPoints: [
+          '**CS:** $|A_v|$ alto (invertente), $R_{in}$ alta, $R_{out}$ medio–alta, soffre effetto Miller.',
+          '**CD:** $A_v \\approx +1$ (non invertente), $R_{in}$ alta, $R_{out} \\approx 1/g_m$ bassa, no Miller.',
+          '**CG:** $|A_v|$ alto (non invertente), $R_{in} \\approx 1/g_m$ bassa, $R_{out}$ medio–alta, no Miller.',
+        ],
+      },
+    ],
+    neighbors: ['stadi-cs', 'stadi-cd', 'mos-piccolo-segnale', 'stadi-risposta-frequenza'],
+  },
+  {
+    id: 'stadi-risposta-frequenza',
+    part: 'stadi',
+    title: 'Metodo delle costanti di tempo di circuito aperto e di corto circuito',
+    isMacro: true,
+    chapterLink: '/dynamic-courses/elettronica/04-amplificatori-frequenza/17-risposta-frequenza/',
+    chapterLabel: 'Cap. 17 — Risposta in Frequenza',
+    openers: [
+      {
+        id: 'st-rf-op1',
+        prompt: 'Spiega il metodo delle costanti di tempo di corto circuito (SCTC) per stimare $f_L$ e il metodo delle costanti di tempo di circuito aperto (OCTC) per stimare $f_H$, indicando quali condensatori entrano in ciascun metodo.',
+        angle: 'Domanda Principale',
+        hint: 'Bassa frequenza ($f_L$): condensatori esterni ($\\mu\\text{F}$), somma degli inversi $1/(R_{j,sc}C_j)$; Alta frequenza ($f_H$): parassiti ($\\text{fF}\\text{--}\\text{pF}$), somma diretta $R_{k0}C_k$.',
+        keyPoints: [
+          '**Separazione di scala:** i condensatori esterni di accoppiamento/bypass ($\\mu\\text{F}$) fissano $f_L$; le capacità parassite interne ($\\text{fF}\\text{--}\\text{pF}$) fissano $f_H$.',
+          '**Metodo di corto circuito (SCTC per $f_L$):** si spegne la sorgente, si tengono aperte le parassite, si cortocircuitano tutti gli *altri* condensatori esterni e si trova $R_{j,sc}$ vista da $C_j$: $f_L \\approx \\frac{1}{2\\pi} \\sum \\frac{1}{R_{j,sc} C_j}$.',
+          '**Metodo di circuito aperto (OCTC per $f_H$):** si spegne la sorgente, si cortocircuitano i condensatori esterni, si aprono tutte le *altre* capacità parassite e si trova $R_{k0}$ vista da $C_k$: $f_H \\approx \\frac{1}{2\\pi \\sum R_{k0} C_k}$.',
+        ],
+      },
+    ],
+    followUps: [
+      {
+        id: 'st-rf-f1',
+        prompt: 'Nel Common Source, quale condensatore esterno domina quasi sempre la frequenza di taglio inferiore $f_L$ nel metodo SCTC e perché?',
+        angle: 'Meccanismo',
+        hint: 'Confronta $R_{S,sc} \\approx R_S \\parallel (1/g_m)$ con $R_{G,sc}$ e $R_{D,sc}$.',
+        keyPoints: [
+          'Il condensatore di bypass $C_S$ vede una resistenza equivalente bassissima ($R_{S,sc} \\approx R_S \\parallel (1/g_m)$, decine o centinaia di ohm) rispetto ai $\\text{k}\\Omega$ visti da $C_G$ e $C_D$.',
+          'Di conseguenza il termine $1/(R_{S,sc} C_S)$ è il più grande della somma SCTC e domina $f_L$ (richiedendo $C_S$ molto più grande di $C_G$ e $C_D$).',
+        ],
+      },
+      {
+        id: 'st-rf-f2',
+        prompt: 'Nel metodo OCTC applicato al Common Source, quanto vale la resistenza vista da $C_{gd}$ e come si collega al Teorema di Miller?',
+        angle: 'Relazione / Grafico',
+        hint: "$R_{gd0} = R_{sig}'(1 + g_m R_L') + R_L'$.",
+        keyPoints: [
+          "Calcolando la resistenza vista tra Gate e Drain si trova $R_{gd0} = R_{sig}'(1 + g_m R_L') + R_L'$, dove $R_{sig}' = R_{sig} \\parallel R_G$ e $R_L' = R_D \\parallel r_o \\parallel R_L$.",
+          "Il fattore $(1 + g_m R_L') = (1 + |A_v|)$ riproduce esattamente la moltiplicazione capacitiva di Miller $C_M = C_{gd}(1 + |A_v|)$ all’ingresso.",
+        ],
+      },
+    ],
+    neighbors: ['stadi-cs', 'stadi-cd', 'stadi-cg', 'mos-capacita'],
+  },
+];

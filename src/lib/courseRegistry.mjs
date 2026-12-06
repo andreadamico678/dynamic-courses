@@ -16,6 +16,9 @@ export const BACHELOR_COURSES = {
   elettronica: {
     label: 'Elettronica (Microelettronica)',
     prefaceLabel: 'Prefazione e Programma d’Esame',
+    extraLinks: [
+      { label: 'Simulatore Orale', path: 'simulatore-orale/' },
+    ],
     parts: [
       { label: 'Parte I — Fondamenti dei Dispositivi', collapsed: true, dir: '01-fondamenti-dispositivi' },
       { label: 'Parte II — Transistori MOS', collapsed: true, dir: '02-transistori-mos' },

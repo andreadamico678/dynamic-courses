@@ -3,6 +3,8 @@ import katex from 'katex';
 
 interface MathTextProps {
   text: string;
+  /** When true, also renders inline **bold** spans alongside $...$ math */
+  rich?: boolean;
 }
 
 interface Segment {
@@ -43,31 +45,48 @@ function splitMath(input: string): Segment[] {
   return out;
 }
 
-export default function MathText({ text }: MathTextProps) {
-  const segments = splitMath(text);
+function renderMathSegments(input: string, keyPrefix = ''): React.ReactNode {
+  const segments = splitMath(input);
 
+  return segments.map((seg, idx) => {
+    const key = `${keyPrefix}${idx}`;
+    if (seg.kind === 'text') {
+      return <React.Fragment key={key}>{seg.value}</React.Fragment>;
+    }
+    try {
+      const html = katex.renderToString(seg.value, {
+        displayMode: false,
+        throwOnError: false,
+        strict: false,
+      });
+      return (
+        <span
+          key={key}
+          className="dc-inline-math"
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      );
+    } catch {
+      return <code key={key}>{seg.value}</code>;
+    }
+  });
+}
+
+export default function MathText({ text, rich = false }: MathTextProps) {
+  if (!rich) {
+    return <>{renderMathSegments(text)}</>;
+  }
+
+  const boldParts = text.split(/(\*\*[^*]+\*\*)/g);
   return (
     <>
-      {segments.map((seg, idx) => {
-        if (seg.kind === 'text') {
-          return <React.Fragment key={idx}>{seg.value}</React.Fragment>;
-        }
-        try {
-          const html = katex.renderToString(seg.value, {
-            displayMode: false,
-            throwOnError: false,
-            strict: false,
-          });
+      {boldParts.map((part, idx) => {
+        if (part.startsWith('**') && part.endsWith('**')) {
           return (
-            <span
-              key={idx}
-              className="dc-inline-math"
-              dangerouslySetInnerHTML={{ __html: html }}
-            />
+            <strong key={idx}>{renderMathSegments(part.slice(2, -2), `b${idx}-`)}</strong>
           );
-        } catch {
-          return <code key={idx}>{seg.value}</code>;
         }
+        return <React.Fragment key={idx}>{renderMathSegments(part, `t${idx}-`)}</React.Fragment>;
       })}
     </>
   );

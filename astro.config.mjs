@@ -14,8 +14,13 @@ const scope = process.env.COURSE_SCOPE || 'all';
 const isSubCourse = scope !== 'all' && scope !== 'hub';
 
 function bachelorSidebarItems(slug, course) {
+  const extra = (course.extraLinks || []).map((item) => ({
+    label: item.label,
+    link: scope === 'all' ? `/${slug}/${item.path}` : `/${item.path}`,
+  }));
   return [
     { label: course.prefaceLabel, link: scope === 'all' ? `/${slug}/` : '/' },
+    ...extra,
     ...course.parts.map((part) => ({
       label: part.label,
       collapsed: part.collapsed,
