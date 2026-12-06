@@ -1,8 +1,26 @@
 #flashcards/automatica/01_02_similarity_transformations
 
-Under the invertible coordinate transformation $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ with $\det(\mathbf{T}) \neq 0$, what are the transformed matrices $(\tilde{\mathbf{A}}, \tilde{\mathbf{B}}, \tilde{\mathbf{C}}, \tilde{\mathbf{D}})$?
+Under the similarity transformation $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ with $\det(\mathbf{T}) \neq 0$, what is the transformed dynamic matrix $\tilde{\mathbf{A}}$?
 ?
-$\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$, $\tilde{\mathbf{B}} = \mathbf{T}^{-1}\mathbf{B}$, $\tilde{\mathbf{C}} = \mathbf{C}\mathbf{T}$, and $\tilde{\mathbf{D}} = \mathbf{D}$.
+$\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$.
+
+---
+
+Under the similarity transformation $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ with $\det(\mathbf{T}) \neq 0$, what is the transformed input matrix $\tilde{\mathbf{B}}$?
+?
+$\tilde{\mathbf{B}} = \mathbf{T}^{-1}\mathbf{B}$.
+
+---
+
+Under the similarity transformation $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ with $\det(\mathbf{T}) \neq 0$, what is the transformed output matrix $\tilde{\mathbf{C}}$?
+?
+$\tilde{\mathbf{C}} = \mathbf{C}\mathbf{T}$.
+
+---
+
+Under the similarity transformation $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ with $\det(\mathbf{T}) \neq 0$, what is the transformed direct feedthrough matrix $\tilde{\mathbf{D}}$?
+?
+$\tilde{\mathbf{D}} = \mathbf{D}$ (unchanged).
 
 ---
 
@@ -18,27 +36,33 @@ The $j$-th new coordinate basis vector expressed in the original $\mathbf{x}$-co
 
 ---
 
-Which matrices change numerically under a similarity transformation $\mathbf{x} = \mathbf{T}\mathbf{z}$, and which remain invariant?
+Which state-space matrices generally change numerical entries under a similarity transformation $\mathbf{x} = \mathbf{T}\mathbf{z}$?
 ?
-$\mathbf{A}$, $\mathbf{B}$, and $\mathbf{C}$ change entries, whereas $\mathbf{D}$, the characteristic polynomial $p(\lambda)$, the spectrum $\sigma(\mathbf{A})$, and $\mathbf{W}(s)$ remain strictly invariant.
+$\mathbf{A}$, $\mathbf{B}$, and $\mathbf{C}$.
 
 ---
 
-Why is the characteristic polynomial invariant under $\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$?
+Does the characteristic polynomial $p(\lambda) = \det(\lambda\mathbf{I} - \mathbf{A})$ change under a similarity transformation $\mathbf{x} = \mathbf{T}\mathbf{z}$?
 ?
-$\det(\lambda\mathbf{I} - \mathbf{T}^{-1}\mathbf{A}\mathbf{T}) = \det(\mathbf{T}^{-1})\det(\lambda\mathbf{I} - \mathbf{A})\det(\mathbf{T}) = \det(\lambda\mathbf{I} - \mathbf{A})$.
+No; $p(\lambda)$ is strictly invariant (so the eigenvalue spectrum $\sigma(\mathbf{A})$ is unchanged).
 
 ---
 
-Beyond eigenvalues, which two matrix scalar invariants of $\mathbf{A}$ are preserved by any similarity transformation $\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$?
+Does the transfer function matrix $\mathbf{W}(s)$ change under a similarity transformation $\mathbf{x} = \mathbf{T}\mathbf{z}$?
 ?
-The trace $\operatorname{Tr}(\tilde{\mathbf{A}}) = \operatorname{Tr}(\mathbf{A})$ and the determinant $\det(\tilde{\mathbf{A}}) = \det(\mathbf{A})$.
+No; $\mathbf{W}(s)$ is strictly invariant.
 
 ---
 
-Why does the transfer function matrix $\mathbf{W}(s)$ stay invariant under $\mathbf{x} = \mathbf{T}\mathbf{z}$?
+Is the trace $\operatorname{Tr}(\mathbf{A})$ preserved under a similarity transformation $\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$?
 ?
-$(\mathbf{C}\mathbf{T})[\mathbf{T}^{-1}(s\mathbf{I}-\mathbf{A})\mathbf{T}]^{-1}(\mathbf{T}^{-1}\mathbf{B}) = \mathbf{C}(\mathbf{T}\mathbf{T}^{-1})(s\mathbf{I}-\mathbf{A})^{-1}(\mathbf{T}\mathbf{T}^{-1})\mathbf{B} = \mathbf{C}(s\mathbf{I}-\mathbf{A})^{-1}\mathbf{B}$.
+Yes; $\operatorname{Tr}(\tilde{\mathbf{A}}) = \operatorname{Tr}(\mathbf{A})$.
+
+---
+
+Is the determinant $\det(\mathbf{A})$ preserved under a similarity transformation $\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$?
+?
+Yes; $\det(\tilde{\mathbf{A}}) = \det(\mathbf{A})$.
 
 ---
 
@@ -50,7 +74,13 @@ By stacking $n$ linearly independent right eigenvectors of $\mathbf{A}$ as colum
 
 What does $\tilde{\mathbf{A}} = \mathbf{M}^{-1}\mathbf{A}\mathbf{M}$ equal when $\mathbf{M}$ consists of $n$ linearly independent eigenvectors of $\mathbf{A}$?
 ?
-The diagonal eigenvalue matrix $\mathbf{\Lambda} = \operatorname{diag}(\lambda_1, \lambda_2, \dots, \lambda_n)$, decoupling the state equations into $\dot{z}_i = \lambda_i z_i + \tilde{b}_i u$.
+The diagonal eigenvalue matrix $\mathbf{\Lambda} = \operatorname{diag}(\lambda_1, \lambda_2, \dots, \lambda_n)$.
+
+---
+
+What form do the transformed state equations take when $\tilde{\mathbf{A}} = \mathbf{\Lambda}$ is diagonal (for a SISO system)?
+?
+Decoupled scalar equations $\dot{z}_i = \lambda_i z_i + \tilde{b}_i u$ for $i = 1, \dots, n$.
 
 ---
 

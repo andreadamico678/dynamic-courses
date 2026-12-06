@@ -10,6 +10,7 @@ import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
 import BodeExplorer from "@components/BodeExplorer.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -60,7 +61,7 @@ How far does the smooth exact curve $20\log_{10}|L(j\omega)|$ stray from those t
 
 <Divider label="2 · Theory" />
 
-Evaluating a BIBO-stable transfer function along $s = j\omega$ turns sinusoidal steady-state amplification into a function of frequency alone. This section defines decibel and logarithmic frequency coordinates, derives the piecewise-linear magnitude asymptotes for real factors, and determines resonant peaking limits for complex conjugate poles.
+Evaluating a BIBO-stable transfer function along $s = j\omega$ turns sinusoidal steady-state amplification into a function of frequency alone. This section defines decibel and logarithmic frequency coordinates, states the piecewise-linear magnitude asymptotes for real factors, and presents resonant peaking limits for complex conjugate poles, with formal derivations tucked into the proof modals.
 
 ### Harmonic Response Axes
 
@@ -106,15 +107,35 @@ $$|W(j\omega)|_{\text{dB}} = \underbrace{20\log_{10}|K_B| - 20g\log_{10}\omega}_
 Let us analyze each elementary building block in detail:
 
 1. **Low-Frequency Monomial:** For $W_{\text{LF}}(j\omega) = K_B / (j\omega)^g$, the exact decibel value is $y_{\text{LF}}(\omega) = 20\log_{10}|K_B| - 20g\log_{10}\omega$. In terms of the horizontal log coordinate $x = \log_{10}\omega$, this is an exact straight line of slope $S_0 = -20g\text{ dB/decade}$. At $\omega = 1\text{ rad/s}$ ($x = \log_{10} 1 = 0$), the second term vanishes for any $g$, pinning the low-frequency asymptote (or its straight-line extension) through the universal **anchor point** $(\omega = 1\text{ rad/s},\; 20\log_{10}|K_B|\text{ dB})$.
-2. **First-Order Real Factors:** For $(1 + j\omega/\omega_c)^{-1}$ (and symmetrically for a real zero $1 + j\omega/\omega_c$), writing $\omega_c = 1/|\tau|$ gives the exact decibel contribution of a single real pole:
-   $$|F_p(j\omega)|_{\text{dB}} = -20\log_{10}\sqrt{1 + \left(\frac{\omega}{\omega_c}\right)^2} = -10\log_{10}\!\left(1 + \frac{\omega^2}{\omega_c^2}\right)$$
-   Inspect its behavior below, above, and right at the corner frequency $\omega_c$:
-   - **Below Corner Frequency:** For $\omega \ll \omega_c$, $(\omega/\omega_c)^2 \ll 1$, so we neglect $(\omega/\omega_c)^2$ relative to $1$, yielding $-10\log_{10}(1) = 0\text{ dB}$. A pole or zero is invisible in magnitude below its corner frequency.
-   - **Above Corner Frequency:** For $\omega \gg \omega_c$, $(\omega/\omega_c)^2 \gg 1$, so we neglect $1$ relative to $(\omega/\omega_c)^2$, yielding:
-     $$|F_p(j\omega)|_{\text{dB}} \approx -20\log_{10}\!\left(\frac{\omega}{\omega_c}\right) = -20\log_{10}\omega + 20\log_{10}\omega_c$$
-     This is a straight line of slope $-20\text{ dB/decade}$ (or $-6.02\text{ dB/octave}$) that intersects the $0\text{ dB}$ axis precisely at $\omega = \omega_c$.
-   - **Exact Corner Offset:** At $\omega = \omega_c$, the two straight asymptotes meet at $0\text{ dB}$, whereas the exact formula gives $-20\log_{10}\sqrt{1 + 1^2} = -20\log_{10}\sqrt{2} \approx -3.01\text{ dB}$ (and $-10\log_{10}(1 + 0.5^2) \approx -0.97\text{ dB}$ one octave away at $\omega = 0.5\omega_c$ and $2\omega_c$).
-   Reversing the sign for a real numerator zero $(1 + j\omega/\omega_c)$ flips the high-frequency slope to $+20\text{ dB/decade}$ and the corner offset to $+3.01\text{ dB}$.
+2. **First-Order Real Factors:** For a single real pole $(1 + j\omega/\omega_c)^{-1}$ with corner frequency $\omega_c = 1/|\tau|$, the exact decibel contribution is $|F_p(j\omega)|_{\text{dB}} = -20\log_{10}\sqrt{1 + (\omega/\omega_c)^2}$:
+   - **Below Corner Frequency ($\omega \ll \omega_c$):** The magnitude asymptote is flat at **$0\text{ dB}$**; a pole or zero is invisible in magnitude below its corner frequency.
+   - **Above Corner Frequency ($\omega \gg \omega_c$):** The magnitude asymptote is a straight line of slope **$-20\text{ dB/decade}$** (or $-6.02\text{ dB/octave}$) intersecting $0\text{ dB}$ at $\omega = \omega_c$.
+   - **Exact Corner Offset:** At $\omega = \omega_c$, the two straight asymptotes meet at $0\text{ dB}$, whereas the exact curve sits **$-3.01\text{ dB}$** below the vertex (and **$-0.97\text{ dB}$** one octave away at $\omega = 0.5\omega_c$ and $2\omega_c$).
+   Reversing the sign for a real numerator zero $(1 + j\omega/\omega_c)$ flips the high-frequency slope to **$+20\text{ dB/decade}$** and the corner offset to **$+3.01\text{ dB}$** ($+0.97\text{ dB}$ one octave away).
+
+<ProofModal client:load title="First-Order Asymptotic Slope and Corner Offset">
+
+Writing $\omega_c = 1/|\tau|$, the exact decibel contribution of a single real pole $F_p(j\omega) = (1 + j\omega/\omega_c)^{-1}$ is:
+
+$$
+|F_p(j\omega)|_{\text{dB}} = -20\log_{10}\sqrt{1 + \left(\frac{\omega}{\omega_c}\right)^2} = -10\log_{10}\!\left(1 + \frac{\omega^2}{\omega_c^2}\right)
+$$
+
+Inspecting the three frequency regimes establishes both the straight-line asymptotes and the exact offsets:
+
+- **Below Corner Frequency ($\omega \ll \omega_c$):** Since $(\omega/\omega_c)^2 \ll 1$, neglecting $(\omega/\omega_c)^2$ relative to $1$ gives $-10\log_{10}(1) = 0\text{ dB}$.
+- **Above Corner Frequency ($\omega \gg \omega_c$):** Since $(\omega/\omega_c)^2 \gg 1$, neglecting $1$ relative to $(\omega/\omega_c)^2$ yields:
+
+$$
+|F_p(j\omega)|_{\text{dB}} \approx -20\log_{10}\!\left(\frac{\omega}{\omega_c}\right) = -20\log_{10}\omega + 20\log_{10}\omega_c
+$$
+
+Against $x = \log_{10}\omega$, this is a straight line of slope $-20\text{ dB/decade}$ (or $-20\log_{10} 2 \approx -6.02\text{ dB/octave}$) crossing $0\text{ dB}$ at $\omega = \omega_c$.
+- **Corner and Octave Offsets:** At $\omega = \omega_c$, the exact formula gives $-20\log_{10}\sqrt{1 + 1^2} = -20\log_{10}\sqrt{2} \approx -3.01\text{ dB}$. One octave below ($\omega = 0.5\omega_c$), the exact curve is $-10\log_{10}(1 + 0.5^2) \approx -0.97\text{ dB}$ from the $0\text{ dB}$ asymptote; one octave above ($\omega = 2\omega_c$), its offset from the $-20\text{ dB/dec}$ line is $-10\log_{10}(1 + 2^2) - (-20\log_{10} 2) \approx -6.99 + 6.02 = -0.97\text{ dB}$.
+
+For a real numerator zero $(1 + j\omega/\omega_c)$, the logarithm carries a $+$ sign rather than $-$, flipping every slope and offset symmetrically.
+
+</ProofModal>
 
 ### Complex Poles and Resonant Peaking
 
@@ -134,19 +155,39 @@ Near the corner frequency $\omega = \omega_n$, however, the exact curve depends 
 
 $$|F_{p2}(j\omega_n)| = \frac{1}{2\zeta} \implies |F_{p2}(j\omega_n)|_{\text{dB}} = -20\log_{10}(2\zeta)\text{ dB}$$
 
-Even more importantly, does $|F_{p2}(j\omega)|$ reach a local maximum (a **resonant peak** $M_r$) at some frequency $\omega_r$ before rolling off at $-40\text{ dB/dec}$? To find out, maximize $|F_{p2}(j\omega)|$ by minimizing the denominator squared modulus $D(u) = (1 - u)^2 + 4\zeta^2 u$ with respect to the normalized squared frequency $u = (\omega/\omega_n)^2 \ge 0$:
-
-$$\frac{dD(u)}{du} = -2(1 - u) + 4\zeta^2 = 2u - 2 + 4\zeta^2 = 0 \implies u_r = \frac{\omega_r^2}{\omega_n^2} = 1 - 2\zeta^2$$
-
-Because $\omega_r$ must be a real positive frequency ($u_r > 0$), this interior minimum exists **if and only if** $1 - 2\zeta^2 > 0$, which yields the classic resonance threshold:
+Even more importantly, does $|F_{p2}(j\omega)|$ reach a local maximum (a **resonant peak** $M_r$) at some frequency $\omega_r$ before rolling off at $-40\text{ dB/dec}$? Minimizing the denominator modulus shows that a resonant peak above $0\text{ dB}$ exists **if and only if** the damping ratio satisfies:
 
 $$0 < \zeta < \frac{1}{\sqrt{2}} \approx 0.707$$
 
-When $0 < \zeta < 1/\sqrt{2}$, taking the square root of $u_r = 1 - 2\zeta^2$ and substituting $u_r$ back into $D(u_r) = (2\zeta^2)^2 + 4\zeta^2(1 - 2\zeta^2) = 4\zeta^2(1 - \zeta^2)$ gives the exact **resonant frequency** $\omega_r$ and **resonant peak** $M_r$:
+When $0 < \zeta < 1/\sqrt{2}$, the exact **resonant frequency** $\omega_r$ and **resonant peak** $M_r$ are:
 
 $$\boxed{\omega_r = \omega_n \sqrt{1 - 2\zeta^2} < \omega_n}, \qquad \boxed{M_r = |F_{p2}(j\omega_r)| = \frac{1}{2\zeta\sqrt{1 - \zeta^2}} > 1}$$
 
-On the other hand, if $\zeta \ge 1/\sqrt{2} \approx 0.707$, then $dD/du \ge 0$ for all $u > 0$, meaning $|F_{p2}(j\omega)|$ decreases **monotonically** from $0\text{ dB}$ without any resonant overshoot above $0\text{ dB}$. Notice also that as $\zeta \to 0^+$, $\omega_r \to \omega_n$ and $M_r \to \infty$, corresponding to undamped poles right on the imaginary axis $\pm j\omega_n$.
+On the other hand, if $\zeta \ge 1/\sqrt{2} \approx 0.707$, $|F_{p2}(j\omega)|$ decreases **monotonically** from $0\text{ dB}$ without any resonant overshoot above $0\text{ dB}$. Notice also that as $\zeta \to 0^+$, $\omega_r \to \omega_n$ and $M_r \to \infty$, corresponding to undamped poles right on the imaginary axis $\pm j\omega_n$.
+
+<ProofModal client:load title="Resonant Frequency and Peak Magnitude Derivation">
+
+To maximize $|F_{p2}(j\omega)|$, minimize the denominator squared modulus $D(u) = (1 - u)^2 + 4\zeta^2 u$ with respect to the normalized squared frequency $u = (\omega/\omega_n)^2 \ge 0$:
+
+$$
+\frac{dD(u)}{du} = -2(1 - u) + 4\zeta^2 = 2u - 2 + 4\zeta^2 = 0 \implies u_r = \frac{\omega_r^2}{\omega_n^2} = 1 - 2\zeta^2
+$$
+
+Because $\omega_r$ must be a real positive frequency ($u_r > 0$), this interior stationary point exists **if and only if** $1 - 2\zeta^2 > 0$, which gives the resonance threshold $0 < \zeta < 1/\sqrt{2} \approx 0.707$. (When $\zeta \ge 1/\sqrt{2}$, $dD/du = 2u + (4\zeta^2 - 2) > 0$ for all $u > 0$, so $D(u)$ increases and $|F_{p2}(j\omega)|$ decreases monotonically.)
+
+When $0 < \zeta < 1/\sqrt{2}$, taking the square root of $u_r = 1 - 2\zeta^2$ yields $\omega_r = \omega_n\sqrt{1 - 2\zeta^2}$. Substituting $u_r$ back into $D(u_r)$ gives:
+
+$$
+D(u_r) = \big(1 - (1 - 2\zeta^2)\big)^2 + 4\zeta^2(1 - 2\zeta^2) = 4\zeta^4 + 4\zeta^2 - 8\zeta^4 = 4\zeta^2(1 - \zeta^2)
+$$
+
+Taking the reciprocal square root produces the exact resonant peak magnitude:
+
+$$
+M_r = |F_{p2}(j\omega_r)| = \frac{1}{\sqrt{D(u_r)}} = \frac{1}{2\zeta\sqrt{1 - \zeta^2}} > 1
+$$
+
+</ProofModal>
 
 <StepCheck client:load
   mode="choice"
@@ -182,11 +223,6 @@ On the other hand, if $\zeta \ge 1/\sqrt{2} \approx 0.707$, then $dD/du \ge 0$ f
   <img src="/dynamic-courses/diagrams/systems-theory/fig-bode-mag-drafting.svg" alt="Pencil-on-paper Bode magnitude drafting for W(s) = 3.162 / [s(1 + s/5)]" />
   <figcaption>Asymptotic segments vs. exact response for $W(s) = \frac{3.162}{s(1 + s/5)}$ ($K_B = 3.162 \implies 10\text{ dB}$ at $\omega = 1\text{ rad/s}$, $\omega_{c,1} = 5\text{ rad/s}$).</figcaption>
 </figure>
-
-### Key Proofs
-
-- **Real Pole Slope:** Show that $-20\log_{10}\sqrt{1 + (\omega/\omega_c)^2} \to 0\text{ dB}$ for $\omega \ll \omega_c$, $-20\log_{10}(\omega/\omega_c)$ ($-20\text{ dB/dec}$) for $\omega \gg \omega_c$, and $-20\log_{10}\sqrt{2} \approx -3.01\text{ dB}$ at $\omega = \omega_c$.
-- **Resonant peak derivation:** Differentiate $D(u) = (1 - u)^2 + 4\zeta^2 u$ with respect to $u = (\omega/\omega_n)^2$ to prove $u_r = 1 - 2\zeta^2 > 0 \iff \zeta < 1/\sqrt{2}$ and $M_r = \frac{1}{2\zeta\sqrt{1-\zeta^2}}$.
 
 <Callout type="warning" title="Common Mistakes">
 1. **Evans vs. Bode Gain:** Always factor constants out of every $(s + a)$ binomial before computing $20\log_{10}|K_B|$.

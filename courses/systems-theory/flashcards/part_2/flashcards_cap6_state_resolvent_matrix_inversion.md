@@ -1,8 +1,14 @@
 #flashcards/automatica/02_03_resolvent_inversion
 
-What is the definition of the state resolvent matrix $\mathbf{\Phi}(s)$ and its Laplace transform identity?
+How is the state resolvent matrix $\mathbf{\Phi}(s)$ defined algebraically from $\mathbf{A}$?
 ?
-$\mathbf{\Phi}(s) = (s\mathbf{I} - \mathbf{A})^{-1} = \mathcal{L}\{e^{\mathbf{A}t}\}$.
+$\mathbf{\Phi}(s) = (s\mathbf{I} - \mathbf{A})^{-1}$.
+
+---
+
+What is the time-domain inverse Laplace transform of the state resolvent $\mathbf{\Phi}(s) = (s\mathbf{I} - \mathbf{A})^{-1}$?
+?
+The state transition matrix $e^{\mathbf{A}t}$ for $t \ge 0$ ($\mathcal{L}\{e^{\mathbf{A}t}\} = (s\mathbf{I} - \mathbf{A})^{-1}$).
 
 ---
 
@@ -24,15 +30,15 @@ The transposed cofactor $C_{ji}(s) = (-1)^{i+j} M_{ji}(s)$ obtained by deleting 
 
 ---
 
-Why is every entry of $(s\mathbf{I} - \mathbf{A})^{-1}$ guaranteed to be strictly proper ($\deg N < \deg D$)?
+What does the high-frequency limit $\lim_{s \to \infty} s(s\mathbf{I} - \mathbf{A})^{-1}$ equal?
 ?
-Every diagonal cofactor has degree $n - 1$ and every off-diagonal cofactor has degree at most $n - 2$, while $p(s) = \det(s\mathbf{I} - \mathbf{A})$ has degree $n$.
+The identity matrix $\mathbf{I}$.
 
 ---
 
-What does $\lim_{s \to \infty} s(s\mathbf{I} - \mathbf{A})^{-1}$ equal, and what initial property does it prove?
+What initial-value property of $e^{\mathbf{A}t}$ follows from applying the Initial Value Theorem to $\mathbf{\Phi}(s) = (s\mathbf{I} - \mathbf{A})^{-1}$?
 ?
-It equals $\mathbf{I}$, proving $\left.e^{\mathbf{A}t}\right|_{t=0^+} = \mathbf{I}$.
+$\left.e^{\mathbf{A}t}\right|_{t=0^+} = \mathbf{I}$.
 
 ---
 
@@ -48,6 +54,12 @@ $$(s\mathbf{I}_2 - \mathbf{A})^{-1} = \frac{1}{s^2 - \operatorname{Tr}(\mathbf{A
 
 ---
 
-How can you check your hand-computed $3 \times 3$ adjugate $\operatorname{adj}(s\mathbf{I} - \mathbf{A})$ against transposition errors?
+In a hand-computed adjugate check, what should the dot product of row $i$ of $(s\mathbf{I} - \mathbf{A})$ with column $i$ of $\operatorname{adj}(s\mathbf{I} - \mathbf{A})$ equal?
 ?
-Verify that row 1 of $(s\mathbf{I} - \mathbf{A})$ times column 1 of $\operatorname{adj}(s\mathbf{I} - \mathbf{A})$ equals $p(s)$ and times column 2 equals $0$.
+The characteristic polynomial $p(s) = \det(s\mathbf{I} - \mathbf{A})$.
+
+---
+
+In a hand-computed adjugate check, what should the dot product of row $i$ of $(s\mathbf{I} - \mathbf{A})$ with column $j \neq i$ of $\operatorname{adj}(s\mathbf{I} - \mathbf{A})$ equal?
+?
+$0$ (failing this indicates a transposition or cofactor sign error).

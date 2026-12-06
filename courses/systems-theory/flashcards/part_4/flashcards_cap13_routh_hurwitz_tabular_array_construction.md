@@ -24,15 +24,27 @@ $$b_j = \frac{a_{n-1} a_{n-2j} - a_n a_{n-2j-1}}{a_{n-1}}$$
 
 ---
 
-How does Routh's criterion determine strict Hurwitz stability and count right-half-plane roots in the regular case?
+In a regular Routh table ($a_n > 0$), what is the necessary and sufficient condition for $p(s)$ to be strictly Hurwitz?
 ?
-$p(s)$ is strictly Hurwitz iff all $(n + 1)$ entries in Column 1 are strictly positive; otherwise $n_{\text{RHP}}$ equals the number of sign changes in Column 1.
+All $n + 1$ entries in Column 1 are strictly positive.
 
 ---
 
-Which scalar row scaling operation is valid during Routh table construction, and which one corrupts the table?
+In a regular Routh table with nonzero Column 1 entries, how do you read the number of open right-half-plane roots $n_{\text{RHP}}$?
 ?
-Multiplying any entire row by $k > 0$ preserves all signs and ratios, whereas multiplying by $-1$ or a negative scalar flips Column 1 signs.
+$n_{\text{RHP}}$ equals the number of sign changes down Column 1.
+
+---
+
+Can you multiply an entire row of a Routh table by a positive scalar $k > 0$ during table construction?
+?
+Yes; scaling an entire row by $k > 0$ preserves all Column 1 signs and root-count ratios.
+
+---
+
+Why is multiplying a Routh table row by a negative scalar $k < 0$ invalid?
+?
+Scaling a row by $k < 0$ flips that row's Column 1 sign and corrupts the Column 1 sign-change count.
 
 ---
 
@@ -42,9 +54,15 @@ $$a_2 a_1 > a_0$$
 
 ---
 
-What is the closed-form Routh-Hurwitz sufficient condition for a normalized quartic $s^4 + a_3 s^3 + a_2 s^2 + a_1 s + a_0$ ($a_i > 0$)?
+For a normalized quartic $s^4 + a_3 s^3 + a_2 s^2 + a_1 s + a_0$ ($a_i > 0$), what positivity inequality comes from row $s^2$ of the Routh table?
 ?
-$a_3 a_2 > a_1$ and $a_3 a_2 a_1 > a_1^2 + a_3^2 a_0$.
+$$a_3 a_2 > a_1$$
+
+---
+
+For a normalized quartic $s^4 + a_3 s^3 + a_2 s^2 + a_1 s + a_0$ ($a_i > 0$), what positivity inequality comes from row $s^1$ of the Routh table?
+?
+$$a_3 a_2 a_1 > a_1^2 + a_3^2 a_0$$
 
 ---
 

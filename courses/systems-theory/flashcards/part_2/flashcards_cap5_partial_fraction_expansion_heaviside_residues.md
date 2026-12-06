@@ -12,21 +12,21 @@ Perform Euclidean polynomial long division first to obtain $F(s) = Q(s) + \frac{
 
 ---
 
-In the time domain, what waveforms come from a non-zero polynomial quotient $Q(s) = q_0 + q_1 s + \dots$ after long division?
+In the time domain, what waveform corresponds to a constant quotient term $q_0$ after polynomial long division of $F(s)$?
 ?
-A Dirac delta impulse $q_0 \delta(t)$ and generalized distributional derivatives $q_1 \dot{\delta}(t) + \dots$ at $t = 0$.
+A Dirac delta impulse $q_0 \delta(t)$ at $t = 0$.
+
+---
+
+In the time domain, what waveforms correspond to positive-power quotient terms $q_k s^k$ ($k \ge 1$) after polynomial long division of $F(s)$?
+?
+Generalized derivatives of the Dirac impulse $q_k \delta^{(k)}(t)$ at $t = 0$.
 
 ---
 
 How is the residue $R_i$ computed for a simple pole at $s = p_i$ by Heaviside cover-up?
 ?
 $$R_i = \lim_{s \to p_i} (s - p_i) F(s)$$
-
----
-
-Why does a repeated pole $(s - p)^m$ require differentiation to obtain lower-order coefficients $A_{m-1}, \dots, A_1$?
-?
-Clearing $(s - p)^m$ gives $(s - p)^m F(s) = A_m + A_{m-1}(s - p) + \dots$, so only $A_m$ survives at $s = p$ and lower coefficients appear in higher Taylor derivatives.
 
 ---
 

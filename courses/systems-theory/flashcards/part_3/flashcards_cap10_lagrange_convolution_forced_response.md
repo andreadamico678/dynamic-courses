@@ -6,15 +6,27 @@ $$\mathbf{x}(t) = e^{\mathbf{A}t}\mathbf{x}_0 + \int_0^t e^{\mathbf{A}(t-\tau)}\
 
 ---
 
-How does Lagrange's formula partition the total response $\mathbf{y}(t)$ into free and forced components?
+How does superposition decompose the total LTI output $\mathbf{y}(t)$ into free and forced components?
 ?
-$\mathbf{y}(t) = \mathbf{y}_l(t) + \mathbf{y}_f(t)$, where $\mathbf{y}_l(t)$ is from $\mathbf{x}_0$ with $\mathbf{u} \equiv \mathbf{0}$ and $\mathbf{y}_f(t)$ is from $\mathbf{u}(t)$ with $\mathbf{x}_0 = \mathbf{0}$.
+$$\mathbf{y}(t) = \mathbf{y}_l(t) + \mathbf{y}_f(t)$$
 
 ---
 
-What is the difference between the free response $\mathbf{y}_l(t)$ and the total transient response $\mathbf{y}_{\text{trans}}(t)$?
+Under what initial-state and input conditions is the forced response $\mathbf{y}_f(t)$ defined?
 ?
-$\mathbf{y}_l(t)$ comes solely from $\mathbf{x}_0$, whereas $\mathbf{y}_{\text{trans}}(t)$ combines decaying natural modes from *both* $\mathbf{y}_l(t)$ and $\mathbf{y}_f(t)$.
+Zero initial state ($\mathbf{x}_0 = \mathbf{0}$) driven solely by the input $\mathbf{u}(t)$.
+
+---
+
+What constitutes the total transient response $\mathbf{y}_{\text{trans}}(t)$ of an asymptotically stable LTI system?
+?
+All decaying natural modes excited by the initial state or input (combined from *both* $\mathbf{y}_l(t)$ and $\mathbf{y}_f(t)$).
+
+---
+
+Does the forced response $\mathbf{y}_f(t)$ contain natural modes of $\mathbf{A}$?
+?
+Yes; $\mathbf{y}_f(t)$ excites natural modes of $\mathbf{A}$ alongside forced steady-state terms, so $\mathbf{y}_{\text{trans}}(t)$ includes decaying modes from $\mathbf{y}_f(t)$ as well as $\mathbf{y}_l(t)$.
 
 ---
 
@@ -24,9 +36,15 @@ $$\mathbf{W}(t) = \mathbf{C}e^{\mathbf{A}t}\mathbf{B}\cdot 1(t) + \mathbf{D}\del
 
 ---
 
-How is the forced output $\mathbf{y}_f(t)$ written as a convolution in the time domain and as a product in the Laplace domain?
+How is the forced output $\mathbf{y}_f(t)$ expressed as a time-domain convolution with the impulse response matrix $\mathbf{W}(t)$?
 ?
-$\mathbf{y}_f(t) = (\mathbf{W} * \mathbf{u})(t) = \int_0^t \mathbf{W}(t - \tau)\mathbf{u}(\tau)\,d\tau$, corresponding to $\mathbf{Y}_f(s) = \mathbf{W}(s)\mathbf{U}(s)$.
+$$\mathbf{y}_f(t) = (\mathbf{W} * \mathbf{u})(t) = \int_0^t \mathbf{W}(t - \tau)\mathbf{u}(\tau)\,d\tau$$
+
+---
+
+How is the forced output $\mathbf{Y}_f(s)$ expressed in the Laplace domain in terms of transfer matrix $\mathbf{W}(s)$ and input $\mathbf{U}(s)$?
+?
+$$\mathbf{Y}_f(s) = \mathbf{W}(s)\mathbf{U}(s)$$
 
 ---
 

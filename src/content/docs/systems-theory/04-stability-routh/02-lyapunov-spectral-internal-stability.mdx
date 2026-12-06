@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -70,7 +71,7 @@ Evaluating each system's trajectory $\mathbf{x}(t) = e^{\mathbf{A}t}\mathbf{x}(0
 
 <Divider label="2 · Theory" />
 
-Internal stability evaluates how autonomous state trajectories respond to small perturbations around an equilibrium point. This section translates equilibrium points to the origin, defines Lyapunov and asymptotic stability, and proves how the eigenvalue spectrum and Jordan multiplicity classify every LTI system.
+Internal stability evaluates how autonomous state trajectories respond to small perturbations around an equilibrium point. This section translates equilibrium points to the origin, defines Lyapunov and asymptotic stability, and states how the eigenvalue spectrum and Jordan multiplicity classify every LTI system, with formal derivations tucked into the proof modals.
 
 ### Perturbation Coordinates and Origin
 
@@ -90,21 +91,51 @@ Lyapunov formalized stability by comparing the size of the initial perturbation 
 2. **Asymptotic Stability:** The origin is *asymptotically stable* if it is simply stable **and** attractive: there exists $\delta_a > 0$ such that $\|\mathbf{x}(0)\| < \delta_a \implies \lim_{t \to \infty} \|\mathbf{x}(t)\| = \mathbf{0}$. Internal dissipation drains all perturbation energy so the state returns to rest.
 3. **Instability:** The origin is *unstable* if it is not simply stable: there exists some threshold $\varepsilon_0 > 0$ such that even arbitrarily tiny perturbations ($\|\mathbf{x}(0)\| < \delta$ for any $\delta > 0$) eventually breach $\|\mathbf{x}(t_1)\| \ge \varepsilon_0$ at some finite time $t_1 > 0$.
 
-Unlike nonlinear systems—where stability can hold only inside a small basin around equilibrium—asymptotic stability in continuous-time LTI systems is **strictly global** and **strictly exponential**. By linearity, if a trajectory from a unit ball decays to zero, scaling $\mathbf{x}(0)$ by any factor $R$ scales $\mathbf{x}(t) = e^{\mathbf{A}t}\mathbf{x}(0)$ by $R$, so every initial state $\mathbf{x}(0) \in \mathbb{R}^n$ converges to zero. Because stability depends solely on $\mathbf{A}$, the matrix $\mathbf{A}$ itself is classified as asymptotically stable, simply stable, or unstable.
+Unlike nonlinear systems—where stability can hold only inside a small basin around equilibrium—asymptotic stability in continuous-time LTI systems is **strictly global** and **strictly exponential**. Because stability depends solely on $\mathbf{A}$, the matrix $\mathbf{A}$ itself is classified as asymptotically stable, simply stable, or unstable.
+
+<ProofModal client:load title="Global Scaling of LTI Asymptotic Stability">
+
+Suppose the origin of $\dot{\mathbf{x}} = \mathbf{A}\mathbf{x}$ is locally attractive on an open ball $\|\mathbf{x}(0)\| < \delta_a$: every trajectory starting inside that ball satisfies $\lim_{t \to \infty} \|e^{\mathbf{A}t}\mathbf{x}(0)\| = 0$. Now take **any** arbitrary initial vector $\mathbf{x}_0 \in \mathbb{R}^n$ ($\mathbf{x}_0 \neq \mathbf{0}$) and choose a positive scale factor $R = \frac{2\|\mathbf{x}_0\|}{\delta_a} > 0$ so that the scaled vector $\tilde{\mathbf{x}}_0 = \frac{\mathbf{x}_0}{R}$ satisfies $\|\tilde{\mathbf{x}}_0\| = \frac{\delta_a}{2} < \delta_a$.
+
+By linearity of the matrix exponential $\mathbf{x}(t) = e^{\mathbf{A}t}\mathbf{x}_0$:
+
+$$
+\|e^{\mathbf{A}t}\mathbf{x}_0\| = \|e^{\mathbf{A}t}(R\tilde{\mathbf{x}}_0)\| = R \|e^{\mathbf{A}t}\tilde{\mathbf{x}}_0\| \xrightarrow{t \to \infty} R \cdot 0 = 0
+$$
+
+Because every initial state $\mathbf{x}_0 \in \mathbb{R}^n$ converges to the origin, local asymptotic stability in continuous-time LTI systems automatically implies **global** asymptotic stability.
+
+</ProofModal>
 
 ### Master Spectral Theorem
 
-Every state transition matrix $e^{\mathbf{A}t}$ can be decomposed via the Jordan canonical form $\mathbf{A} = \mathbf{T}\mathbf{J}\mathbf{T}^{-1}$ into $e^{\mathbf{A}t} = \mathbf{T}e^{\mathbf{J}t}\mathbf{T}^{-1}$, where each Jordan block of size $m$ for an eigenvalue $\lambda_i = \sigma_i + j\omega_i$ contributes modes of the form $\frac{t^k}{k!} e^{\sigma_i t} e^{j\omega_i t}$ ($0 \le k \le m - 1$). Internal stability is therefore governed completely by the eigenvalue spectrum $\sigma(\mathbf{A}) = \{\lambda \in \mathbb{C} \mid \det(\lambda\mathbf{I} - \mathbf{A}) = 0\}$, together with the algebraic multiplicity $m_a(\lambda_i)$ and geometric multiplicity $m_g(\lambda_i) = \dim(\ker(\lambda_i\mathbf{I} - \mathbf{A})) = n - \operatorname{rank}(\lambda_i\mathbf{I} - \mathbf{A})$:
+Internal stability is governed completely by the eigenvalue spectrum $\sigma(\mathbf{A}) = \{\lambda \in \mathbb{C} \mid \det(\lambda\mathbf{I} - \mathbf{A}) = 0\}$, together with the algebraic multiplicity $m_a(\lambda_i)$ and the geometric multiplicity $m_g(\lambda_i) = \dim(\ker(\lambda_i\mathbf{I} - \mathbf{A})) = n - \operatorname{rank}(\lambda_i\mathbf{I} - \mathbf{A})$:
 
 1. **Asymptotically Stable:** All eigenvalues lie strictly in the open left-half plane:
    $$\boxed{\operatorname{Re}(\lambda_i) < 0 \quad \forall i = 1, 2, \dots, n}$$
-   Because every exponential factor $e^{-|\sigma_i|t}$ decays faster than any polynomial factor $t^k$ grows ($\lim_{t \to \infty} t^k e^{-|\sigma_i|t} = 0$), even repeated or defective eigenvalues inside the open LHP decay to zero.
+   Every exponential mode $e^{\sigma_i t}$ decays faster than any polynomial factor $t^k$ grows, so even repeated or defective eigenvalues inside the open LHP decay to zero.
 
-2. **Simply (Marginally) Stable:** All eigenvalues satisfy $\operatorname{Re}(\lambda_i) \le 0$, at least one lies on the imaginary axis ($\operatorname{Re}(\lambda_k) = 0$), and every imaginary-axis eigenvalue is **non-defective** (all its Jordan blocks have size $1 \times 1$, so $k = 0$ only):
+2. **Simply (Marginally) Stable:** All eigenvalues satisfy $\operatorname{Re}(\lambda_i) \le 0$, at least one lies on the imaginary axis ($\operatorname{Re}(\lambda_k) = 0$), and every imaginary-axis eigenvalue is **non-defective** (all its Jordan blocks have size $1 \times 1$):
    $$\boxed{m_a(\lambda_k) = m_g(\lambda_k) \quad \forall \lambda_k \text{ with } \operatorname{Re}(\lambda_k) = 0}$$
-   With no decaying exponential on the $j\omega$-axis ($e^{0\cdot t} = 1$), size-$1$ blocks produce bounded constants or pure sinusoids $e^{j\omega_k t}$ that neither grow nor decay.
+   With zero real part on the $j\omega$-axis, size-$1$ blocks produce bounded constants or pure sinusoids $e^{j\omega_k t}$ that neither grow nor decay.
 
-3. **Unstable:** Either at least one eigenvalue has strictly positive real part ($\operatorname{Re}(\lambda_i) > 0$, causing exponential blow-up $e^{\sigma_i t} \to \infty$), **or** at least one imaginary-axis eigenvalue ($\operatorname{Re}(\lambda_k) = 0$) is defective ($m_g(\lambda_k) < m_a(\lambda_k)$). A defective boundary eigenvalue creates at least one Jordan block of size $\ge 2$, introducing an untamed polynomial factor $t^k$ ($k \ge 1$) whose magnitude grows to infinity.
+3. **Unstable:** Either at least one eigenvalue has strictly positive real part ($\operatorname{Re}(\lambda_i) > 0$, causing exponential divergence), **or** at least one imaginary-axis eigenvalue ($\operatorname{Re}(\lambda_k) = 0$) is defective ($m_g(\lambda_k) < m_a(\lambda_k)$). A defective boundary eigenvalue creates a Jordan block of size $\ge 2$, introducing an untamed polynomial secular factor $t^k$ ($k \ge 1$) whose magnitude grows to infinity.
+
+<ProofModal client:load title="Jordan Block Decomposition and Secular Growth">
+
+Every matrix $\mathbf{A} \in \mathbb{R}^{n \times n}$ admits a Jordan canonical decomposition $\mathbf{A} = \mathbf{T}\mathbf{J}\mathbf{T}^{-1}$, where $\mathbf{J} = \operatorname{diag}(\mathbf{J}_1, \dots, \mathbf{J}_q)$ is block-diagonal. Consequently, $e^{\mathbf{A}t} = \mathbf{T}e^{\mathbf{J}t}\mathbf{T}^{-1}$, and each $m \times m$ Jordan block $\mathbf{J}_r = \lambda_r \mathbf{I}_m + \mathbf{N}$ (with nilpotent superdiagonal matrix $\mathbf{N}^m = \mathbf{0}$) exponentiates exactly as:
+
+$$
+e^{\mathbf{J}_r t} = e^{\lambda_r t} \left( \mathbf{I}_m + t\mathbf{N} + \frac{t^2}{2!}\mathbf{N}^2 + \dots + \frac{t^{m-1}}{(m-1)!}\mathbf{N}^{m-1} \right)
+$$
+
+Writing $\lambda_r = \sigma_r + j\omega_r$, every entry of $e^{\mathbf{J}_r t}$ has magnitude $\frac{t^k}{k!}e^{\sigma_r t}$ ($0 \le k \le m - 1$), giving the three spectral regimes:
+
+- **Strict LHP ($\sigma_r < 0$):** By L'Hôpital's rule, $\lim_{t \to \infty} t^k e^{-|\sigma_r| t} = 0$ for every finite $k \ge 0$, so even defective blocks ($m \ge 2$) decay exponentially to zero.
+- **Imaginary Axis, Non-Defective ($\sigma_r = 0$, $m_g = m_a$):** Every Jordan block has size $m = 1$ ($k = 0$ only), so $|e^{\mathbf{J}_r t}| = |e^{j\omega_r t}| = 1$ remains bounded for all $t \ge 0$.
+- **RHP or Defective Imaginary Axis ($\sigma_r > 0$, or $\sigma_r = 0$ with $m_g < m_a$):** If $\sigma_r > 0$, $e^{\sigma_r t} \to \infty$ exponentially. If $\sigma_r = 0$ and $m_g(\lambda_r) < m_a(\lambda_r)$, at least one Jordan block has size $m \ge 2$, producing off-diagonal terms $\frac{t^k}{k!}e^{j\omega_r t}$ ($k \ge 1$) whose magnitude $\frac{t^k}{k!} \to \infty$ polynomially.
+
+</ProofModal>
 
 ### Stability Margin and Envelope
 
@@ -143,11 +174,6 @@ In industrial robotic manipulators with elastic harmonic-drive joints, mechanica
 2. If any $\operatorname{Re}(\lambda_i) > 0$, classify immediately as **unstable**.
 3. If all $\operatorname{Re}(\lambda_i) < 0$, classify as **asymptotically stable** and read $\alpha = \min_i |\operatorname{Re}(\lambda_i)|$.
 4. If $\max \operatorname{Re}(\lambda_i) = 0$, compute $m_g(\lambda_k) = n - \operatorname{rank}(\lambda_k\mathbf{I} - \mathbf{A})$ for every boundary root: **simply stable** iff $m_g = m_a$ on every $j\omega$-axis root, otherwise **unstable**.
-
-### Key Proofs
-
-- **Global Exponential LTI Bound:** Linearity scales any convergent $\delta_a$-neighborhood trajectory to all of $\mathbb{R}^n$, bounded by $M e^{-\alpha t}$ from the slowest eigenvalue real part.
-- **Jordan Defect Secular Growth:** A $2 \times 2$ Jordan block for $\lambda_k = j\omega$ gives off-diagonal terms $t e^{j\omega t}$, whose magnitude grows linearly to infinity.
 
 <Callout type="warning" title="Common Mistakes">
 

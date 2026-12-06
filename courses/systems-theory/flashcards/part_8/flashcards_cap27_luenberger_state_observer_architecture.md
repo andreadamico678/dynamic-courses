@@ -8,7 +8,13 @@ $$\dot{\hat{\mathbf{x}}}(t) = \mathbf{A}\hat{\mathbf{x}}(t) + \mathbf{B}\mathbf{
 
 For an open-loop state simulator without innovation feedback ($\mathbf{L} = \mathbf{0}$), what equation governs the estimation error $\mathbf{e}(t) = \mathbf{x}(t) - \hat{\mathbf{x}}(t)$?
 ?
-$\dot{\mathbf{e}}(t) = \mathbf{A}\mathbf{e}(t)$, so errors diverge on unstable plants, stall on integrators, and drift under disturbances.
+$$\dot{\mathbf{e}}(t) = \mathbf{A}\mathbf{e}(t)$$
+
+---
+
+Why does an open-loop state simulator ($\mathbf{L} = \mathbf{0}$) fail on unstable or integrator plants?
+?
+Because $\dot{\mathbf{e}}(t) = \mathbf{A}\mathbf{e}(t)$ evolves solely with the open-loop plant poles $\sigma(\mathbf{A})$, so initial errors cannot be corrected.
 
 ---
 
@@ -36,9 +42,15 @@ If and only if $(\mathbf{A}, \mathbf{C})$ is detectable: every unobservable eige
 
 ---
 
-What common sign or order mistakes corrupt observer synthesis $\mathbf{A}_o = \mathbf{A} - \mathbf{L}\mathbf{C}$?
+What sign mistake on the innovation term turns $\mathbf{A}_o = \mathbf{A} - \mathbf{L}\mathbf{C}$ into $\mathbf{A} + \mathbf{L}\mathbf{C}$?
 ?
-Subtracting $-\mathbf{L}(\mathbf{y} - \mathbf{C}\hat{\mathbf{x}})$ (giving $\mathbf{A} + \mathbf{L}\mathbf{C}$) or reversing the matrix product to $\mathbf{C}\mathbf{L}$ instead of $\mathbf{L}\mathbf{C}$.
+Subtracting $-\mathbf{L}(\mathbf{y} - \mathbf{C}\hat{\mathbf{x}})$ instead of adding $+\mathbf{L}(\mathbf{y} - \mathbf{C}\hat{\mathbf{x}})$ in $\dot{\hat{\mathbf{x}}}$.
+
+---
+
+What matrix-multiplication order mistake corrupts $\mathbf{A}_o = \mathbf{A} - \mathbf{L}\mathbf{C}$ (and fails dimensionally when $n \neq p$)?
+?
+Reversing the product to $\mathbf{A} - \mathbf{C}\mathbf{L}$ instead of $\mathbf{A} - \mathbf{L}\mathbf{C}$.
 
 ---
 

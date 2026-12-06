@@ -12,33 +12,57 @@ Factor constant terms out of every $(s + a)$ binomial into $(1 + s/a)$ form so t
 
 ---
 
-What is the difference between Evans proportional gain $K$ and Bode gain $K_B$?
+What factors does the Evans proportional gain $K$ multiply in a rational transfer function?
 ?
-Evans $K$ multiplies unnormalized monic $(s - z_i)/(s - p_k)$ factors, whereas Bode $K_B$ multiplies unit-DC factors $(1 + s\tau)$ and fixes the $20\log_{10}|K_B|$ intercept at $\omega = 1\text{ rad/s}$.
+Unnormalized monic pole-zero factors $(s - z_i)/(s - p_k)$ with leading $s$ coefficient equal to $1$.
+
+---
+
+What factors does the Bode gain $K_B$ multiply in a rational transfer function?
+?
+Unit-DC factors $(1 + s\tau)$ whose constant terms are normalized to $1$.
 
 ---
 
 What universal anchor point fixes the low-frequency asymptote $W_{\text{LF}}(j\omega) = K_B / (j\omega)^g$ on a Bode magnitude plot?
 ?
-The point $(\omega = 1\text{ rad/s}, \; 20\log_{10}|K_B|\text{ dB})$ with initial slope $S_0 = -20g\text{ dB/decade}$.
+The point $(\omega = 1\text{ rad/s}, \; 20\log_{10}|K_B|\text{ dB})$.
 
 ---
 
-What are the asymptotic slope change and exact corner error of a stable simple real pole $(1 + s/\omega_c)^{-1}$?
+What is the initial low-frequency Bode magnitude slope $S_0$ for a system of type $g$?
 ?
-Slope drops by $-20\text{ dB/decade}$ above $\omega_c$, and the exact magnitude sits $-3.01\text{ dB}$ below the sharp vertex at $\omega = \omega_c$.
+$$S_0 = -20g\text{ dB/decade}$$
 
 ---
 
-What are the asymptotic slope change and exact corner error of a stable simple real zero $(1 + s/\omega_c)$?
+What asymptotic Bode magnitude slope change occurs above the corner frequency $\omega_c$ of a stable simple real pole $(1 + s/\omega_c)^{-1}$?
 ?
-Slope rises by $+20\text{ dB/decade}$ above $\omega_c$, and the exact magnitude sits $+3.01\text{ dB}$ above the sharp vertex at $\omega = \omega_c$.
+$-20\text{ dB/decade}$.
+
+---
+
+What is the exact Bode magnitude offset relative to the asymptotic vertex at $\omega = \omega_c$ for a stable simple real pole $(1 + s/\omega_c)^{-1}$?
+?
+$-3.01\text{ dB}$ (below the sharp vertex).
+
+---
+
+What asymptotic Bode magnitude slope change occurs above the corner frequency $\omega_c$ of a stable simple real zero $(1 + s/\omega_c)$?
+?
+$+20\text{ dB/decade}$.
+
+---
+
+What is the exact Bode magnitude offset relative to the asymptotic vertex at $\omega = \omega_c$ for a stable simple real zero $(1 + s/\omega_c)$?
+?
+$+3.01\text{ dB}$ (above the sharp vertex).
 
 ---
 
 Why is subtracting $-3.01\text{ dB}$ from the slope at $\omega_c$ wrong when drafting a Bode magnitude plot?
 ?
-$-3.01\text{ dB}$ is solely a vertical point offset at $\omega = \omega_c$ between the piecewise-linear asymptotes and the exact curve; the slope changes by $-20\text{ dB/decade}$.
+$-3.01\text{ dB}$ is solely a vertical point offset at $\omega = \omega_c$ between the asymptote and the exact curve, not a slope change.
 
 ---
 
@@ -48,9 +72,15 @@ $$y(\omega_{k+1}) = y(\omega_k) + S_{\text{current}} \log_{10}\!\left(\frac{\ome
 
 ---
 
-For a second-order complex pole pair $\left(1 + \frac{2\zeta}{\omega_n}s + \frac{s^2}{\omega_n^2}\right)^{-1}$, what is the high-frequency slope and exact magnitude at $\omega = \omega_n$?
+What asymptotic Bode magnitude slope change occurs above $\omega_n$ for a second-order complex pole pair $\left(1 + \frac{2\zeta}{\omega_n}s + \frac{s^2}{\omega_n^2}\right)^{-1}$?
 ?
-High-frequency slope is $-40\text{ dB/decade}$, and at $\omega = \omega_n$ the exact magnitude is $|F_{p2}(j\omega_n)|_{\text{dB}} = -20\log_{10}(2\zeta)\text{ dB}$.
+$-40\text{ dB/decade}$.
+
+---
+
+What is the exact Bode magnitude in dB at $\omega = \omega_n$ for a second-order complex pole pair $\left(1 + \frac{2\zeta}{\omega_n}s + \frac{s^2}{\omega_n^2}\right)^{-1}$?
+?
+$$|F_{p2}(j\omega_n)|_{\text{dB}} = -20\log_{10}(2\zeta)\text{ dB}$$
 
 ---
 
@@ -60,6 +90,12 @@ If and only if $0 < \zeta < \frac{1}{\sqrt{2}} \approx 0.707$.
 
 ---
 
-When $0 < \zeta < 1/\sqrt{2}$, what are the resonant peak frequency $\omega_r$ and peak magnitude $M_r$?
+When $0 < \zeta < 1/\sqrt{2}$, what is the resonant peak frequency $\omega_r$ of a second-order complex pole pair?
 ?
-$$\omega_r = \omega_n\sqrt{1 - 2\zeta^2}, \qquad M_r = \frac{1}{2\zeta\sqrt{1 - \zeta^2}}$$
+$$\omega_r = \omega_n\sqrt{1 - 2\zeta^2}$$
+
+---
+
+When $0 < \zeta < 1/\sqrt{2}$, what is the resonant peak magnitude $M_r$ of a second-order complex pole pair?
+?
+$$M_r = \frac{1}{2\zeta\sqrt{1 - \zeta^2}}$$

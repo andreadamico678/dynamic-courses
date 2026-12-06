@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -66,7 +67,7 @@ Physically, once acceleration $\ddot{y}$ and velocity $\dot{y}$ settle to zero i
 
 <Divider label="2 · Theory" />
 
-Transforming causal time functions into complex rational functions turns ordinary differential equations into polynomial algebra. This section establishes the unilateral integral definition, proves the core operational theorems, and derives the Initial and Final Value Theorems.
+Transforming causal time functions into complex rational functions turns ordinary differential equations into polynomial algebra. This section establishes the unilateral integral definition, states the core operational theorems and fundamental transform pairs, and presents the Initial and Final Value Theorems, with full integral and integration-by-parts proofs tucked into the proof modals.
 
 ### Definition and Convergence Region
 
@@ -76,49 +77,114 @@ Let $f(t): [0, \infty) \to \mathbb{R}$ be a locally integrable signal of **expon
 
 $$F(s) \triangleq \mathcal{L}\{f(t)\} = \int_{0^-}^\infty f(t) e^{-st} \, dt$$
 
-Because $s = \sigma + j\omega$ has real damping part $\sigma$ and imaginary oscillatory part $\omega$, the kernel factors as $e^{-st} = e^{-\sigma t} e^{-j\omega t}$ with $|e^{-j\omega t}| = 1$. Bounding the magnitude of the integrand shows when the improper integral is finite:
-
-$$\int_{0^-}^\infty \left| f(t) e^{-st} \right| dt = \int_{0^-}^\infty |f(t)| e^{-\sigma t} \, dt \le \int_{0}^\infty M e^{\sigma_0 t} e^{-\sigma t} \, dt = M \int_0^\infty e^{-(\sigma - \sigma_0)t} \, dt = \frac{M}{\sigma - \sigma_0} < \infty$$
-
-This upper bound converges if and only if the real damping $\sigma = \operatorname{Re}(s)$ is strictly greater than the signal's natural growth rate $\sigma_0$. The vertical half-plane of all complex frequencies $s$ for which the integral converges absolutely is called the **Region of Convergence (ROC)**:
+Because $s = \sigma + j\omega$ factors the kernel into a real damping envelope $e^{-\sigma t}$ and a unit-magnitude oscillation $e^{-j\omega t}$, the improper integral converges absolutely whenever the real damping $\sigma = \operatorname{Re}(s)$ strictly exceeds the signal's natural growth rate $\sigma_0$. This vertical half-plane is called the **Region of Convergence (ROC)**:
 
 $$\operatorname{ROC} = \left\{ s \in \mathbb{C} \;\middle|\; \operatorname{Re}(s) = \sigma > \sigma_0 \right\}$$
 
 where the threshold $\sigma_0$ is the **abscissa of absolute convergence** (located at the real part of the rightmost pole of $F(s)$).
 
-Using this integral definition, let us derive the fundamental transform pairs that build every rational transfer function:
-- For the **Dirac impulse** $\delta(t)$ concentrated at $t = 0$ (which lies strictly inside $[0^-, \infty)$), the sifting property evaluates $e^{-st}$ at $t = 0$:
-  $$\mathcal{L}\{\delta(t)\} = \int_{0^-}^\infty \delta(t) e^{-st} \, dt = e^{-s(0)} = 1, \qquad \operatorname{ROC} = \mathbb{C}$$
-- For the **causal exponential** $f(t) = e^{at} \cdot 1(t)$ ($a \in \mathbb{C}$), integrating directly for $\operatorname{Re}(s) > \operatorname{Re}(a)$ yields:
-  $$\mathcal{L}\{e^{at} \cdot 1(t)\} = \int_0^\infty e^{-(s - a)t} \, dt = \left[ -\frac{1}{s - a} e^{-(s - a)t} \right]_0^\infty = 0 - \left(-\frac{1}{s - a}\right) = \frac{1}{s - a}$$
-  Setting $a = 0$ gives the **Heaviside unit step** transform $\mathcal{L}\{1(t)\} = \frac{1}{s}$ for $\operatorname{Re}(s) > 0$.
-- For **sinusoidal harmonics**, substituting Euler's identities $\cos(\omega t) = \frac{e^{j\omega t} + e^{-j\omega t}}{2}$ and $\sin(\omega t) = \frac{e^{j\omega t} - e^{-j\omega t}}{2j}$ into the exponential pair with $a = \pm j\omega$ gives:
-  $$\mathcal{L}\{\cos(\omega t) \cdot 1(t)\} = \frac{1}{2}\left(\frac{1}{s - j\omega} + \frac{1}{s + j\omega}\right) = \frac{s}{s^2 + \omega^2}, \qquad \mathcal{L}\{\sin(\omega t) \cdot 1(t)\} = \frac{1}{2j}\left(\frac{1}{s - j\omega} - \frac{1}{s + j\omega}\right) = \frac{\omega}{s^2 + \omega^2}$$
-  Notice that cosine has $s$ in the numerator (because $\cos(0) = 1$ requires high-frequency behavior $s/s^2 = 1/s$), whereas sine has the constant $\omega$ in the numerator (because $\sin(0) = 0$).
+Evaluating this integral defines the fundamental transform pairs that build every rational transfer function:
+- **Dirac impulse:** $\mathcal{L}\{\delta(t)\} = 1$, with $\operatorname{ROC} = \mathbb{C}$.
+- **Causal exponential and unit step:** $\mathcal{L}\{e^{at} \cdot 1(t)\} = \frac{1}{s - a}$ for $\operatorname{Re}(s) > \operatorname{Re}(a)$ ($a \in \mathbb{C}$); setting $a = 0$ gives the **Heaviside unit step** $\mathcal{L}\{1(t)\} = \frac{1}{s}$ for $\operatorname{Re}(s) > 0$.
+- **Sinusoidal harmonics:** $\mathcal{L}\{\cos(\omega t) \cdot 1(t)\} = \frac{s}{s^2 + \omega^2}$ and $\mathcal{L}\{\sin(\omega t) \cdot 1(t)\} = \frac{\omega}{s^2 + \omega^2}$ for $\operatorname{Re}(s) > 0$. Notice that cosine carries $s$ in the numerator (matching $\cos(0) = 1$ via high-frequency behavior $s/s^2 = 1/s$), whereas sine carries the constant $\omega$ (matching $\sin(0) = 0$).
+
+<ProofModal client:load title="Convergence Bound and Fundamental Transform Pairs">
+
+Because $|e^{-j\omega t}| = 1$, bounding the magnitude of the integrand for any exponential-order signal $|f(t)| \le M e^{\sigma_0 t}$ gives:
+
+$$
+\int_{0^-}^\infty \left| f(t) e^{-st} \right| dt = \int_{0^-}^\infty |f(t)| e^{-\sigma t} \, dt \le \int_{0}^\infty M e^{\sigma_0 t} e^{-\sigma t} \, dt = M \int_0^\infty e^{-(\sigma - \sigma_0)t} \, dt = \frac{M}{\sigma - \sigma_0} < \infty
+$$
+
+which holds if and only if $\sigma = \operatorname{Re}(s) > \sigma_0$.
+
+For the Dirac impulse $\delta(t)$ concentrated at $t = 0$ (strictly inside $[0^-, \infty)$), the sifting property evaluates $e^{-st}$ at $t = 0$:
+
+$$
+\mathcal{L}\{\delta(t)\} = \int_{0^-}^\infty \delta(t) e^{-st} \, dt = e^{-s(0)} = 1, \qquad \operatorname{ROC} = \mathbb{C}
+$$
+
+For the causal exponential $f(t) = e^{at} \cdot 1(t)$ ($a \in \mathbb{C}$), integrating directly for $\operatorname{Re}(s) > \operatorname{Re}(a)$ yields:
+
+$$
+\mathcal{L}\{e^{at} \cdot 1(t)\} = \int_0^\infty e^{-(s - a)t} \, dt = \left[ -\frac{1}{s - a} e^{-(s - a)t} \right]_0^\infty = 0 - \left(-\frac{1}{s - a}\right) = \frac{1}{s - a}
+$$
+
+Substituting Euler's identities $\cos(\omega t) = \frac{e^{j\omega t} + e^{-j\omega t}}{2}$ and $\sin(\omega t) = \frac{e^{j\omega t} - e^{-j\omega t}}{2j}$ into the exponential pair with $a = \pm j\omega$ gives the sinusoidal pairs:
+
+$$
+\mathcal{L}\{\cos(\omega t) \cdot 1(t)\} = \frac{1}{2}\left(\frac{1}{s - j\omega} + \frac{1}{s + j\omega}\right) = \frac{s}{s^2 + \omega^2}, \qquad \mathcal{L}\{\sin(\omega t) \cdot 1(t)\} = \frac{1}{2j}\left(\frac{1}{s - j\omega} - \frac{1}{s + j\omega}\right) = \frac{\omega}{s^2 + \omega^2}
+$$
+
+</ProofModal>
 
 ### Linearity and Shifting Theorems
 
-Rather than computing improper integrals for every composite signal, operational theorems translate time delays, exponential envelopes, and linear combinations into immediate algebraic rules in the $s$-domain.
+Rather than computing improper integrals for every composite signal, operational theorems translate linear combinations, time delays, and exponential envelopes into immediate algebraic rules in the $s$-domain.
 
-1. **Superposition:** Because integration is a linear operator, the Laplace transform satisfies **linearity** for any scalar weights $\alpha, \beta \in \mathbb{C}$:
+1. **Linearity (Superposition):** For any scalar weights $\alpha, \beta \in \mathbb{C}$ and signals $f_1(t), f_2(t)$ inside their common Region of Convergence:
 
-$$\mathcal{L}\{\alpha f_1(t) + \beta f_2(t)\} = \int_{0^-}^\infty \big(\alpha f_1(t) + \beta f_2(t)\big) e^{-st} \, dt = \alpha F_1(s) + \beta F_2(s)$$
+$$\mathcal{L}\{\alpha f_1(t) + \beta f_2(t)\} = \alpha F_1(s) + \beta F_2(s)$$
 
-When a causal waveform $f(t)1(t)$ is delayed by $\tau > 0$ seconds—for example, across a digital communication buffer or fluid pipe—it becomes $f(t - \tau) 1(t - \tau)$, which is zero for $t < \tau$. Changing the integration variable to $\sigma = t - \tau$ (so $t = \sigma + \tau$ and $dt = d\sigma$) yields the **Time Translation Theorem**:
+2. **Time Translation Theorem:** Delaying a causal waveform $f(t)1(t)$ by $\tau > 0$ seconds—for example, across a digital communication buffer or fluid pipe—produces $f(t - \tau)1(t - \tau)$ (zero for $t < \tau$) and multiplies its Laplace transform by the non-rational phase factor $e^{-s\tau}$:
 
-$$\mathcal{L}\{f(t - \tau) 1(t - \tau)\} = \int_\tau^\infty f(t - \tau) e^{-st} \, dt = \int_0^\infty f(\sigma) e^{-s(\sigma + \tau)} \, d\sigma = e^{-s\tau} \int_0^\infty f(\sigma) e^{-s\sigma} \, d\sigma = e^{-s\tau} F(s)$$
+$$\mathcal{L}\{f(t - \tau) 1(t - \tau)\} = e^{-s\tau} F(s)$$
 
-Delaying a signal by $\tau$ seconds in the time domain therefore multiplies its Laplace transform by the non-rational phase factor $e^{-s\tau}$.
+3. **Frequency Translation Theorem:** Multiplying a signal $f(t)$ by an exponential damping or growth factor $e^{at}$ in the time domain shifts the complex frequency variable by $a$:
 
-2. **Exponential Shift:** Multiplying a signal $f(t)$ by an exponential damping or growth factor $e^{at}$ in the time domain combines the exponents $e^{at}e^{-st} = e^{-(s-a)t}$ inside the integral, yielding the **Frequency Translation Theorem**:
-
-$$\mathcal{L}\{e^{at} f(t)\} = \int_{0^-}^\infty f(t) e^{-(s - a)t} \, dt = F(s - a)$$
+$$\mathcal{L}\{e^{at} f(t)\} = F(s - a)$$
 
 Geometrically, multiplying a waveform by a decaying envelope $e^{-\alpha t}$ ($a = -\alpha < 0$) replaces $s$ with $(s + \alpha)$ in $F(s)$, shifting every pole of $F(s)$ to the left by $\alpha$ in the complex $s$-plane—which turns undamped $\frac{s}{s^2+\omega^2}$ and $\frac{\omega}{s^2+\omega^2}$ immediately into the damped cosine $\frac{s+\alpha}{(s+\alpha)^2+\omega^2}$ and damped sine $\frac{\omega}{(s+\alpha)^2+\omega^2}$.
 
+<ProofModal client:load title="Linearity and Shifting Integral Proofs">
+
+Because integration is a linear operator, weighting signals before integrating pulls constants outside the integral:
+
+$$
+\mathcal{L}\{\alpha f_1(t) + \beta f_2(t)\} = \int_{0^-}^\infty \big(\alpha f_1(t) + \beta f_2(t)\big) e^{-st} \, dt = \alpha \int_{0^-}^\infty f_1(t)e^{-st}\,dt + \beta \int_{0^-}^\infty f_2(t)e^{-st}\,dt = \alpha F_1(s) + \beta F_2(s)
+$$
+
+For the time-delayed signal $f(t - \tau)1(t - \tau)$ ($\tau > 0$), the integrand vanishes on $[0^-, \tau)$. Substituting $\sigma = t - \tau$ ($t = \sigma + \tau$, $dt = d\sigma$) gives:
+
+$$
+\mathcal{L}\{f(t - \tau) 1(t - \tau)\} = \int_\tau^\infty f(t - \tau) e^{-st} \, dt = \int_0^\infty f(\sigma) e^{-s(\sigma + \tau)} \, d\sigma = e^{-s\tau} \int_0^\infty f(\sigma) e^{-s\sigma} \, d\sigma = e^{-s\tau} F(s)
+$$
+
+For exponential modulation $e^{at}f(t)$, combining the exponentials inside the kernel $e^{at}e^{-st} = e^{-(s-a)t}$ yields:
+
+$$
+\mathcal{L}\{e^{at} f(t)\} = \int_{0^-}^\infty f(t) e^{-(s - a)t} \, dt = F(s - a)
+$$
+
+</ProofModal>
+
 ### Differentiation and Integration
 
-The central power of the Laplace transform is that it reduces time differentiation and time integration to algebraic multiplication and division by $s$. Let us derive the **Time Differentiation Theorem** by integrating $\int_{0^-}^\infty \dot{f}(t) e^{-st}\,dt$ by parts, choosing $u = e^{-st}$ ($du = -s e^{-st}\,dt$) and $dv = \dot{f}(t)\,dt$ ($v = f(t)$):
+The central power of the Laplace transform is that it reduces time differentiation and time integration to algebraic multiplication and division by $s$, automatically embedding initial conditions at $t = 0^-$.
+
+1. **Time Differentiation Theorem:** Differentiating in time multiplies $F(s)$ by $s$ and subtracts the stored initial conditions at $t = 0^-$:
+
+$$\mathcal{L}\{\dot{f}(t)\} = s F(s) - f(0^-), \qquad \mathcal{L}\{\ddot{f}(t)\} = s^2 F(s) - s f(0^-) - \dot{f}(0^-)$$
+
+Repeating this rule for the $n$-th order derivative gives:
+
+$$\mathcal{L}\{f^{(n)}(t)\} = s^n F(s) - s^{n-1} f(0^-) - s^{n-2} \dot{f}(0^-) - \dots - s f^{(n-2)}(0^-) - f^{(n-1)}(0^-) = s^n F(s) - \sum_{k=1}^n s^{n-k} f^{(k-1)}(0^-)$$
+
+When all initial conditions at $t = 0^-$ are zero, $n$-th order differentiation simplifies purely to multiplication by $s^n$.
+
+2. **Time Integration Theorem:** Causal integration from $t = 0^-$ divides $F(s)$ by $s$, confirming why every integrator block $\int dt$ in a state-space diagram has transfer function $\frac{1}{s}$:
+
+$$\mathcal{L}\left\{ \int_{0^-}^t f(\tau) \, d\tau \right\} = \frac{1}{s} F(s)$$
+
+3. **Frequency Differentiation:** Multiplying a time signal by $t^n$ corresponds to differentiating its transform $n$ times with respect to $s$:
+
+$$\mathcal{L}\{t f(t)\} = -\frac{d}{ds} F(s), \qquad \mathcal{L}\{t^n f(t)\} = (-1)^n \frac{d^n}{ds^n} F(s)$$
+
+Starting from $\mathcal{L}\{1(t)\} = \frac{1}{s}$ and applying this rule repeatedly gives $\mathcal{L}\left\{\frac{t^n}{n!} 1(t)\right\} = \frac{1}{s^{n+1}}$, and frequency-shifting $s \to s - a$ yields $\mathcal{L}\left\{\frac{t^n}{n!} e^{at} 1(t)\right\} = \frac{1}{(s - a)^{n+1}}$.
+
+<ProofModal client:load title="Differentiation and Integration Theorem Proofs">
+
+Integrate $\mathcal{L}\{\dot{f}(t)\} = \int_{0^-}^\infty \dot{f}(t) e^{-st}\,dt$ by parts with $u = e^{-st}$ ($du = -s e^{-st}\,dt$) and $dv = \dot{f}(t)\,dt$ ($v = f(t)$):
 
 $$
 \begin{aligned}
@@ -127,49 +193,71 @@ $$
 \end{aligned}
 $$
 
-Inside the Region of Convergence ($\operatorname{Re}(s) > \sigma_0$), the upper boundary limit $\lim_{t\to\infty} f(t)e^{-st}$ vanishes identically, leaving $sF(s)$ minus the initial condition $f(0^-)$ stored at $t = 0^-$. To find the transform of the second derivative $\ddot{f}(t) = \frac{d}{dt}\big(\dot{f}(t)\big)$, we apply the first-derivative formula to $g(t) = \dot{f}(t)$ and substitute $G(s) = sF(s) - f(0^-)$:
+Inside the Region of Convergence ($\operatorname{Re}(s) > \sigma_0$), the upper boundary limit $\lim_{t\to\infty} f(t)e^{-st}$ vanishes identically. Applying the first-derivative formula to $g(t) = \dot{f}(t)$ with $G(s) = sF(s) - f(0^-)$ yields the second derivative:
 
-$$\mathcal{L}\{\ddot{f}(t)\} = s G(s) - g(0^-) = s\big(s F(s) - f(0^-)\big) - \dot{f}(0^-) = s^2 F(s) - s f(0^-) - \dot{f}(0^-)$$
+$$
+\mathcal{L}\{\ddot{f}(t)\} = s G(s) - g(0^-) = s\big(s F(s) - f(0^-)\big) - \dot{f}(0^-) = s^2 F(s) - s f(0^-) - \dot{f}(0^-)
+$$
 
-Repeating this induction $n$ times yields the general **$n$-th Order Derivative** theorem:
+and induction establishes the general $n$-th order sum.
 
-$$\mathcal{L}\{f^{(n)}(t)\} = s^n F(s) - s^{n-1} f(0^-) - s^{n-2} \dot{f}(0^-) - \dots - s f^{(n-2)}(0^-) - f^{(n-1)}(0^-) = s^n F(s) - \sum_{k=1}^n s^{n-k} f^{(k-1)}(0^-)$$
+For the causal integral $g(t) = \int_{0^-}^t f(\tau)\,d\tau$, we have $\dot{g}(t) = f(t)$ and $g(0^-) = \int_{0^-}^{0^-} f(\tau)\,d\tau = 0$. Applying the differentiation formula gives:
 
-When all initial conditions at $t = 0^-$ are zero, $n$-th order differentiation simplifies purely to multiplication by $s^n$.
+$$
+F(s) = \mathcal{L}\{\dot{g}(t)\} = s G(s) - g(0^-) = s G(s) \implies G(s) = \frac{1}{s} F(s)
+$$
 
-Conversely, to transform a causal **time integral** $g(t) = \int_{0^-}^t f(\tau)\,d\tau$, note that $\dot{g}(t) = f(t)$ and $g(0^-) = \int_{0^-}^{0^-} f(\tau)\,d\tau = 0$. Applying the differentiation formula gives $F(s) = \mathcal{L}\{\dot{g}(t)\} = s G(s) - g(0^-) = s G(s)$, so dividing by $s$ yields the **Time Integration Theorem**:
+Finally, differentiating $F(s) = \int_{0^-}^\infty f(t)e^{-st}\,dt$ with respect to $s$ inside the ROC brings down $-t$ from $e^{-st}$:
 
-$$\mathcal{L}\left\{ \int_{0^-}^t f(\tau) \, d\tau \right\} = \frac{1}{s} F(s)$$
+$$
+\frac{d}{ds} F(s) = \int_{0^-}^\infty \frac{\partial}{\partial s}\left(f(t) e^{-st}\right) dt = -\int_{0^-}^\infty t f(t) e^{-st} \, dt \implies \mathcal{L}\{t f(t)\} = -\frac{d}{ds} F(s)
+$$
 
-This confirms why every integrator block $\int dt$ in a state-space diagram has transfer function $\frac{1}{s}$. Finally, differentiating $F(s) = \int_{0^-}^\infty f(t)e^{-st}\,dt$ with respect to the complex variable $s$ brings down $-t$ from the exponent $e^{-st}$, establishing **Frequency Differentiation**:
+Applying $-\frac{d}{ds}$ $n$ times to $\mathcal{L}\{1(t)\} = \frac{1}{s}$ gives $\mathcal{L}\{t^n 1(t)\} = \frac{n!}{s^{n+1}}$, and dividing by $n!$ gives $\mathcal{L}\left\{\frac{t^n}{n!} 1(t)\right\} = \frac{1}{s^{n+1}}$.
 
-$$\frac{d}{ds} F(s) = \int_{0^-}^\infty \frac{\partial}{\partial s}\left(f(t) e^{-st}\right) dt = -\int_{0^-}^\infty t f(t) e^{-st} \, dt \implies \mathcal{L}\{t f(t)\} = -\frac{d}{ds} F(s)$$
-
-Applying $-\frac{d}{ds}$ repeatedly $n$ times gives $\mathcal{L}\{t^n f(t)\} = (-1)^n \frac{d^n}{ds^n} F(s)$. In particular, starting from $\mathcal{L}\{1(t)\} = \frac{1}{s}$, differentiating $n$ times gives $\mathcal{L}\left\{\frac{t^n}{n!} 1(t)\right\} = \frac{1}{s^{n+1}}$, and shifting $s \to s - a$ gives $\mathcal{L}\left\{\frac{t^n}{n!} e^{at} 1(t)\right\} = \frac{1}{(s - a)^{n+1}}$.
+</ProofModal>
 
 ### Initial and Final Value
 
-When analyzing a step or impulse response $F(s)$, we often want to know its starting value $f(0^+)$ right after $t = 0$ and its steady-state resting value $\lim_{t\to\infty} f(t)$ without performing a full partial fraction inversion. Both endpoints follow directly from taking limits of the time-differentiation identity:
+When analyzing a step or impulse response $F(s)$, we often want to know its starting value $f(0^+)$ right after $t = 0$ and its steady-state resting value $\lim_{t\to\infty} f(t)$ without performing a full partial fraction inversion.
 
-$$\int_{0^-}^\infty \dot{f}(t) e^{-st} \, dt = s F(s) - f(0^-)$$
-
-To find the initial value $f(0^+)$ (allowing for a possible jump impulse $\big[f(0^+) - f(0^-)\big]\delta(t)$ in $\dot{f}(t)$ at $t = 0$), split the integral at $t = 0^+$:
-
-$$\int_{0^-}^{0^+} \dot{f}(t) e^{-st} \, dt + \int_{0^+}^\infty \dot{f}(t) e^{-st} \, dt = \big(f(0^+) - f(0^-)\big) + \int_{0^+}^\infty \dot{f}(t) e^{-st} \, dt = s F(s) - f(0^-)$$
-
-Taking the limit as $s \to \infty$ (along the positive real axis) drives $e^{-st} \to 0$ for all $t > 0$, making $\int_{0^+}^\infty \dot{f}(t)e^{-st}\,dt \to 0$. Cancelling $-f(0^-)$ from both sides proves the **Initial Value Theorem (IVT)**:
+- **Initial Value Theorem (IVT):** High frequencies $s \to \infty$ probe tiny time scales $t \to 0^+$, recovering the post-switching value:
 
 $$f(0^+) = \lim_{s \to \infty} s F(s)$$
 
-Physically, high frequencies $s \to \infty$ correspond to tiny time scales $t \to 0^+$.
-
-To find the steady-state value as $t \to \infty$, we instead take the low-frequency limit $s \to 0$ in $\int_{0^-}^\infty \dot{f}(t)e^{-st}\,dt = sF(s) - f(0^-)$. Provided that **every pole** of $sF(s)$ lies strictly in the open left half-plane ($\operatorname{Re}(s) < 0$), $s = 0$ lies inside the Region of Convergence of $\dot{f}(t)$, allowing us to pass the limit $s \to 0$ inside the integral ($e^{-0\cdot t} = 1$):
-
-$$\lim_{s \to 0} \big(s F(s) - f(0^-)\big) = \int_{0^-}^\infty \dot{f}(t) \, dt = \lim_{t \to \infty} f(t) - f(0^-)$$
-
-Adding $f(0^-)$ to both sides proves the **Final Value Theorem (FVT)**:
+- **Final Value Theorem (FVT):** Low frequencies $s \to 0$ probe long time scales $t \to \infty$, recovering the steady-state value whenever every pole of $sF(s)$ lies strictly in the open left half-plane ($\operatorname{Re}(p_i) < 0$):
 
 $$\lim_{t \to \infty} f(t) = \lim_{s \to 0} s F(s) \qquad \big(\text{valid iff all poles of } sF(s) \text{ satisfy } \operatorname{Re}(p_i) < 0\big)$$
+
+<ProofModal client:load title="Initial and Final Value Theorem Proofs">
+
+Both endpoint theorems follow from the time-differentiation identity:
+
+$$
+\int_{0^-}^\infty \dot{f}(t) e^{-st} \, dt = s F(s) - f(0^-)
+$$
+
+To allow a possible jump discontinuity from $f(0^-)$ to $f(0^+)$ at $t = 0$ (which contributes an impulse $\big[f(0^+) - f(0^-)\big]\delta(t)$ to $\dot{f}(t)$), split the integral at $t = 0^+$:
+
+$$
+\int_{0^-}^{0^+} \dot{f}(t) e^{-st} \, dt + \int_{0^+}^\infty \dot{f}(t) e^{-st} \, dt = \big(f(0^+) - f(0^-)\big) + \int_{0^+}^\infty \dot{f}(t) e^{-st} \, dt = s F(s) - f(0^-)
+$$
+
+Letting $s \to \infty$ along the positive real axis drives $e^{-st} \to 0$ for every $t > 0$, so $\int_{0^+}^\infty \dot{f}(t)e^{-st}\,dt \to 0$. Cancelling $-f(0^-)$ from both sides yields the Initial Value Theorem:
+
+$$
+f(0^+) = \lim_{s \to \infty} s F(s)
+$$
+
+For the steady-state limit, if every pole of $sF(s)$ satisfies $\operatorname{Re}(p_i) < 0$, then $s = 0$ lies strictly inside the Region of Convergence of $\dot{f}(t)$, allowing the limit $s \to 0$ to pass inside the integral ($e^{-0 \cdot t} = 1$):
+
+$$
+\lim_{s \to 0} \big(s F(s) - f(0^-)\big) = \int_{0^-}^\infty \dot{f}(t) \, dt = \lim_{t \to \infty} f(t) - f(0^-)
+$$
+
+Adding $f(0^-)$ to both sides gives the Final Value Theorem $\lim_{t \to \infty} f(t) = \lim_{s \to 0} sF(s)$.
+
+</ProofModal>
 
 <Callout type="warning" title="Final Value Theorem Precondition">
 
@@ -224,11 +312,6 @@ Because phase lag grows linearly with $\omega$, excessive latency erodes phase m
 2. **Transform Inputs:** Convert every forcing function $u(t)$ into $U(s)$ using linearity, shifting, and standard pairs.
 3. **Separate Responses:** Factor $P(s)Y(s)$ to isolate $Y_{\text{free}}(s)$ (from initial conditions) and $Y_{\text{forced}}(s)$ (from $U(s)$).
 4. **Verify Endpoints:** Check $y(0^+)$ with IVT and, once LHP stability of $sY(s)$ is confirmed, verify $y(\infty)$ with FVT.
-
-### Key Proofs
-
-- **Time Derivative Rule:** Integrating $\int_{0^-}^\infty \dot{f}(t)e^{-st}\,dt$ by parts yields $[f(t)e^{-st}]_{0^-}^\infty + s\int_{0^-}^\infty f(t)e^{-st}\,dt = sF(s) - f(0^-)$.
-- **Time Delay Rule:** Substituting $\sigma = t - \tau$ in $\int_\tau^\infty f(t-\tau)e^{-st}\,dt$ pulls out $e^{-s\tau}$ to give $e^{-s\tau}F(s)$.
 
 <Callout type="warning" title="Common Mistakes">
 

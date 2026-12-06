@@ -1,37 +1,71 @@
 #flashcards/automatica/06_01_kalman_controllability
 
-In continuous-time LTI systems, what distinguishes *reachability* from *controllability*, and how are they related?
+What is _reachability_ in LTI systems?
 ?
-Reachability steers from $\mathbf{x}(0) = \mathbf{0}$ to a target $\mathbf{x}^*$, whereas controllability steers from $\mathbf{x}(0) = \mathbf{x}_0$ back to $\mathbf{0}$. In continuous time, they are **strictly equivalent**.
+Steering the state from rest $\mathbf{x}(0) = \mathbf{0}$ to any target state $\mathbf{x}^*$ in finite time.
 
 ---
 
-How is the Kalman controllability matrix $\mathcal{R}$ (also denoted $\mathbf{P}$ or $\mathcal{M}_c$) defined for an $n$-state pair $(\mathbf{A}, \mathbf{B})$?
+What is _controllability_ in LTI systems?
+?
+Steering the state from any initial state $\mathbf{x}(0) = \mathbf{x}_0$ back to the origin $\mathbf{0}$ in finite time.
+
+---
+
+How do reachability and controllability relate in continuous-time LTI systems?
+?
+They are strictly equivalent.
+
+---
+
+How is the Kalman controllability matrix $\mathcal{R}$ (also denoted $\mathbf{P}$ or $\mathcal{M}_c$) defined for $(\mathbf{A}, \mathbf{B})$?
 ?
 $$\mathcal{R} = \begin{bmatrix} \mathbf{B} & \mathbf{A}\mathbf{B} & \mathbf{A}^2\mathbf{B} & \dots & \mathbf{A}^{n-1}\mathbf{B} \end{bmatrix} \in \mathbb{R}^{n \times (nm)}$$
-*(Always stop at power $\mathbf{A}^{n-1}\mathbf{B}$ by Cayley-Hamilton.)*
 
 ---
 
-What is Kalman's rank criterion for complete controllability of a SISO pair ($m = 1$) vs. a MIMO pair ($m > 1$)?
+Up to which power of $\mathbf{A}$ must be included in $\mathcal{R}$ for an $n$-state system?
 ?
-$\operatorname{rank}(\mathcal{R}) = n$: for $m = 1$, $\mathcal{R}$ is $n \times n$ so check $\det(\mathcal{R}) \neq 0$; for $m > 1$, $\mathcal{R}$ is rectangular so use row reduction (or an $n \times n$ minor).
+Up to $\mathbf{A}^{n-1}\mathbf{B}$ (by Cayley-Hamilton).
 
 ---
 
-What subspace is spanned by the columns of $\mathcal{R}$ when $\operatorname{rank}(\mathcal{R}) = r_c < n$, and what does it mean physically?
+What is Kalman's rank criterion for complete controllability?
 ?
-The reachable subspace $\mathcal{X}_r = \operatorname{Im}(\mathcal{R})$ (dimension $r_c$), which is $\mathbf{A}$-invariant and contains $\operatorname{Im}(\mathbf{B})$—so trajectories starting in $\mathcal{X}_r$ can **never escape** it.
+$$\operatorname{rank}(\mathcal{R}) = n$$
+
+---
+
+What subspace of $\mathbb{R}^n$ is spanned by the columns of $\mathcal{R}$?
+?
+The reachable subspace $\mathcal{X}_r = \operatorname{Im}(\mathcal{R})$, of dimension $r_c = \operatorname{rank}(\mathcal{R})$.
+
+---
+
+What happens physically to any trajectory starting inside $\mathcal{X}_r$?
+?
+Since $\mathcal{X}_r$ is $\mathbf{A}$-invariant and contains $\operatorname{Im}(\mathbf{B})$, the trajectory can never escape $\mathcal{X}_r$.
 
 ---
 
 What is the PBH rank criterion for complete controllability of $(\mathbf{A}, \mathbf{B})$?
 ?
 $$\operatorname{rank}\begin{bmatrix} \lambda\mathbf{I} - \mathbf{A} & \mathbf{B} \end{bmatrix} = n \qquad \forall \lambda \in \sigma(\mathbf{A})$$
-*(Only open-loop eigenvalues $\lambda \in \sigma(\mathbf{A})$ need checking; if rank $< n$ at $\lambda_i$, that eigenvalue is uncontrollable and cannot be moved by state feedback.)*
+
+---
+
+Which values of $\lambda$ must be tested in the PBH controllability test?
+?
+Only the open-loop eigenvalues $\lambda \in \sigma(\mathbf{A})$.
+
+---
+
+What does it mean for state feedback if $\operatorname{rank}[\lambda_i\mathbf{I} - \mathbf{A} \;\; \mathbf{B}] < n$ at $\lambda_i \in \sigma(\mathbf{A})$?
+?
+The eigenvalue $\lambda_i$ is uncontrollable and cannot be moved by any state-feedback law $\mathbf{u} = -\mathbf{K}\mathbf{x}$.
 
 ---
 
 In the PBH eigenvector test, which eigenvectors diagnose an uncontrollable eigenvalue $\lambda \in \sigma(\mathbf{A})$?
 ?
-There exists a non-zero **left eigenvector** $\mathbf{v}^T \neq \mathbf{0}^T$ satisfying $\mathbf{v}^T\mathbf{A} = \lambda\mathbf{v}^T$ and $\mathbf{v}^T\mathbf{B} = \mathbf{0}^T$.
+A non-zero **left eigenvector** $\mathbf{v}^T \neq \mathbf{0}^T$ ($\mathbf{v}^T\mathbf{A} = \lambda\mathbf{v}^T$) satisfying $\mathbf{v}^T\mathbf{B} = \mathbf{0}^T$.

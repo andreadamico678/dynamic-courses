@@ -1,8 +1,14 @@
 #flashcards/automatica/03_02_free_response
 
-What are the free state response $\mathbf{x}_l(t)$ and free output response $\mathbf{y}_l(t)$ for $\mathbf{u}(t) \equiv \mathbf{0}$?
+What is the free state response $\mathbf{x}_l(t)$ for initial state $\mathbf{x}_0$ and $\mathbf{u}(t) \equiv \mathbf{0}$?
 ?
-$$\mathbf{x}_l(t) = e^{\mathbf{A}t}\mathbf{x}_0, \qquad \mathbf{y}_l(t) = \mathbf{C}e^{\mathbf{A}t}\mathbf{x}_0$$
+$$\mathbf{x}_l(t) = e^{\mathbf{A}t}\mathbf{x}_0$$
+
+---
+
+What is the free output response $\mathbf{y}_l(t)$ for initial state $\mathbf{x}_0$ and $\mathbf{u}(t) \equiv \mathbf{0}$?
+?
+$$\mathbf{y}_l(t) = \mathbf{C}e^{\mathbf{A}t}\mathbf{x}_0$$
 
 ---
 
@@ -36,9 +42,15 @@ $$\mathbf{x}_l(t) = c_i e^{\lambda_i t}\mathbf{v}_i$$
 
 ---
 
-For an arbitrary initial state $\mathbf{x}_0 = \sum_{i=1}^n c_i \mathbf{v}_i$ with distinct eigenvalues, what is the modal decomposition of $\mathbf{x}_l(t)$?
+For an initial state $\mathbf{x}_0 = \sum_{i=1}^n c_i \mathbf{v}_i$ in a basis of right eigenvectors $\mathbf{v}_i$, what is the modal decomposition of $\mathbf{x}_l(t)$?
 ?
-$$\mathbf{x}_l(t) = \sum_{i=1}^n c_i e^{\lambda_i t} \mathbf{v}_i, \qquad \mathbf{c} = \mathbf{T}^{-1}\mathbf{x}_0$$
+$$\mathbf{x}_l(t) = \sum_{i=1}^n c_i e^{\lambda_i t} \mathbf{v}_i$$
+
+---
+
+Given modal matrix $\mathbf{T} = [\mathbf{v}_1 \;\dots\; \mathbf{v}_n]$ and initial state $\mathbf{x}_0$, how is the modal coordinate vector $\mathbf{c}$ computed?
+?
+$$\mathbf{c} = \mathbf{T}^{-1}\mathbf{x}_0$$
 
 ---
 

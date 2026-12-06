@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -59,7 +60,7 @@ Physically, the heater's upward buildup $2(1 - e^{-2t})$ partially offsets the i
 
 <Divider label="2 · Theory" />
 
-Solving the non-homogeneous state equation adds a forced convolution term to the homogeneous transition matrix. This section derives Lagrange's formula, relates its zero-state integral to the impulse response matrix, and separates transient modes from steady-state behavior.
+Solving the non-homogeneous state equation adds a forced convolution term to the homogeneous transition matrix. This section presents Lagrange's formula, relates its zero-state integral to the impulse response matrix, and separates transient modes from steady-state behavior, with full derivations tucked into the proof modals.
 
 ### Non-Homogeneous State Evolution
 
@@ -71,27 +72,47 @@ Because $\mathbf{B}\mathbf{u}(t)$ continuously injects new state velocity at eve
 
 ### Lagrange Formula and Superposition
 
-To solve $\dot{\mathbf{x}}(\tau) - \mathbf{A}\mathbf{x}(\tau) = \mathbf{B}\mathbf{u}(\tau)$, we use the matrix integrating factor $e^{-\mathbf{A}\tau}$. Multiplying both sides on the left by $e^{-\mathbf{A}\tau}$ gives:
+Integrating $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) + \mathbf{B}\mathbf{u}(t)$ from $\mathbf{x}(0) = \mathbf{x}_0$ gives **Lagrange's formula** for the complete state trajectory:
 
-$$e^{-\mathbf{A}\tau}\dot{\mathbf{x}}(\tau) - e^{-\mathbf{A}\tau}\mathbf{A}\mathbf{x}(\tau) = e^{-\mathbf{A}\tau}\mathbf{B}\mathbf{u}(\tau)$$
-
-From [Matrix Exponential State Transition](/dynamic-courses/systems-theory/03-time-response/01-matrix-exponential-state-transition/), $\frac{d}{d\tau}\left(e^{-\mathbf{A}\tau}\right) = -e^{-\mathbf{A}\tau}\mathbf{A}$, so by the product rule the left-hand side collapses into a single exact derivative:
-
-$$\frac{d}{d\tau}\left(e^{-\mathbf{A}\tau}\mathbf{x}(\tau)\right) = e^{-\mathbf{A}\tau}\mathbf{B}\mathbf{u}(\tau)$$
-
-Integrating both sides from $\tau = 0$ to $\tau = t$ and using $e^{\mathbf{A}\cdot 0} = \mathbf{I}$ yields:
-
-$$e^{-\mathbf{A}t}\mathbf{x}(t) - \mathbf{x}(0) = \int_0^t e^{-\mathbf{A}\tau}\mathbf{B}\mathbf{u}(\tau) \, d\tau$$
-
-Finally, multiply both sides on the left by $e^{\mathbf{A}t}$ (the inverse of $e^{-\mathbf{A}t}$) and apply the semigroup composition law $e^{\mathbf{A}t}e^{-\mathbf{A}\tau} = e^{\mathbf{A}(t-\tau)}$ to obtain **Lagrange's formula**:
-
-$$\mathbf{x}(t) = \underbrace{e^{\mathbf{A}t} \mathbf{x}_0}_{\mathbf{x}_l(t) \text{ (Free State)}} + \underbrace{\int_0^t e^{\mathbf{A}(t-\tau)} \mathbf{B} \mathbf{u}(\tau) \, d\tau}_{\mathbf{x}_f(t) \text{ (Forced State)}}$$
+$$
+\boxed{\mathbf{x}(t) = \underbrace{e^{\mathbf{A}t} \mathbf{x}_0}_{\mathbf{x}_l(t) \text{ (Free State)}} + \underbrace{\int_0^t e^{\mathbf{A}(t-\tau)} \mathbf{B} \mathbf{u}(\tau) \, d\tau}_{\mathbf{x}_f(t) \text{ (Forced State)}}}
+$$
 
 Physically, the integral breaks the continuous input into infinitesimal impulses $\mathbf{B}\mathbf{u}(\tau)\,d\tau$ delivered at each past instant $\tau$, propagates each impulse forward over the remaining elapsed duration $t - \tau$ via $e^{\mathbf{A}(t-\tau)}$, and sums all contributions at time $t$.
 
 Substituting $\mathbf{x}(t)$ into $\mathbf{y}(t) = \mathbf{C}\mathbf{x}(t) + \mathbf{D}\mathbf{u}(t)$ gives the complete output trajectory:
 
-$$\mathbf{y}(t) = \underbrace{\mathbf{C} e^{\mathbf{A}t} \mathbf{x}_0}_{\mathbf{y}_l(t) \text{ (Free Output)}} + \underbrace{\int_0^t \mathbf{C} e^{\mathbf{A}(t-\tau)} \mathbf{B} \mathbf{u}(\tau) \, d\tau + \mathbf{D} \mathbf{u}(t)}_{\mathbf{y}_f(t) \text{ (Forced Output)}}$$
+$$
+\mathbf{y}(t) = \underbrace{\mathbf{C} e^{\mathbf{A}t} \mathbf{x}_0}_{\mathbf{y}_l(t) \text{ (Free Output)}} + \underbrace{\int_0^t \mathbf{C} e^{\mathbf{A}(t-\tau)} \mathbf{B} \mathbf{u}(\tau) \, d\tau + \mathbf{D} \mathbf{u}(t)}_{\mathbf{y}_f(t) \text{ (Forced Output)}}
+$$
+
+<ProofModal client:load title="Integrating-Factor Derivation of Lagrange Formula">
+
+To solve $\dot{\mathbf{x}}(\tau) - \mathbf{A}\mathbf{x}(\tau) = \mathbf{B}\mathbf{u}(\tau)$, multiply both sides on the left by the matrix integrating factor $e^{-\mathbf{A}\tau}$:
+
+$$
+e^{-\mathbf{A}\tau}\dot{\mathbf{x}}(\tau) - e^{-\mathbf{A}\tau}\mathbf{A}\mathbf{x}(\tau) = e^{-\mathbf{A}\tau}\mathbf{B}\mathbf{u}(\tau)
+$$
+
+From [Matrix Exponential State Transition](/dynamic-courses/systems-theory/03-time-response/01-matrix-exponential-state-transition/), $\frac{d}{d\tau}\left(e^{-\mathbf{A}\tau}\right) = -e^{-\mathbf{A}\tau}\mathbf{A}$, so by the product rule the left-hand side collapses into an exact derivative:
+
+$$
+\frac{d}{d\tau}\left(e^{-\mathbf{A}\tau}\mathbf{x}(\tau)\right) = e^{-\mathbf{A}\tau}\mathbf{B}\mathbf{u}(\tau)
+$$
+
+Integrating both sides from $\tau = 0$ to $\tau = t$ and using $e^{\mathbf{A}\cdot 0} = \mathbf{I}$ yields:
+
+$$
+e^{-\mathbf{A}t}\mathbf{x}(t) - \mathbf{x}(0) = \int_0^t e^{-\mathbf{A}\tau}\mathbf{B}\mathbf{u}(\tau) \, d\tau
+$$
+
+Finally, multiply both sides on the left by $e^{\mathbf{A}t}$ and apply the semigroup composition law $e^{\mathbf{A}t}e^{-\mathbf{A}\tau} = e^{\mathbf{A}(t-\tau)}$ to obtain:
+
+$$
+\mathbf{x}(t) = e^{\mathbf{A}t}\mathbf{x}_0 + \int_0^t e^{\mathbf{A}(t-\tau)}\mathbf{B}\mathbf{u}(\tau)\,d\tau
+$$
+
+</ProofModal>
 
 This decomposition expresses the **Superposition Principle**: every LTI trajectory is the exact sum of the **free response** (due solely to $\mathbf{x}_0$ with $\mathbf{u}(t) \equiv \mathbf{0}$) and the **forced response** (due solely to $\mathbf{u}(t)$ starting from rest $\mathbf{x}_0 = \mathbf{0}$).
 
@@ -103,15 +124,37 @@ where $\mathbf{W}(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \ma
 
 ### Impulse Response Matrix
 
-Setting $\mathbf{x}_0 = \mathbf{0}$ isolates the forced output $\mathbf{y}_f(t) = \int_0^t \mathbf{C} e^{\mathbf{A}(t-\tau)} \mathbf{B} \mathbf{u}(\tau) \, d\tau + \mathbf{D}\mathbf{u}(t)$. To express this mapping as a single operator independent of any particular input $\mathbf{u}(t)$, we test the system with a unit Dirac impulse on each input channel and define the **impulse response matrix** $\mathbf{W}(t) \in \mathbb{R}^{p \times m}$:
+Setting $\mathbf{x}_0 = \mathbf{0}$ isolates the forced output as a pure input-to-output operator. Testing the system with a unit Dirac impulse on each input channel defines the **impulse response matrix** $\mathbf{W}(t) \in \mathbb{R}^{p \times m}$:
 
 $$\mathbf{W}(t) \triangleq \mathbf{C} e^{\mathbf{A}t} \mathbf{B} \cdot 1(t) + \mathbf{D} \delta(t)$$
 
-where $1(t)$ is the Heaviside unit step and $\delta(t)$ is the Dirac delta. Using the sifting property $\int_0^t \mathbf{D}\delta(t - \tau)\mathbf{u}(\tau)\,d\tau = \mathbf{D}\mathbf{u}(t)$, the forced output simplifies to the continuous **convolution integral**:
+where $1(t)$ is the Heaviside unit step and $\delta(t)$ is the Dirac delta. In terms of $\mathbf{W}(t)$, the forced output simplifies to the continuous **convolution integral**:
 
 $$\mathbf{y}_f(t) = \int_0^t \mathbf{W}(t-\tau) \mathbf{u}(\tau) \, d\tau = (\mathbf{W} * \mathbf{u})(t)$$
 
 Because convolution in time corresponds to multiplication in the $s$-domain, $\mathcal{L}\{\mathbf{W}(t)\} = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D} = \mathbf{W}(s)$. Thus, for a SISO system ($m = 1, p = 1$), the impulse response $w(t) = \mathcal{L}^{-1}\{W(s)\}$ is the exact time-domain signature of the plant.
+
+<ProofModal client:load title="Impulse Response Kernel and Convolution Equivalence">
+
+Setting $\mathbf{x}_0 = \mathbf{0}$ in Lagrange's output equation gives:
+
+$$
+\mathbf{y}_f(t) = \int_0^t \mathbf{C} e^{\mathbf{A}(t-\tau)} \mathbf{B} \mathbf{u}(\tau) \, d\tau + \mathbf{D}\mathbf{u}(t)
+$$
+
+Using the Dirac delta sifting property $\int_0^t \mathbf{D}\delta(t - \tau)\mathbf{u}(\tau)\,d\tau = \mathbf{D}\mathbf{u}(t)$ (for $t > 0$) and noting that $1(t - \tau) = 1$ across the integration interval $0 \le \tau \le t$, we combine both terms inside one integral:
+
+$$
+\mathbf{y}_f(t) = \int_0^t \left(\mathbf{C} e^{\mathbf{A}(t-\tau)}\mathbf{B}\cdot 1(t-\tau) + \mathbf{D}\delta(t-\tau)\right)\mathbf{u}(\tau)\,d\tau = \int_0^t \mathbf{W}(t-\tau)\mathbf{u}(\tau)\,d\tau
+$$
+
+Applying this kernel to the $j$-th unit impulse input $\mathbf{u}(t) = \delta(t)\mathbf{e}_j$ (where $\mathbf{e}_j$ is the $j$-th standard basis vector) sifts out $\tau = 0$, confirming that the $j$-th column of $\mathbf{W}(t)$ is the zero-state response to a unit impulse on channel $j$:
+
+$$
+\mathbf{y}_f(t) = \int_0^t \mathbf{W}(t-\tau)\delta(\tau)\mathbf{e}_j\,d\tau = \mathbf{W}(t)\mathbf{e}_j
+$$
+
+</ProofModal>
 
 ### Transient and Steady-State Partitioning
 
@@ -122,11 +165,29 @@ $$\mathbf{y}(t) = \mathbf{y}_{\text{trans}}(t) + \mathbf{y}_{\text{ss}}(t)$$
 - **Transient Response $\mathbf{y}_{\text{trans}}(t)$:** Collects every decaying exponential term that vanishes as $t \to \infty$; it combines the free response $\mathbf{y}_l(t)$ with the decaying natural modes excited inside $\mathbf{y}_f(t)$ by $\mathbf{u}(t)$.
 - **Steady-State Response $\mathbf{y}_{\text{ss}}(t)$:** The permanent regime surviving as $t \to \infty$.
 
-For a constant step input $\mathbf{u}(t) = \mathbf{u}_0 \cdot 1(t)$, an asymptotically stable system has $\mathbf{A}$ invertible (no eigenvalue at $0$) and reaches equilibrium $\dot{\mathbf{x}} = \mathbf{0}$ as $t \to \infty$. Setting $\mathbf{0} = \mathbf{A}\mathbf{x}_{\text{ss}} + \mathbf{B}\mathbf{u}_0$ gives $\mathbf{x}_{\text{ss}} = -\mathbf{A}^{-1}\mathbf{B}\mathbf{u}_0$, and substituting into the output equation gives:
+For a constant step input $\mathbf{u}(t) = \mathbf{u}_0 \cdot 1(t)$, an asymptotically stable system has $\mathbf{A}$ invertible (no eigenvalue at $0$) and reaches equilibrium ($\dot{\mathbf{x}} = \mathbf{0}$) as $t \to \infty$, giving the steady-state **DC gain** formula:
 
-$$\mathbf{x}_{\text{ss}} = \lim_{t \to \infty} \mathbf{x}(t) = -\mathbf{A}^{-1} \mathbf{B} \mathbf{u}_0, \qquad \mathbf{y}_{\text{ss}} = \lim_{t \to \infty} \mathbf{y}(t) = \left( -\mathbf{C} \mathbf{A}^{-1} \mathbf{B} + \mathbf{D} \right) \mathbf{u}_0 = \mathbf{W}(0) \mathbf{u}_0$$
+$$
+\boxed{\mathbf{x}_{\text{ss}} = \lim_{t \to \infty} \mathbf{x}(t) = -\mathbf{A}^{-1} \mathbf{B} \mathbf{u}_0, \qquad \mathbf{y}_{\text{ss}} = \lim_{t \to \infty} \mathbf{y}(t) = \left( -\mathbf{C} \mathbf{A}^{-1} \mathbf{B} + \mathbf{D} \right) \mathbf{u}_0 = \mathbf{W}(0) \mathbf{u}_0}
+$$
 
-Notice that the exact same result follows from the Final Value Theorem in [Unilateral Laplace Transform](/dynamic-courses/systems-theory/02-laplace-resolvent/01-unilateral-laplace-transformation-primitives/): $\lim_{t \to \infty}\mathbf{y}(t) = \lim_{s \to 0} s\mathbf{W}(s)\frac{\mathbf{u}_0}{s} = \mathbf{W}(0)\mathbf{u}_0$, provided all eigenvalues of $\mathbf{A}$ lie strictly in the open left-half plane.
+<ProofModal client:load title="Step Steady-State Equilibrium and Final Value Theorem">
+
+Because all eigenvalues of an asymptotically stable matrix $\mathbf{A}$ satisfy $\operatorname{Re}(\lambda_i) < 0$, $\mathbf{A}$ has no zero eigenvalue and is strictly invertible, with $\lim_{t\to\infty} e^{\mathbf{A}t} = \mathbf{0}$. Evaluating Lagrange's state solution for $\mathbf{u}(\tau) = \mathbf{u}_0$ ($0 \le \tau \le t$) using the substitution $\sigma = t - \tau$ gives:
+
+$$
+\mathbf{x}(t) = e^{\mathbf{A}t}\mathbf{x}_0 + \int_0^t e^{\mathbf{A}\sigma}\mathbf{B}\mathbf{u}_0\,d\sigma = e^{\mathbf{A}t}\mathbf{x}_0 + \mathbf{A}^{-1}\left(e^{\mathbf{A}t} - \mathbf{I}\right)\mathbf{B}\mathbf{u}_0
+$$
+
+Taking $t \to \infty$ sends $e^{\mathbf{A}t} \to \mathbf{0}$, leaving $\mathbf{x}_{\text{ss}} = -\mathbf{A}^{-1}\mathbf{B}\mathbf{u}_0$ and $\mathbf{y}_{\text{ss}} = \mathbf{C}\mathbf{x}_{\text{ss}} + \mathbf{D}\mathbf{u}_0 = (-\mathbf{C}\mathbf{A}^{-1}\mathbf{B} + \mathbf{D})\mathbf{u}_0$.
+
+Equivalently, in the Laplace domain with $\mathbf{U}(s) = \frac{\mathbf{u}_0}{s}$, all poles of $(s\mathbf{I}-\mathbf{A})^{-1}$ lie strictly in the open left-half plane, so the Final Value Theorem applies:
+
+$$
+\mathbf{y}_{\text{ss}} = \lim_{s \to 0} s\mathbf{W}(s)\frac{\mathbf{u}_0}{s} = \mathbf{W}(0)\mathbf{u}_0 = \left(\mathbf{C}(-\mathbf{A})^{-1}\mathbf{B} + \mathbf{D}\right)\mathbf{u}_0
+$$
+
+</ProofModal>
 
 <StepCheck
   client:load
@@ -166,11 +227,6 @@ This explains why integral action (PID) or feedforward gravity compensation $\bo
 2. Compute the forced response in the $s$-domain via $\mathbf{Y}_f(s) = \mathbf{W}(s)\mathbf{U}(s)$ (or $\mathbf{X}_f(s) = (s\mathbf{I}-\mathbf{A})^{-1}\mathbf{B}\mathbf{U}(s)$) and invert via partial fractions.
 3. Add both terms by superposition: $\mathbf{y}(t) = \mathbf{y}_l(t) + \mathbf{y}_f(t)$, and regroup decaying vs. persistent terms into $\mathbf{y}_{\text{trans}}(t) + \mathbf{y}_{\text{ss}}(t)$.
 4. When $\mathbf{A}$ is Hurwitz, cross-check step steady state with $\mathbf{y}_{\text{ss}} = \mathbf{W}(0)\mathbf{u}_0$.
-
-### Key Proofs
-
-- **Lagrange Integral:** Integrating $\frac{d}{d\tau}\left(e^{-\mathbf{A}\tau}\mathbf{x}(\tau)\right) = e^{-\mathbf{A}\tau}\mathbf{B}\mathbf{u}(\tau)$ from $0$ to $t$ and multiplying by $e^{\mathbf{A}t}$ yields $\mathbf{x}(t) = e^{\mathbf{A}t}\mathbf{x}_0 + \int_0^t e^{\mathbf{A}(t-\tau)}\mathbf{B}\mathbf{u}(\tau)\,d\tau$.
-- **Impulse Kernel:** Setting $\mathbf{u}(t) = \delta(t)$ and $\mathbf{x}_0 = \mathbf{0}$ in $\mathbf{y}_f(t)$ collapses the integral to $\mathbf{W}(t) = \mathbf{C}e^{\mathbf{A}t}\mathbf{B}\cdot 1(t) + \mathbf{D}\delta(t)$.
 
 <Callout type="warning" title="Common Mistakes">
 

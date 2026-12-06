@@ -12,9 +12,15 @@ $$\varphi(0^+) = \arg(K_B) - g \cdot 90^\circ$$
 
 ---
 
-What baseline phase shift $\arg(K_B)$ occurs when $K_B > 0$ versus when $K_B < 0$?
+What baseline phase shift $\arg(K_B)$ does a positive Bode gain $K_B > 0$ contribute?
 ?
-$0^\circ$ when $K_B > 0$, and $-180^\circ$ across all frequencies when $K_B < 0$.
+$0^\circ$.
+
+---
+
+What baseline phase shift $\arg(K_B)$ does a negative Bode gain $K_B < 0$ contribute across all frequencies?
+?
+$-180^\circ$.
 
 ---
 
@@ -24,36 +30,72 @@ $$\varphi(\infty) = \arg(K_B) - (n - m)\cdot 90^\circ$$
 
 ---
 
-Over what frequency band does the 3-segment linear phase ramp of a simple real pole $(1 + s/\omega_c)^{-1}$ run, and with what slope?
+Over what frequency band does the 3-segment asymptotic phase ramp of a simple real pole $(1 + s/\omega_c)^{-1}$ run?
 ?
-From $0.1\omega_c$ to $10\omega_c$ with slope $-45^\circ/\text{decade}$, passing exactly through $(\omega_c, -45^\circ)$.
+From $0.1\omega_c$ to $10\omega_c$.
 
 ---
 
-What is the maximum error between the 3-segment asymptotic phase ramp and $-\arctan(\omega/\omega_c)$, and where does it occur?
+What is the slope of the asymptotic phase ramp between $0.1\omega_c$ and $10\omega_c$ for a simple real pole $(1 + s/\omega_c)^{-1}$?
 ?
-$\arctan(0.1) \approx 5.71^\circ$, occurring at the two ramp endpoints $\omega = 0.1\omega_c$ and $\omega = 10\omega_c$.
+$-45^\circ/\text{decade}$.
 
 ---
 
-At $\omega = \omega_n$, what is the exact phase and normalized slope $d\varphi_{p2}/d(\omega/\omega_n)$ of a second-order complex pole pair?
+What is the exact phase of a simple real pole $(1 + s/\omega_c)^{-1}$ at $\omega = \omega_c$?
 ?
-Exact phase is always $-90^\circ$ regardless of $\zeta$, and the slope at $\omega = \omega_n$ equals $-1/\zeta\text{ rad}$.
+$-45^\circ$.
 
 ---
 
-How are the gain crossover frequency $\omega_{gc}$ and phase margin $\varphi_m$ defined on open-loop $L(j\omega)$?
+What is the maximum error between the 3-segment asymptotic phase ramp and $-\arctan(\omega/\omega_c)$?
 ?
-$\omega_{gc}$ solves $|L(j\omega_{gc})| = 1$ ($0\text{ dB}$), and $\varphi_m = 180^\circ + \arg L(j\omega_{gc})$.
+$\arctan(0.1) \approx 5.71^\circ$.
 
 ---
 
-How are the phase crossover frequency $\omega_\pi$ and gain margin $K_{m,\text{dB}}$ defined on open-loop $L(j\omega)$?
+At which frequencies does the maximum error of the 3-segment asymptotic phase ramp occur?
 ?
-$\omega_\pi$ solves $\arg L(j\omega_\pi) = -180^\circ$, and $K_{m,\text{dB}} = -|L(j\omega_\pi)|_{\text{dB}} = 20\log_{10}(1/|L(j\omega_\pi)|)$.
+At the two ramp endpoints $\omega = 0.1\omega_c$ and $\omega = 10\omega_c$.
 
 ---
 
-What trigonometric identity solves $\arctan(\omega_\pi/\omega_1) + \arctan(\omega_\pi/\omega_2) = 90^\circ$ algebraically for $\omega_\pi$?
+What is the exact phase of a second-order complex pole pair at $\omega = \omega_n$?
+?
+$-90^\circ$ (regardless of $\zeta$).
+
+---
+
+What is the normalized phase slope $d\varphi_{p2}/d(\omega/\omega_n)$ at $\omega = \omega_n$ for a second-order complex pole pair?
+?
+$-1/\zeta\text{ rad}$.
+
+---
+
+How is the gain crossover frequency $\omega_{gc}$ defined on open-loop $L(j\omega)$?
+?
+$\omega_{gc}$ solves $|L(j\omega_{gc})| = 1$ ($0\text{ dB}$).
+
+---
+
+How is the phase margin $\varphi_m$ defined from the open-loop phase at $\omega_{gc}$?
+?
+$$\varphi_m = 180^\circ + \arg L(j\omega_{gc})$$
+
+---
+
+How is the phase crossover frequency $\omega_\pi$ defined on open-loop $L(j\omega)$?
+?
+$\omega_\pi$ solves $\arg L(j\omega_\pi) = -180^\circ$.
+
+---
+
+How is the gain margin $K_{m,\text{dB}}$ defined from the open-loop magnitude at $\omega_\pi$?
+?
+$$K_{m,\text{dB}} = -|L(j\omega_\pi)|_{\text{dB}} = 20\log_{10}\!\left(\frac{1}{|L(j\omega_\pi)|}\right)$$
+
+---
+
+What trigonometric identity solves $\arctan(\omega_\pi/\omega_1) + \arctan(\omega_\pi/\omega_2) = 90^\circ$ ($\omega_1, \omega_2 > 0$) algebraically for $\omega_\pi$?
 ?
 $\arctan(a) + \arctan(b) = 90^\circ \iff a \cdot b = 1$, yielding $\omega_\pi = \sqrt{\omega_1 \omega_2}$.

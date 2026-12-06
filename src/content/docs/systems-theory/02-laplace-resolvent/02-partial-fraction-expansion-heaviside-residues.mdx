@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -79,7 +80,7 @@ As an immediate verification, evaluating $f(t)$ at $t = 0^+$ gives $f(0^+) = 2(1
 
 <Divider label="2 · Theory" />
 
-Inverting a rational Laplace transform back to the time domain requires splitting high-order fractions into elementary poles. This section develops polynomial division for improper terms, Heaviside cover-up for simple poles, derivative formulas for repeated roots, and completed-square inversions for complex conjugate pairs.
+Inverting a rational Laplace transform back to the time domain requires splitting high-order fractions into elementary poles. This section develops polynomial division for improper terms, Heaviside cover-up for simple poles, differential residue formulas for repeated roots, and completed-square inversions for complex conjugate pairs, with algebraic residue proofs tucked into the proof modals.
 
 ### Strict Properness and Division
 
@@ -107,11 +108,7 @@ Consider first the most common physical case: $D(s) = (s - p_1)(s - p_2)\cdots(s
 
 $$F(s) = \frac{R_1}{s - p_1} + \frac{R_2}{s - p_2} + \dots + \frac{R_n}{s - p_n} = \sum_{j=1}^n \frac{R_j}{s - p_j}$$
 
-Here the constant scalar $R_i$ is called the **residue** of $F(s)$ at the simple pole $s = p_i$. Rather than clearing all $n$ denominators and solving an $n \times n$ linear system for $R_1, \dots, R_n$, we can isolate any single residue $R_i$ in one line by multiplying both sides of the expansion by $(s - p_i)$:
-
-$$(s - p_i) F(s) = R_i + \sum_{\substack{j=1 \\ j \neq i}}^n R_j \frac{s - p_i}{s - p_j}$$
-
-Because $p_i \neq p_j$ for every $j \neq i$, taking the limit as $s \to p_i$ makes every fraction $\frac{s - p_i}{s - p_j}$ vanish, leaving $R_i$ alone on the right-hand side. This yields the **Heaviside Cover-Up Rule**:
+Here the constant scalar $R_i$ is called the **residue** of $F(s)$ at the simple pole $s = p_i$. Rather than clearing all $n$ denominators and solving an $n \times n$ linear system for $R_1, \dots, R_n$, compute any single residue $R_i$ directly using the **Heaviside Cover-Up Rule**:
 
 $$R_i = \lim_{s \to p_i} (s - p_i) F(s) = \left. \frac{N(s)}{\prod_{j \neq i}(s - p_j)} \right|_{s = p_i} = \left. \frac{N(s)}{D'(s)} \right|_{s = p_i}$$
 
@@ -121,29 +118,63 @@ $$f(t) = \sum_{i=1}^n R_i e^{p_i t} \cdot 1(t)$$
 
 Physically, the pole $p_i$ fixes the decay rate (time constant $\tau_i = -1/p_i$ when $p_i < 0$), while the residue $R_i$ measures how strongly that mode is excited by the input and initial conditions.
 
+<ProofModal client:load title="Heaviside Cover-Up and Derivative Formula">
+
+Multiply both sides of the simple-pole expansion $F(s) = \sum_{j=1}^n \frac{R_j}{s - p_j}$ by $(s - p_i)$:
+
+$$
+(s - p_i) F(s) = R_i + \sum_{\substack{j=1 \\ j \neq i}}^n R_j \frac{s - p_i}{s - p_j}
+$$
+
+Because $p_i \neq p_j$ for every $j \neq i$, taking the limit as $s \to p_i$ makes every fraction $\frac{s - p_i}{s - p_j}$ vanish, isolating $R_i = \lim_{s \to p_i} (s - p_i)F(s)$. Cancelling $(s - p_i)$ between numerator and denominator gives $\left. \frac{N(s)}{\prod_{j \neq i}(s - p_j)} \right|_{s = p_i}$.
+
+To verify the derivative form $R_i = \frac{N(p_i)}{D'(p_i)}$, differentiate $D(s) = (s - p_i)\prod_{j \neq i}(s - p_j)$ by the product rule:
+
+$$
+D'(s) = \prod_{j \neq i}(s - p_j) + (s - p_i)\frac{d}{ds}\left[\prod_{j \neq i}(s - p_j)\right]
+$$
+
+Evaluating at $s = p_i$ kills the second term and leaves $D'(p_i) = \prod_{j \neq i}(p_i - p_j)$, proving $\left.\frac{N(s)}{\prod_{j \neq i}(s - p_j)}\right|_{s=p_i} = \frac{N(p_i)}{D'(p_i)}$.
+
+</ProofModal>
+
 ### Repeated Real Poles
 
 What happens when two or more real poles coincide at the same value $s = p$, producing a repeated factor $(s - p)^m$ with algebraic multiplicity $m > 1$? A single term $\frac{A_1}{s - p}$ provides only one degree of freedom, whereas an $m$-th order denominator factor requires $m$ independent constants to span all possible numerators of degree $< m$. Consequently, a pole of multiplicity $m$ must be expanded as a descending ladder of $m$ powers from $(s - p)^m$ down to $(s - p)^1$:
 
 $$F(s) = \frac{A_m}{(s - p)^m} + \frac{A_{m-1}}{(s - p)^{m-1}} + \dots + \frac{A_2}{(s - p)^2} + \frac{A_1}{s - p} + F_{\text{other}}(s)$$
 
-where $F_{\text{other}}(s)$ collects the partial fractions of all other poles different from $p$. Let us see why simple cover-up only finds $A_m$ and how differentiation extracts the remaining coefficients $A_{m-1}, \dots, A_1$. Multiplying both sides by the highest power $(s - p)^m$ clears every $(s - p)$ denominator:
-
-$$\Phi(s) \triangleq (s - p)^m F(s) = A_m + A_{m-1}(s - p) + A_{m-2}(s - p)^2 + \dots + A_1 (s - p)^{m-1} + (s - p)^m F_{\text{other}}(s)$$
-
-Notice that the right-hand side is simply the Taylor series of the smooth function $\Phi(s) = (s - p)^m F(s)$ expanded around the point $s = p$:
-- Setting $s = p$ directly zeroes out every $(s - p)^k$ term ($k \ge 1$) and gives the highest-order coefficient by ordinary cover-up: $A_m = \Phi(p)$.
-- Differentiating $\Phi(s)$ once with respect to $s$ kills the constant $A_m$ and turns $A_{m-1}(s - p)$ into $A_{m-1}$:
-  $$\frac{d}{ds}\Phi(s) = A_{m-1} + 2 A_{m-2}(s - p) + \dots \implies A_{m-1} = \lim_{s \to p} \frac{d}{ds}\left[(s - p)^m F(s)\right]$$
-- Differentiating $\Phi(s)$ a total of $k$ times brings down the factorial $k!$ on the $(s - p)^k$ term while killing all lower powers, and setting $s = p$ zeroes out all higher powers (including $(s - p)^m F_{\text{other}}(s)$, which retains a factor of $(s - p)^{m-k}$ for all $k \le m - 1$). Dividing by $k!$ yields the general **Differential Residue Formula**:
+where $F_{\text{other}}(s)$ collects the partial fractions of all other poles different from $p$. Simple cover-up $(s - p)^m F(s)\big|_{s=p}$ yields only the highest-order coefficient $A_m$; the remaining coefficients $A_{m-1}, \dots, A_1$ come from differentiating $\Phi(s) \triangleq (s - p)^m F(s)$ via the **Differential Residue Formula**:
 
 $$A_{m-k} = \frac{1}{k!} \lim_{s \to p} \frac{d^k}{ds^k} \left[ (s - p)^m F(s) \right], \qquad k = 0, 1, \dots, m-1$$
 
-Using the frequency-differentiation pair $\mathcal{L}\left\{\frac{t^{r-1}}{(r-1)!} e^{pt} 1(t)\right\} = \frac{1}{(s - p)^r}$ from [Unilateral Laplace Transform](/dynamic-courses/systems-theory/02-laplace-resolvent/01-unilateral-laplace-transformation-primitives/) with $r = m - k$, each ladder term inverts into a polynomial-weighted (**secular**) exponential mode:
+Alternatively, once $A_m$ is found by cover-up, you can determine $A_1$ quickly from the high-frequency limit $\lim_{s\to\infty} sF(s)$ or by substituting convenient real values of $s$ after clearing denominators. Using the frequency-differentiation pair $\mathcal{L}\left\{\frac{t^{r-1}}{(r-1)!} e^{pt} 1(t)\right\} = \frac{1}{(s - p)^r}$ from [Unilateral Laplace Transform](/dynamic-courses/systems-theory/02-laplace-resolvent/01-unilateral-laplace-transformation-primitives/) with $r = m - k$, each ladder term inverts into a polynomial-weighted (**secular**) exponential mode:
 
 $$\mathcal{L}^{-1}\left\{ \frac{A_{m-k}}{(s - p)^{m-k}} \right\} = A_{m-k} \frac{t^{m-k-1}}{(m-k-1)!} e^{pt} \cdot 1(t)$$
 
 For example, a double pole $(s - p)^2$ produces both a pure exponential $A_1 e^{pt}$ (from $\frac{A_1}{s-p}$) and a time-multiplied ramp-exponential $A_2 t e^{pt}$ (from $\frac{A_2}{(s-p)^2}$).
+
+<ProofModal client:load title="Taylor Series Proof of Differential Residue Formula">
+
+Multiply both sides of the repeated-pole expansion by the highest power $(s - p)^m$ to clear every $(s - p)$ denominator:
+
+$$
+\Phi(s) \triangleq (s - p)^m F(s) = A_m + A_{m-1}(s - p) + A_{m-2}(s - p)^2 + \dots + A_1 (s - p)^{m-1} + (s - p)^m F_{\text{other}}(s)
+$$
+
+Because $F_{\text{other}}(s)$ has no pole at $s = p$, $\Phi(s)$ is analytic in a neighborhood of $s = p$ and its first $m - 1$ Taylor coefficients around $s = p$ match $A_m, A_{m-1}, \dots, A_1$:
+
+$$
+\Phi(p) = A_m, \qquad \frac{d}{ds}\Phi(s) = A_{m-1} + 2A_{m-2}(s - p) + \dots \implies A_{m-1} = \lim_{s \to p} \frac{d}{ds}\big[(s - p)^m F(s)\big]
+$$
+
+Differentiating $\Phi(s)$ a total of $k$ times ($0 \le k \le m - 1$) annihilates every lower power $(s - p)^j$ ($j < k$), turns $A_{m-k}(s - p)^k$ into the constant $k! A_{m-k}$, and leaves at least one factor of $(s - p)$ on every higher power as well as on $(s - p)^m F_{\text{other}}(s)$ (which retains $(s - p)^{m-k}$ with $m - k \ge 1$). Letting $s \to p$ and dividing by $k!$ isolates:
+
+$$
+A_{m-k} = \frac{1}{k!} \lim_{s \to p} \frac{d^k}{ds^k}\left[(s - p)^m F(s)\right]
+$$
+
+</ProofModal>
 
 <StepCheck
   client:load
@@ -205,11 +236,6 @@ to attenuate the resonant pair inside the flight loop.
 2. **Factor Denominator:** Split $D(s)$ into real linear factors $(s - p_i)^{m_i}$ and irreducible real quadratics $(s - \sigma_k)^2 + \omega_k^2$.
 3. **Compute Residues:** Evaluate simple and highest-order repeated residues by cover-up, lower repeated terms by differentiation (or strategic $s$-substitution), and quadratic numerators by matching powers.
 4. **Invert and Cross-Check:** Map each fraction to $t \ge 0$ and verify $\sum \text{residues}$ matches $\lim_{s\to\infty} sF(s)$.
-
-### Key Proofs
-
-- **Cover-Up Formula:** Multiplying $\sum_j \frac{R_j}{s-p_j}$ by $(s-p_i)$ and letting $s \to p_i$ kills every term except $R_i$.
-- **Repeated Pole Derivatives:** Differentiating $(s-p)^m F(s) = A_m + A_{m-1}(s-p) + \dots$ $k$ times isolates $k! A_{m-k}$ when evaluated at $s = p$.
 
 <Callout type="warning" title="Common Mistakes">
 

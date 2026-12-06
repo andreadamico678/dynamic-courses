@@ -14,25 +14,37 @@ $$\begin{bmatrix} \mathbf{x} \\ \mathbf{e} \end{bmatrix} = \begin{bmatrix} \math
 
 What block upper-triangular state matrix $\mathbf{A}_{\text{total}}$ emerges in $(\mathbf{x}, \mathbf{e})$ coordinates?
 ?
-$$\begin{bmatrix} \dot{\mathbf{x}} \\ \dot{\mathbf{e}} \end{bmatrix} = \begin{bmatrix} \mathbf{A} - \mathbf{B}\mathbf{K} & \mathbf{B}\mathbf{K} \\ \mathbf{0} & \mathbf{A} - \mathbf{L}\mathbf{C} \end{bmatrix}\begin{bmatrix} \mathbf{x} \\ \mathbf{e} \end{bmatrix} + \begin{bmatrix} \mathbf{B} \\ \mathbf{0} \end{bmatrix}\mathbf{v}$$
+$$\mathbf{A}_{\text{total}} = \begin{bmatrix} \mathbf{A} - \mathbf{B}\mathbf{K} & \mathbf{B}\mathbf{K} \\ \mathbf{0} & \mathbf{A} - \mathbf{L}\mathbf{C} \end{bmatrix}$$
 
 ---
 
-What does the Separation Principle prove for the characteristic polynomial and eigenvalues of the $2n$-dimensional closed loop?
+How does the Separation Principle factor the $2n$-th order closed-loop characteristic polynomial?
 ?
-$\det(s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}) = \det(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K}))\det(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C}))$, so controller poles and observer poles are completely decoupled ($\mathbf{K}$ and $\mathbf{L}$ are designed independently).
+$$\det(s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}) = \det\big(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})\big)\det\big(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C})\big)$$
+
+---
+
+What does the Separation Principle guarantee for designing the gains $\mathbf{K}$ and $\mathbf{L}$?
+?
+The closed-loop poles are $\sigma(\mathbf{A} - \mathbf{B}\mathbf{K}) \cup \sigma(\mathbf{A} - \mathbf{L}\mathbf{C})$, so $\mathbf{K}$ and $\mathbf{L}$ can be designed independently.
 
 ---
 
 In $(\mathbf{x}, \mathbf{e})$ coordinates, why do the $n$ observer poles cancel out of the closed-loop transfer matrix $\mathbf{W}_{\text{CL}}(s)$ from $\mathbf{V}(s)$ to $\mathbf{Y}(s)$?
 ?
-Because $\mathbf{B}_{\text{total}} = [\mathbf{B}^T \; \mathbf{0}^T]^T$ leaves all error modes $\mathbf{e}(t)$ uncontrollable from the reference command $\mathbf{v}(t)$, leaving $\mathbf{W}_{\text{CL}}(s) = \mathbf{C}(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K}))^{-1}\mathbf{B}$.
+Because $\mathbf{B}_{\text{total}} = [\mathbf{B}^T \; \mathbf{0}^T]^T$ leaves all error modes $\mathbf{e}(t)$ uncontrollable from the reference command $\mathbf{v}(t)$.
+
+---
+
+What is the resulting closed-loop transfer matrix $\mathbf{W}_{\text{CL}}(s)$ from $\mathbf{V}(s)$ to $\mathbf{Y}(s)$ under an observer-based controller?
+?
+$$\mathbf{W}_{\text{CL}}(s) = \mathbf{C}\big(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})\big)^{-1}\mathbf{B}$$
 
 ---
 
 How does a non-zero initial estimation error $\mathbf{e}(0) \neq \mathbf{0}$ affect the plant trajectory $\mathbf{x}(t)$ despite spectral decoupling?
 ?
-The off-diagonal coupling block $\mathbf{B}\mathbf{K}$ injects a decaying disturbance $\mathbf{B}\mathbf{K}e^{(\mathbf{A}-\mathbf{L}\mathbf{C})t}\mathbf{e}(0)$ into $\dot{\mathbf{x}}(t)$, motivating observer poles $2\text{–}5\times$ faster than controller poles.
+The off-diagonal coupling block $\mathbf{B}\mathbf{K}$ injects the decaying transient $\mathbf{B}\mathbf{K}e^{(\mathbf{A}-\mathbf{L}\mathbf{C})t}\mathbf{e}(0)$ into $\dot{\mathbf{x}}(t)$.
 
 ---
 
@@ -44,4 +56,4 @@ $$C(s) = \mathbf{K}\big(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K} - \ma
 
 Do the eigenvalues of the standalone compensator matrix $\mathbf{A}_{\text{comp}} = \mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C}$ equal the closed-loop poles?
 ?
-No; $\sigma(\mathbf{A}_{\text{comp}})$ are the *open-loop* poles of $C(s)$ alone (and may even be unstable), whereas closing the loop places the $2n$ poles at $\sigma(\mathbf{A} - \mathbf{B}\mathbf{K}) \cup \sigma(\mathbf{A} - \mathbf{L}\mathbf{C})$.
+No; $\sigma(\mathbf{A}_{\text{comp}})$ are only the open-loop poles of $C(s)$ alone (and may even be unstable).

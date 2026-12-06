@@ -60,7 +60,7 @@
 - [x] Area 8: Metriche e Porte Statiche
   - [x] Modulo: Progetto Logico CMOS
     - [x] `05-logica-cmos/18-metriche-digitali.mdx` — Metriche dei Circuiti Digitali
-    - [x] `05-logica-cmos/19-invertitore-cmos.mdx` — Invertitore CMOS Statico
+    - [x] `05-logica-cmos/19-invertitore-cmos.mdx` — Inverter CMOS Statico
     - [x] `05-logica-cmos/20-porte-logiche-cmos.mdx` — Porte Logiche Combinatorie
     - [x] `05-logica-cmos/21-buffer-scalati.mdx` — Buffer Scalati in Cascata
 

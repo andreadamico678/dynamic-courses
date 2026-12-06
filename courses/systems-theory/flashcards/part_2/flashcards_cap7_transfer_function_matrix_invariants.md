@@ -24,9 +24,21 @@ If and only if no pole-zero cancellations occur, meaning the realization $(\math
 
 ---
 
-What does $\lim_{s \to \infty} \mathbf{W}(s)$ equal, and what does it tell you about properness?
+What does the high-frequency limit $\lim_{s \to \infty} \mathbf{W}(s)$ equal for a state-space realization $(\mathbf{A}, \mathbf{B}, \mathbf{C}, \mathbf{D})$?
 ?
-$\lim_{s \to \infty} \mathbf{W}(s) = \mathbf{D}$; thus $\mathbf{W}(s)$ is strictly proper iff $\mathbf{D} = \mathbf{0}$, and biproper iff $\mathbf{D} \neq \mathbf{0}$.
+The direct feedthrough matrix $\mathbf{D}$.
+
+---
+
+What condition on $\mathbf{D}$ makes the transfer function matrix $\mathbf{W}(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D}$ strictly proper?
+?
+$\mathbf{D} = \mathbf{0}$.
+
+---
+
+What condition on $\mathbf{D}$ makes a proper transfer function matrix $\mathbf{W}(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D}$ biproper (non-strictly proper)?
+?
+$\mathbf{D} \neq \mathbf{0}$.
 
 ---
 

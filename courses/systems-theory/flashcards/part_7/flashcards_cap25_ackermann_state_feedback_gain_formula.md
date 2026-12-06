@@ -6,9 +6,15 @@ $$\mathbf{K} = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix} \mathcal{R}^{-1} 
 
 ---
 
-What structural prerequisite must hold before Ackermann's formula can be applied?
+How many control inputs may $(\mathbf{A}, \mathbf{B})$ have when applying Ackermann's formula?
 ?
-The pair $(\mathbf{A}, \mathbf{B})$ must be single-input ($m = 1$) and completely controllable ($\det(\mathcal{R}) \neq 0$).
+Exactly one input ($m = 1$, single-input).
+
+---
+
+What controllability condition must $(\mathbf{A}, \mathbf{B})$ satisfy for Ackermann's formula to be valid?
+?
+Complete controllability ($\det(\mathcal{R}) \neq 0$, so $\mathcal{R}^{-1}$ exists).
 
 ---
 
@@ -32,16 +38,22 @@ Set $\mathbf{w}_0^T = \mathbf{t}_n^T$, compute $\mathbf{w}_k^T = \mathbf{w}_{k-1
 
 What common algebra error occurs when writing $p^*(\mathbf{A}) = \mathbf{A}^n + \dots + \alpha_1 \mathbf{A} + \alpha_0$ explicitly as a matrix?
 ?
-Omitting the identity matrix $\mathbf{I}_n$ on the constant term $\alpha_0$; it must be $\alpha_0 \mathbf{I}_n$, shifting only the diagonal.
+Omitting the identity matrix $\mathbf{I}_n$ on the constant term $\alpha_0$; it must be $\alpha_0 \mathbf{I}_n$.
 
 ---
 
-In Ackermann's formula, on which side of $p^*(\mathbf{A})$ must $\mathbf{e}_n^T \mathcal{R}^{-1}$ be multiplied, and why?
+In Ackermann's formula for $\mathbf{K}$, on which side of $p^*(\mathbf{A})$ must $\mathbf{e}_n^T \mathcal{R}^{-1}$ be multiplied?
 ?
-On the **left**, because $\mathbf{t}_n^T \in \mathbb{R}^{1 \times n}$ is a row vector yielding the $1 \times n$ gain row $\mathbf{K}$.
+On the **left**: $\mathbf{K} = \mathbf{e}_n^T \mathcal{R}^{-1} p^*(\mathbf{A})$.
+
+---
+
+Why must $\mathbf{e}_n^T \mathcal{R}^{-1}$ stand on the left of $p^*(\mathbf{A})$ in controller Ackermann's formula?
+?
+Because $\mathbf{t}_n^T = \mathbf{e}_n^T \mathcal{R}^{-1} \in \mathbb{R}^{1 \times n}$ is a row vector yielding the $1 \times n$ gain row $\mathbf{K}$.
 
 ---
 
 Which feedback control law convention matches $\mathbf{K} = \mathbf{e}_n^T \mathcal{R}^{-1} p^*(\mathbf{A})$ directly?
 ?
-Negative state feedback $\mathbf{u}(t) = -\mathbf{K}\mathbf{x}(t) + \mathbf{v}(t)$, yielding $\mathbf{A}_{\text{cl}} = \mathbf{A} - \mathbf{B}\mathbf{K}$.
+Negative state feedback $\mathbf{u}(t) = -\mathbf{K}\mathbf{x}(t) + \mathbf{v}(t)$ ($\mathbf{A}_{\text{cl}} = \mathbf{A} - \mathbf{B}\mathbf{K}$).

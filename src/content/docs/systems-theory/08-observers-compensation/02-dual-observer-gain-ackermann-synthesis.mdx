@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -71,7 +72,7 @@ To verify, form the observer error matrix $\mathbf{A} - \mathbf{L}\mathbf{C} = \
 
 <Divider label="2 · Theory" />
 
-Synthesizing an observer gain $\mathbf{L}$ for any observable single-output pair $(\mathbf{A}, \mathbf{C})$ reduces by transposition to primal state-feedback pole placement for $(\mathbf{A}^T, \mathbf{C}^T)$. This section formalizes Kalman duality, derives the Dual Ackermann formula $\mathbf{L} = p_o^*(\mathbf{A})\mathcal{O}^{-1}\mathbf{e}_n$, and gives a right-to-left column propagation algorithm for hand computation.
+Synthesizing an observer gain $\mathbf{L}$ for any observable single-output pair $(\mathbf{A}, \mathbf{C})$ reduces by transposition to primal state-feedback pole placement for $(\mathbf{A}^T, \mathbf{C}^T)$. This section formalizes Kalman duality, presents the Dual Ackermann formula $\mathbf{L} = p_o^*(\mathbf{A})\mathcal{O}^{-1}\mathbf{e}_n$ (with formal proofs tucked into the modal), and gives a right-to-left column propagation algorithm for hand computation.
 
 ### Principle of Kalman Duality
 
@@ -101,37 +102,59 @@ Because transposing a matrix preserves its rank ($\operatorname{rank}(\mathcal{O
 
 ### Dual Ackermann Observer Formula
 
-To obtain a direct closed-form expression for $\mathbf{L}$ in arbitrary coordinates without transforming into Observable Canonical Form, we apply the primal Ackermann formula from [Chapter 25](/dynamic-courses/systems-theory/07-state-feedback/02-ackermann-state-feedback-gain-formula/) to the dual controllable pair $(\mathbf{A}_{\text{dual}}, \mathbf{B}_{\text{dual}}) = (\mathbf{A}^T, \mathbf{C}^T)$ for the desired observer characteristic polynomial:
+To obtain a direct closed-form expression for $\mathbf{L}$ in arbitrary coordinates without transforming into Observable Canonical Form, apply the primal Ackermann formula from [Chapter 25](/dynamic-courses/systems-theory/07-state-feedback/02-ackermann-state-feedback-gain-formula/) to the dual controllable pair $(\mathbf{A}^T, \mathbf{C}^T)$ for the desired observer characteristic polynomial:
 
 $$
 p_o^*(s) = \prod_{i=1}^n (s - \beta_i) = s^n + \gamma_{n-1}s^{n-1} + \dots + \gamma_1 s + \gamma_0
 $$
 
-Substituting $\mathbf{K}_{\text{dual}} = \mathbf{L}^T$, $\mathcal{R}_{\text{dual}} = \mathcal{O}^T$, and $\mathbf{A}_{\text{dual}} = \mathbf{A}^T$ into $\mathbf{K}_{\text{dual}} = \mathbf{e}_n^T \mathcal{R}_{\text{dual}}^{-1} p_o^*(\mathbf{A}_{\text{dual}})$ gives:
-
-$$
-\mathbf{L}^T = \mathbf{e}_n^T (\mathcal{O}^T)^{-1} p_o^*(\mathbf{A}^T)
-$$
-
-where $\mathbf{e}_n^T = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}$. Now recall two basic linear algebra rules for matrix powers and inverses under transposition:
-1. The inverse of a transpose equals the transpose of the inverse: $(\mathcal{O}^T)^{-1} = (\mathcal{O}^{-1})^T$.
-2. Because $((\mathbf{A}^T)^k) = (\mathbf{A}^k)^T$, any matrix polynomial satisfies $p_o^*(\mathbf{A}^T) = (\mathbf{A}^T)^n + \gamma_{n-1}(\mathbf{A}^T)^{n-1} + \dots + \gamma_0\mathbf{I}_n = \left(p_o^*(\mathbf{A})\right)^T$.
-
-Substituting these two identities into the expression for $\mathbf{L}^T$ and taking the transpose of the entire equation reverses the order of the three factors ($(\mathbf{X}\mathbf{Y}\mathbf{Z})^T = \mathbf{Z}^T\mathbf{Y}^T\mathbf{X}^T$):
-
-$$
-\mathbf{L} = \left[ \mathbf{e}_n^T (\mathcal{O}^{-1})^T \left(p_o^*(\mathbf{A})\right)^T \right]^T = \left(\left(p_o^*(\mathbf{A})\right)^T\right)^T \left((\mathcal{O}^{-1})^T\right)^T (\mathbf{e}_n^T)^T
-$$
-
-Simplifying the double transposes yields the **Dual Ackermann Observer Formula**:
+Transposing the resulting dual-controller expression reverses the factor multiplication order, placing $p_o^*(\mathbf{A})$ on the **left** and yielding the **Dual Ackermann Observer Formula**:
 
 $$
 \boxed{\mathbf{L} = p_o^*(\mathbf{A}) \mathcal{O}^{-1} \begin{bmatrix} 0 \\ 0 \\ \vdots \\ 1 \end{bmatrix} = p_o^*(\mathbf{A}) \mathbf{q}_n}
 $$
 
-Here $\mathbf{e}_n = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}^T \in \mathbb{R}^{n \times 1}$, and $\mathbf{q}_n = \mathcal{O}^{-1}\mathbf{e}_n \in \mathbb{R}^{n \times 1}$ is the **last column** of the inverse observability matrix $\mathcal{O}^{-1}$.
+Here $\mathbf{e}_n = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}^T \in \mathbb{R}^{n \times 1}$, and $\mathbf{q}_n = \mathcal{O}^{-1}\mathbf{e}_n \in \mathbb{R}^{n \times 1}$ is the **last column** of the inverse observability matrix $\mathcal{O}^{-1}$. Notice the exact structural mirror relative to controller Ackermann ($\mathbf{K} = \mathbf{e}_n^T\mathcal{R}^{-1}p^*(\mathbf{A})$): controller Ackermann left-multiplies $p^*(\mathbf{A})$ by the row vector $\mathbf{t}_n^T$, whereas observer Ackermann right-multiplies $p_o^*(\mathbf{A})$ by the column vector $\mathbf{q}_n$.
 
-We can also verify this formula directly by column iteration on $\mathbf{A}_o = \mathbf{A} - \mathbf{L}\mathbf{C}$: because $\mathcal{O}\mathbf{q}_n = \mathbf{e}_n$, the column vector $\mathbf{q}_n$ satisfies $\mathbf{C}\mathbf{q}_n = 0$, $\mathbf{C}\mathbf{A}\mathbf{q}_n = 0, \dots, \mathbf{C}\mathbf{A}^{n-2}\mathbf{q}_n = 0$, and $\mathbf{C}\mathbf{A}^{n-1}\mathbf{q}_n = 1$. Multiplying $\mathbf{q}_n$ on the left by successive powers of $\mathbf{A}_o = \mathbf{A} - \mathbf{L}\mathbf{C}$ shows that $\mathbf{A}_o^k \mathbf{q}_n = \mathbf{A}^k \mathbf{q}_n$ for $k = 1, \dots, n-1$, while at power $k = n$ we get $\mathbf{A}_o^n \mathbf{q}_n = \mathbf{A}_o(\mathbf{A}^{n-1}\mathbf{q}_n) = \mathbf{A}^n\mathbf{q}_n - \mathbf{L}(\mathbf{C}\mathbf{A}^{n-1}\mathbf{q}_n) = \mathbf{A}^n\mathbf{q}_n - \mathbf{L}$. Summing weighted by the coefficients of $p_o^*(s)$ gives $p_o^*(\mathbf{A}_o)\mathbf{q}_n = p_o^*(\mathbf{A})\mathbf{q}_n - \mathbf{L}$. Since $p_o^*(\mathbf{A}_o) = \mathbf{0}$ by the Cayley-Hamilton theorem, $\mathbf{L} = p_o^*(\mathbf{A})\mathbf{q}_n$ follows immediately.
+<ProofModal client:load title="Transpose and Cayley-Hamilton Proofs of Dual Ackermann">
+
+**Proof 1 — Transposition via Kalman Duality:**
+
+Substituting $\mathbf{K}_{\text{dual}} = \mathbf{L}^T$, $\mathcal{R}_{\text{dual}} = \mathcal{O}^T$, and $\mathbf{A}_{\text{dual}} = \mathbf{A}^T$ into the primal Ackermann formula $\mathbf{K}_{\text{dual}} = \mathbf{e}_n^T \mathcal{R}_{\text{dual}}^{-1} p_o^*(\mathbf{A}_{\text{dual}})$ gives:
+
+$$
+\mathbf{L}^T = \mathbf{e}_n^T (\mathcal{O}^T)^{-1} p_o^*(\mathbf{A}^T)
+$$
+
+Use two matrix transpose identities: $(\mathcal{O}^T)^{-1} = (\mathcal{O}^{-1})^T$, and since $(\mathbf{A}^T)^k = (\mathbf{A}^k)^T$, any matrix polynomial satisfies $p_o^*(\mathbf{A}^T) = (p_o^*(\mathbf{A}))^T$. Taking the transpose of the entire equation reverses the order of the three factors via $(\mathbf{X}\mathbf{Y}\mathbf{Z})^T = \mathbf{Z}^T\mathbf{Y}^T\mathbf{X}^T$:
+
+$$
+\mathbf{L} = \left[ \mathbf{e}_n^T (\mathcal{O}^{-1})^T \left(p_o^*(\mathbf{A})\right)^T \right]^T = \left(\left(p_o^*(\mathbf{A})\right)^T\right)^T \left((\mathcal{O}^{-1})^T\right)^T (\mathbf{e}_n^T)^T = p_o^*(\mathbf{A}) \mathcal{O}^{-1} \mathbf{e}_n
+$$
+
+**Proof 2 — Direct Column Iteration on $\mathbf{A}_o = \mathbf{A} - \mathbf{L}\mathbf{C}$:**
+
+Because $\mathcal{O}\mathbf{q}_n = \mathbf{e}_n$, the column vector $\mathbf{q}_n$ satisfies the $n$ orthogonality relations:
+
+$$
+\mathbf{C}\mathbf{q}_n = 0, \quad \mathbf{C}\mathbf{A}\mathbf{q}_n = 0, \quad \dots, \quad \mathbf{C}\mathbf{A}^{n-2}\mathbf{q}_n = 0, \quad \mathbf{C}\mathbf{A}^{n-1}\mathbf{q}_n = 1
+$$
+
+Multiplying $\mathbf{q}_n$ on the left by successive powers of $\mathbf{A}_o = \mathbf{A} - \mathbf{L}\mathbf{C}$ drops the $-\mathbf{L}\mathbf{C}$ term at each step $k = 1, \dots, n - 1$ because $\mathbf{C}\mathbf{A}^{k-1}\mathbf{q}_n = 0$:
+
+$$
+\mathbf{A}_o^k \mathbf{q}_n = \mathbf{A}^k \mathbf{q}_n \qquad (k = 0, 1, \dots, n - 1)
+$$
+
+At power $k = n$, the product encounters $\mathbf{C}\mathbf{A}^{n-1}\mathbf{q}_n = 1$, leaving $-\mathbf{L}$ intact:
+
+$$
+\mathbf{A}_o^n \mathbf{q}_n = (\mathbf{A} - \mathbf{L}\mathbf{C})\mathbf{A}^{n-1}\mathbf{q}_n = \mathbf{A}^n\mathbf{q}_n - \mathbf{L}(\mathbf{C}\mathbf{A}^{n-1}\mathbf{q}_n) = \mathbf{A}^n\mathbf{q}_n - \mathbf{L}
+$$
+
+Summing weighted by the coefficients of $p_o^*(s) = s^n + \gamma_{n-1}s^{n-1} + \dots + \gamma_0$ gives $p_o^*(\mathbf{A}_o)\mathbf{q}_n = p_o^*(\mathbf{A})\mathbf{q}_n - \mathbf{L}$. Because $p_o^*(s)$ is the characteristic polynomial of $\mathbf{A}_o$, the Cayley-Hamilton theorem forces $p_o^*(\mathbf{A}_o) = \mathbf{0}$, leaving $\mathbf{L} = p_o^*(\mathbf{A})\mathbf{q}_n$.
+
+</ProofModal>
 
 ### Dual Ackermann Algorithm
 
@@ -179,11 +202,6 @@ In autonomous mobile robotics (e.g., TurtleBot or industrial AGVs running Nav2 o
 | **Kalman Matrix** | $\mathcal{R} = [\mathbf{B} \;\; \mathbf{A}\mathbf{B} \dots \mathbf{A}^{n-1}\mathbf{B}]$ | $\mathcal{O} = [\mathbf{C}; \;\; \mathbf{C}\mathbf{A}; \dots; \;\; \mathbf{C}\mathbf{A}^{n-1}]$ |
 | **Basis Solve** | $\mathbf{t}_n^T \mathcal{R} = \mathbf{e}_n^T$ (last row of $\mathcal{R}^{-1}$) | $\mathcal{O}\mathbf{q}_n = \mathbf{e}_n$ (last column of $\mathcal{O}^{-1}$) |
 | **Ackermann Formula** | $\mathbf{K} = \mathbf{e}_n^T \mathcal{R}^{-1} p^*(\mathbf{A})$ | $\mathbf{L} = p_o^*(\mathbf{A}) \mathcal{O}^{-1} \mathbf{e}_n$ |
-
-### Key Proofs
-
-- **Eigenvalue Transpose Invariance:** $\det(s\mathbf{I} - (\mathbf{A} - \mathbf{L}\mathbf{C})) = \det(s\mathbf{I} - (\mathbf{A}^T - \mathbf{C}^T\mathbf{L}^T))$ maps observer pole placement identically to dual controller pole placement.
-- **Product Reversal:** Because $(\mathbf{X}\mathbf{Y}\mathbf{Z})^T = \mathbf{Z}^T\mathbf{Y}^T\mathbf{X}^T$, transposing the dual controller Ackermann equation places $p_o^*(\mathbf{A})$ on the **left** of $\mathcal{O}^{-1}\mathbf{e}_n$.
 
 <Callout type="warning" title="Common Mistakes">
 1. **Matrix-Vector Product Order Inversion:** Controller Ackermann places $\mathbf{e}_n^T\mathcal{R}^{-1}$ on the left of $p^*(\mathbf{A})$, whereas observer Ackermann places $p_o^*(\mathbf{A})$ on the **left** of $\mathbf{q}_n = \mathcal{O}^{-1}\mathbf{e}_n$. Writing $\mathcal{O}^{-1}\mathbf{e}_n p_o^*(\mathbf{A})$ fails dimensionally and algebraically.

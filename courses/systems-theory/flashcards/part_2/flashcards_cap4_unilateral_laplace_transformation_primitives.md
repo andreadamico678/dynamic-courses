@@ -1,8 +1,14 @@
 #flashcards/automatica/02_01_laplace_primitives
 
-Why is the lower integration limit of the Unilateral Laplace Transform set to $t = 0^-$ instead of $t = 0^+$?
+What signal at $t = 0$ would be missed if the Unilateral Laplace Transform integrated from $t = 0^+$ instead of $t = 0^-$?
 ?
-To capture initial stored conditions prior to switching ($0^-$) and Dirac impulses concentrated at $t = 0$.
+A Dirac delta impulse $\delta(t)$ concentrated at $t = 0$.
+
+---
+
+Which initial state value enters the Unilateral Laplace Transform differentiation rule when integrating from $t = 0^-$?
+?
+The pre-switching initial value $f(0^-)$ prior to $t = 0$.
 
 ---
 
@@ -12,15 +18,39 @@ The open right half-plane $\operatorname{Re}(s) > \sigma_0$, strictly to the rig
 
 ---
 
-What are the Unilateral Laplace Transforms of $\delta(t)$, $1(t)$, and $\frac{t^n}{n!}1(t)$?
+What is the Unilateral Laplace Transform of the Dirac delta impulse $\delta(t)$?
 ?
-$\mathcal{L}\{\delta(t)\} = 1$, $\mathcal{L}\{1(t)\} = \frac{1}{s}$, and $\mathcal{L}\left\{\frac{t^n}{n!}1(t)\right\} = \frac{1}{s^{n+1}}$.
+$\mathcal{L}\{\delta(t)\} = 1$.
 
 ---
 
-What are the Unilateral Laplace Transforms of $e^{at}1(t)$, $e^{-\alpha t}\cos(\omega t)1(t)$, and $e^{-\alpha t}\sin(\omega t)1(t)$?
+What is the Unilateral Laplace Transform of the unit step $1(t)$?
 ?
-$\frac{1}{s - a}$, $\frac{s + \alpha}{(s + \alpha)^2 + \omega^2}$, and $\frac{\omega}{(s + \alpha)^2 + \omega^2}$.
+$\mathcal{L}\{1(t)\} = \frac{1}{s}$.
+
+---
+
+What is the Unilateral Laplace Transform of $\frac{t^n}{n!}1(t)$ for integer $n \ge 0$?
+?
+$\mathcal{L}\left\{\frac{t^n}{n!}1(t)\right\} = \frac{1}{s^{n+1}}$.
+
+---
+
+What is the Unilateral Laplace Transform of the exponential $e^{at}1(t)$?
+?
+$\mathcal{L}\{e^{at}1(t)\} = \frac{1}{s - a}$.
+
+---
+
+What is the Unilateral Laplace Transform of the damped cosine $e^{-\alpha t}\cos(\omega t)1(t)$?
+?
+$\mathcal{L}\{e^{-\alpha t}\cos(\omega t)1(t)\} = \frac{s + \alpha}{(s + \alpha)^2 + \omega^2}$.
+
+---
+
+What is the Unilateral Laplace Transform of the damped sine $e^{-\alpha t}\sin(\omega t)1(t)$?
+?
+$\mathcal{L}\{e^{-\alpha t}\sin(\omega t)1(t)\} = \frac{\omega}{(s + \alpha)^2 + \omega^2}$.
 
 ---
 
@@ -42,9 +72,15 @@ $$\mathcal{L}\{e^{at}f(t)\} = F(s - a)$$
 
 ---
 
-What is the Unilateral Laplace Transform of the first derivative $\dot{f}(t)$ and second derivative $\ddot{f}(t)$?
+What is the Unilateral Laplace Transform of the first derivative $\dot{f}(t)$?
 ?
-$\mathcal{L}\{\dot{f}(t)\} = sF(s) - f(0^-)$ and $\mathcal{L}\{\ddot{f}(t)\} = s^2 F(s) - s f(0^-) - \dot{f}(0^-)$.
+$\mathcal{L}\{\dot{f}(t)\} = sF(s) - f(0^-)$.
+
+---
+
+What is the Unilateral Laplace Transform of the second derivative $\ddot{f}(t)$?
+?
+$\mathcal{L}\{\ddot{f}(t)\} = s^2 F(s) - s f(0^-) - \dot{f}(0^-)$.
 
 ---
 

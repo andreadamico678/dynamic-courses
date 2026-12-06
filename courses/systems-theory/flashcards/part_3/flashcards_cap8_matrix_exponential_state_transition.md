@@ -18,15 +18,27 @@ $$\frac{d}{dt}e^{\mathbf{A}t} = \mathbf{A}e^{\mathbf{A}t} = e^{\mathbf{A}t}\math
 
 ---
 
-What two boundary checks validate any hand-computed matrix exponential $e^{\mathbf{A}t}$?
+What initial-value check must any computed matrix exponential $e^{\mathbf{A}t}$ satisfy at $t = 0$?
 ?
-Verify $e^{\mathbf{A}\cdot 0} = \mathbf{I}$ and $\left.\frac{d}{dt}e^{\mathbf{A}t}\right|_{t=0} = \mathbf{A}$.
+$$e^{\mathbf{A}\cdot 0} = \mathbf{I}$$
 
 ---
 
-What is the inverse of the state transition matrix $e^{\mathbf{A}t}$, and does it exist for all finite $t$?
+What initial-derivative check must any computed matrix exponential $e^{\mathbf{A}t}$ satisfy at $t = 0$?
 ?
-$(e^{\mathbf{A}t})^{-1} = e^{-\mathbf{A}t}$, which exists for every finite $t \in \mathbb{R}$.
+$$\left.\frac{d}{dt}e^{\mathbf{A}t}\right|_{t=0} = \mathbf{A}$$
+
+---
+
+What is the matrix inverse of the state transition matrix $e^{\mathbf{A}t}$?
+?
+$$(e^{\mathbf{A}t})^{-1} = e^{-\mathbf{A}t}$$
+
+---
+
+Can the state transition matrix $e^{\mathbf{A}t}$ ever become singular for a finite time $t \in \mathbb{R}$?
+?
+No; $e^{\mathbf{A}t}$ is invertible for every finite $t \in \mathbb{R}$ (its inverse is $e^{-\mathbf{A}t}$).
 
 ---
 
@@ -48,9 +60,21 @@ With modal matrix $\mathbf{T} = [\mathbf{v}_1 \; \dots \; \mathbf{v}_n]$ and $\m
 
 ---
 
-How does the Cayley-Hamilton method evaluate $e^{\mathbf{A}t}$ as a finite polynomial in $\mathbf{A}$?
+In the Cayley-Hamilton method, what finite polynomial expansion represents $e^{\mathbf{A}t}$ for an $n \times n$ matrix $\mathbf{A}$?
 ?
-Expand $e^{\mathbf{A}t} = \sum_{k=0}^{n-1} \alpha_k(t)\mathbf{A}^k$, solving for $\alpha_k(t)$ by equating $e^{\lambda_i t}$ (and its derivatives up to order $m_a - 1$ for repeated roots) to $\sum_{k=0}^{n-1}\alpha_k(t)\lambda_i^k$.
+$$e^{\mathbf{A}t} = \sum_{k=0}^{n-1} \alpha_k(t)\mathbf{A}^k$$
+
+---
+
+In the Cayley-Hamilton method, how are the scalar coefficients $\alpha_k(t)$ determined for distinct eigenvalues $\lambda_i$?
+?
+Solve the linear system $e^{\lambda_i t} = \sum_{k=0}^{n-1} \alpha_k(t)\lambda_i^k$ for each eigenvalue $\lambda_i$.
+
+---
+
+In the Cayley-Hamilton method, what extra equations are needed when an eigenvalue $\lambda_i$ has algebraic multiplicity $m_a > 1$?
+?
+Differentiate $e^{\lambda t} = \sum_{k=0}^{n-1} \alpha_k(t)\lambda^k$ with respect to $\lambda$ up to order $m_a - 1$ and evaluate at $\lambda = \lambda_i$.
 
 ---
 

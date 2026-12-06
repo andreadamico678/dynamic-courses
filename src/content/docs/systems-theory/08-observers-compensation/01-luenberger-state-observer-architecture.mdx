@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -80,7 +81,7 @@ With $\mathbf{L} = \begin{bmatrix} 10 & 16 \end{bmatrix}^T$, every initial estim
 
 <Divider label="2 · Theory" />
 
-When sensors measure only $\mathbf{y}(t) = \mathbf{C}\mathbf{x}(t)$ rather than the full state, reconstructing unmeasured states requires feedback from output prediction errors rather than open-loop simulation. This section contrasts open-loop state copying with Luenberger's innovation correction, derives the autonomous estimation error dynamics, and establishes observer pole-placement bandwidth bounds.
+When sensors measure only $\mathbf{y}(t) = \mathbf{C}\mathbf{x}(t)$ rather than the full state, reconstructing unmeasured states requires feedback from output prediction errors rather than open-loop simulation. This section contrasts open-loop state copying with Luenberger's innovation correction, states the autonomous estimation error dynamics (with full derivations tucked into the proof modal), and establishes observer pole-placement bandwidth bounds.
 
 ### Why Open-Loop Estimation Fails
 
@@ -140,19 +141,7 @@ In this form, the observer is a dynamical system with internal dynamics matrix $
 
 ### Observer Error Dynamics
 
-To prove that the observer gain matrix $\mathbf{L}$ governs the convergence of $\hat{\mathbf{x}}(t) \to \mathbf{x}(t)$ independently of the control signal $\mathbf{u}(t)$, substitute $\mathbf{y}(t) = \mathbf{C}\mathbf{x}(t)$ into the predictor-corrector equation:
-
-$$
-\dot{\hat{\mathbf{x}}}(t) = \mathbf{A}\hat{\mathbf{x}}(t) + \mathbf{B}\mathbf{u}(t) + \mathbf{L}\mathbf{C}\left(\mathbf{x}(t) - \hat{\mathbf{x}}(t)\right)
-$$
-
-Now differentiate the estimation error $\mathbf{e}(t) = \mathbf{x}(t) - \hat{\mathbf{x}}(t)$ and subtract $\dot{\hat{\mathbf{x}}}(t)$ from $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) + \mathbf{B}\mathbf{u}(t)$:
-
-$$
-\dot{\mathbf{e}}(t) = \left(\mathbf{A}\mathbf{x}(t) + \mathbf{B}\mathbf{u}(t)\right) - \left(\mathbf{A}\hat{\mathbf{x}}(t) + \mathbf{B}\mathbf{u}(t) + \mathbf{L}\mathbf{C}(\mathbf{x}(t) - \hat{\mathbf{x}}(t))\right)
-$$
-
-The two forced input terms $+\mathbf{B}\mathbf{u}(t)$ and $-\mathbf{B}\mathbf{u}(t)$ cancel identically, and factoring out $\mathbf{x}(t) - \hat{\mathbf{x}}(t) = \mathbf{e}(t)$ yields the homogeneous **observer error differential equation**:
+Substituting $\mathbf{y}(t) = \mathbf{C}\mathbf{x}(t)$ into the observer equation and subtracting $\dot{\hat{\mathbf{x}}}(t)$ from the physical plant equation $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) + \mathbf{B}\mathbf{u}(t)$ cancels the known control input term $\mathbf{B}\mathbf{u}(t)$ identically, yielding the homogeneous **observer error differential equation**:
 
 $$
 \boxed{\dot{\mathbf{e}}(t) = (\mathbf{A} - \mathbf{L}\mathbf{C})\mathbf{e}(t) \implies \mathbf{e}(t) = e^{(\mathbf{A} - \mathbf{L}\mathbf{C})t}\mathbf{e}(0)}
@@ -163,6 +152,32 @@ This result is fundamental: because $\mathbf{u}(t)$ drops out completely, the es
 Consequently, the Luenberger observer is an **asymptotic state observer**—meaning $\lim_{t \to \infty} \|\mathbf{x}(t) - \hat{\mathbf{x}}(t)\| = 0$ for every initial condition $\mathbf{x}(0), \hat{\mathbf{x}}(0) \in \mathbb{R}^n$—if and only if every eigenvalue $\beta_i$ of $\mathbf{A} - \mathbf{L}\mathbf{C}$ lies strictly in the open left-half complex plane ($\operatorname{Re}(\beta_i) < 0$). Linking back to Part VI:
 - **Arbitrary Observer Pole Placement:** The eigenvalues $\{\beta_1, \dots, \beta_n\}$ of $\mathbf{A} - \mathbf{L}\mathbf{C}$ can be placed at any desired conjugate-symmetric locations if and only if the pair $(\mathbf{A}, \mathbf{C})$ is **completely observable** ($\operatorname{rank}(\mathcal{O}) = n$, [Kalman Observability](/dynamic-courses/systems-theory/06-kalman-structure/02-kalman-observability-matrix-rank-criterion/)).
 - **Asymptotic Observer Existence (Detectability):** If $(\mathbf{A}, \mathbf{C})$ has unobservable modes ([Kalman Canonical Decomposition](/dynamic-courses/systems-theory/06-kalman-structure/03-kalman-canonical-subspace-decomposition/)), those unobservable eigenvalues are invariant under $\mathbf{A} - \mathbf{L}\mathbf{C}$ for every $\mathbf{L}$. An asymptotic observer still exists if and only if the pair $(\mathbf{A}, \mathbf{C})$ is **detectable**—meaning every unobservable eigenvalue already satisfies $\operatorname{Re}(\lambda_i) < 0$.
+
+<ProofModal client:load title="Derivation of Observer Error Dynamics and Unobservable Mode Invariance">
+
+Substitute $\mathbf{y}(t) = \mathbf{C}\mathbf{x}(t)$ into the predictor-corrector observer equation:
+
+$$
+\dot{\hat{\mathbf{x}}}(t) = \mathbf{A}\hat{\mathbf{x}}(t) + \mathbf{B}\mathbf{u}(t) + \mathbf{L}\mathbf{C}\left(\mathbf{x}(t) - \hat{\mathbf{x}}(t)\right)
+$$
+
+Differentiate the estimation error $\mathbf{e}(t) = \mathbf{x}(t) - \hat{\mathbf{x}}(t)$ and subtract $\dot{\hat{\mathbf{x}}}(t)$ from $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) + \mathbf{B}\mathbf{u}(t)$:
+
+$$
+\dot{\mathbf{e}}(t) = \left(\mathbf{A}\mathbf{x}(t) + \mathbf{B}\mathbf{u}(t)\right) - \left(\mathbf{A}\hat{\mathbf{x}}(t) + \mathbf{B}\mathbf{u}(t) + \mathbf{L}\mathbf{C}(\mathbf{x}(t) - \hat{\mathbf{x}}(t))\right)
+$$
+
+The two forced input terms $+\mathbf{B}\mathbf{u}(t)$ and $-\mathbf{B}\mathbf{u}(t)$ cancel identically, and factoring out $\mathbf{x}(t) - \hat{\mathbf{x}}(t) = \mathbf{e}(t)$ leaves $\dot{\mathbf{e}}(t) = (\mathbf{A} - \mathbf{L}\mathbf{C})\mathbf{e}(t)$, whose unique solution is $\mathbf{e}(t) = e^{(\mathbf{A}-\mathbf{L}\mathbf{C})t}\mathbf{e}(0)$. By spectral stability, $e^{(\mathbf{A}-\mathbf{L}\mathbf{C})t}\mathbf{e}(0) \to \mathbf{0}$ for every initial error $\mathbf{e}(0) \in \mathbb{R}^n$ if and only if every eigenvalue $\beta_i$ of $\mathbf{A} - \mathbf{L}\mathbf{C}$ satisfies $\operatorname{Re}(\beta_i) < 0$.
+
+Furthermore, suppose $\lambda \in \sigma(\mathbf{A})$ is an unobservable eigenvalue. By the PBH eigenvector test ([Chapter 21](/dynamic-courses/systems-theory/06-kalman-structure/02-kalman-observability-matrix-rank-criterion/)), there exists a non-zero right eigenvector $\mathbf{v} \neq \mathbf{0}$ with $\mathbf{A}\mathbf{v} = \lambda\mathbf{v}$ and $\mathbf{C}\mathbf{v} = \mathbf{0}$. Multiplying by $\mathbf{A} - \mathbf{L}\mathbf{C}$ for *any* gain matrix $\mathbf{L}$ gives:
+
+$$
+(\mathbf{A} - \mathbf{L}\mathbf{C})\mathbf{v} = \mathbf{A}\mathbf{v} - \mathbf{L}(\mathbf{C}\mathbf{v}) = \lambda\mathbf{v} - \mathbf{L}\mathbf{0} = \lambda\mathbf{v}
+$$
+
+Thus every unobservable eigenvalue $\lambda$ remains locked in $\sigma(\mathbf{A} - \mathbf{L}\mathbf{C})$ regardless of $\mathbf{L}$, so an asymptotic observer exists if and only if every unobservable mode already satisfies $\operatorname{Re}(\lambda) < 0$ (detectability).
+
+</ProofModal>
 
 ### Observer Bandwidth Trade-Offs
 
@@ -216,11 +231,6 @@ and tuning $\mathbf{L} = [l_1, l_2]^T$ for critically damped observer poles at $
 2. Choose observer poles $\beta_i$ roughly $2\text{–}5\times$ faster than the desired controller poles, forming $p_o^*(s) = \prod_{i=1}^n (s - \beta_i)$.
 3. Compute $\mathbf{L}$ by matching $\det(s\mathbf{I} - (\mathbf{A} - \mathbf{L}\mathbf{C})) = p_o^*(s)$ (or via Dual Ackermann in the next chapter).
 4. Implement $\dot{\hat{\mathbf{x}}} = (\mathbf{A} - \mathbf{L}\mathbf{C})\hat{\mathbf{x}} + \mathbf{B}\mathbf{u} + \mathbf{L}\mathbf{y}$.
-
-### Key Proofs
-
-- **Autonomous Error Equation:** Subtracting $\dot{\hat{\mathbf{x}}} = \mathbf{A}\hat{\mathbf{x}} + \mathbf{B}\mathbf{u} + \mathbf{L}\mathbf{C}(\mathbf{x} - \hat{\mathbf{x}})$ from $\dot{\mathbf{x}} = \mathbf{A}\mathbf{x} + \mathbf{B}\mathbf{u}$ cancels $\mathbf{B}\mathbf{u}$ identically, leaving $\dot{\mathbf{e}} = (\mathbf{A} - \mathbf{L}\mathbf{C})\mathbf{e}$.
-- **Asymptotic Convergence:** $\mathbf{e}(t) = e^{(\mathbf{A}-\mathbf{L}\mathbf{C})t}\mathbf{e}(0) \to \mathbf{0}$ for every $\mathbf{e}(0)$ if and only if every eigenvalue of $\mathbf{A} - \mathbf{L}\mathbf{C}$ has $\operatorname{Re}(\beta_i) < 0$.
 
 <Callout type="warning" title="Common Mistakes">
 1. **Inverted Innovation Sign:** The correction term is $+\mathbf{L}(\mathbf{y} - \mathbf{C}\hat{\mathbf{x}})$ (giving $\mathbf{A} - \mathbf{L}\mathbf{C}$); subtracting $-\mathbf{L}(\mathbf{y} - \mathbf{C}\hat{\mathbf{x}})$ produces $\mathbf{A} + \mathbf{L}\mathbf{C}$ and destabilizes the estimator.

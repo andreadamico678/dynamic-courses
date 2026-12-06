@@ -127,7 +127,7 @@ Viene inoltre verificata la capacità di impostare lo svolgimento di esercizi nu
 - Fondamenti logici: livelli di tensione logica ($V_{OH}, V_{OL}, V_{IH}, V_{IL}$), margini di rumore ($NM_H, NM_L$).
 - Metriche dinamiche: tempi di salita ($t_r$), discesa ($t_f$), ritardo di propagazione ($t_{pLH}, t_{pHL}, t_p$), prodotto ritardo-potenza (_Power-Delay Product_, PDP).
 - Dissipazione di potenza: dinamica ($P_{\text{dyn}} = C_L V_{DD}^2 f$), di corto circuito e statica/leakage.
-- L'invertitore CMOS statico: principio di complementarietà pull-up network (PMOS) e pull-down network (NMOS); caratteristica di trasferimento di tensione (VTC), soglia logica $V_M$, bilanciamento del rapporto di aspetto $(W/L)_p / (W/L)_n$ rispetto alle mobilità.
+- L'Inverter CMOS statico: principio di complementarietà pull-up network (PMOS) e pull-down network (NMOS); caratteristica di trasferimento di tensione (VTC), soglia logica $V_M$, bilanciamento del rapporto di aspetto $(W/L)_p / (W/L)_n$ rispetto alle mobilità.
 - Porte logiche combinatorie statiche CMOS: porta NAND, porta NOR; sintesi di funzioni logiche complesse (AOI/OAI) tramite reti di pull-up e pull-down duali.
 - Dimensionamento dei transistori per tempi di commutazione equivalenti al gate fondamentale.
 - Buffer e disaccoppiatori: ottimizzazione del ritardo su carichi capacitivi elevati, rastrelliera di stadi (_inverter taper_) e fattore di scala ottimo ($e \approx 2.718$ o $\sim 3\text{--}4$).
@@ -195,98 +195,100 @@ Viene inoltre verificata la capacità di impostare lo svolgimento di esercizi nu
 - Simulazione di:
   - Curve caratteristiche e circuiti raddrizzatori/regolatori a diodi.
   - Curve di uscita $I_D$-$V_{DS}$ e di trasferimento $I_D$-$V_{GS}$ del MOSFET; determinazione parametri di processo.
-  - Circuiti logici CMOS (invertitore, NAND, tempi di commutazione, consumo dinamico).
+  - Circuiti logici CMOS (Inverter, NAND, tempi di commutazione, consumo dinamico).
   - Circuiti lineari ed integratori ad operazionali reali (effetto di offset, GBW e slew-rate).
   - Amplificatori a singolo transistore (CS, CD, CG), risposta in frequenza AC e clipping transitorio.
 
 ---
 
-## 6. Mappa delle Domande FISSE d'Esame Orale
+## 6. Esempi di Domande e/o Esercizi Frequenti (Esame Orale)
 
-Di seguito si elencano gli argomenti che vengono chiesti nel corso del colloquio orale.
-"Chiedo solo quello che c'è nella lista" - Il Prof
+Di seguito si elencano, a titolo di esempio e in maniera non esaustiva, alcuni argomenti che vengono chiesti nel corso del colloquio orale.
 
 ### Fisica dei Dispositivi
-- Concentrazione di portatori (silicio intrinseco, creazione di coppie elettrone-lacuna, densità intrinseca $n_i$)
-- Legge dell'azione di massa ($p \cdot n = n_i^2$)
-- Corrente di deriva (mobilità $\mu_n, \mu_p$, velocità di deriva, saturazione della velocità, campo elettrico)
-- Resistività del Silicio ($\rho = 1/\sigma$, conducibilità $\sigma = q(n\mu_n + p\mu_p)$)
-- Semiconduttori drogati (impurità donori di tipo $N$ e accettori di tipo $P$, neutralità della carica, portatori maggioritari e minoritari)
-- Corrente di diffusione (gradiente di concentrazione, legge di Fick) e Relazione di Einstein ($D/\mu = V_T = kT/q$)
-- Modello a bande di energia (banda di valenza $E_V$, banda di conduzione $E_C$, bandgap $E_G = E_C - E_V$, livelli energetici droganti $E_D, E_A$, semiconduttori compensati)
-- Equazione della corrente totale nel semiconduttore e nel diodo
+
+- Concentrazione di portatori
+- Legge dell’azione di massa
+- Corrente di deriva (mobilità, campo elettrico)
+- Resistività dei Silicio
+- Semiconduttori drogati
+- Modello a bande di energia
+- Equazione della corrente nel diodo
 - Modello di piccolo segnale del transistore MOS
 
 ### Diodi
-- Barriera di potenziale nella giunzione pn ($\phi_j = V_T \ln(N_A N_D / n_i^2)$ e regione di svuotamento $w_{d0}$ in equilibrio)
-- Caratteristica $I/V$ del diodo (equazione di Shockley in polarizzazione diretta e inversa, coefficiente di temperatura)
-- Regione di breakdown (effetto Valanga per $V_Z > 5.6\,\text{V}$ ed effetto Zener per $V_Z < 5.6\,\text{V}$)
-- Effetti capacitivi (capacità di giunzione $C_j$ in polarizzazione inversa e capacità di diffusione $C_D$ in polarizzazione diretta)
-- Diodo Schottky (giunzione rettificante metallo-semiconduttore, conduzione per portatori maggioritari, assenza di accumulo minoritario)
-- Modello di piccolo segnale del diodo ($g_d = I_D / V_T$, $r_d = V_T / I_D$)
-- Analisi di circuiti a diodi (retta di carico, modello matematico iterativo, modello del diodo ideale, modello a caduta di tensione costante CVD, circuiti a più diodi)
-- Raddrizzatori a singola semionda (con carico resistivo e con filtro capacitivo $RC$: tensione di ripple $V_r$, intervallo $\Delta T$ e angolo di conduzione $\theta_c$, corrente di picco $I_P$ e di spunto $I_{SC}$, tensione inversa di picco $\text{PIV} \ge 2V_P$)
-- Raddrizzatore a doppia semionda (a trasformatore con presa centrale e a ponte di Graetz: confronto di ripple, capacità e $\text{PIV}$)
-- Regolatore di tensione a diodo Zener (modello lineare a tratti in breakdown $V_Z + R_Z I_Z$, carico minimo $R_{\min}$, regolazione di linea $dV_L/dV_S$ e regolazione di carico $dV_L/dI_L$)
+
+- Barriera di potenziale nella giunzione pn
+- Caratteristica I/V del diodo
+- Regione di breakdown (Valanga e Zener)
+- Effetti capacitivi (giunzione e diffusione)
+- Diodo Schottky
+- Modello di piccolo segnale del diodo
+- Analisi di circuiti a diodi (retta di carico, modello del diodo ideale)
+- Raddrizzatori a singola semionda
+- Raddrizzatore a doppia semionda.
+- Regolatore di tensione a diodo Zener
 
 ### Transistori MOS
-- Regioni di funzionamento del condensatore MOS (accumulazione, svuotamento, inversione; tensione di soglia $V_{TN}$ ed effetto body $\gamma$)
-- Corrente in regione di triodo ($i_D = K_n(v_{GS} - V_{TN} - v_{DS}/2)v_{DS}$)
-- Corrente in regione di saturazione ($i_D = \frac{K_n}{2}(v_{GS} - V_{TN})^2$, condizione di pinch-off $v_{DS} \ge v_{GS} - V_{TN}$)
-- Modulazione di lunghezza di canale (parametro $\lambda$, tensione di Early $V_A = 1/\lambda$, resistenza di uscita $r_o$)
-- Capacità nella regione di triodo ($C_{GS} = C_{GD} = \frac{1}{2} C_{ox}'' WL + C_{GSO}W$)
-- Capacità nella regione di saturazione ($C_{GS} = \frac{2}{3} C_{ox}'' WL + C_{GSO}W$, $C_{GD} = C_{GDO}W$) e in interdizione, più capacità di giunzione $C_{SB}, C_{DB}$
-- Rete di polarizzazione a 3 resistori (polarizzazione a tensione $V_{GS}$ costante tramite partitore $R_1, R_2$ al gate e $R_D$ al drain; elevata sensibilità a $K_n$ e $V_{TN}$)
-- Rete di polarizzazione a 4 resistori (stabilizzazione del punto di riposo $Q$ mediante resistore di degenerazione $R_S$ sul source per NMOS e PMOS)
-- Modello di piccolo segnale del transistore MOS (ruolo dei condensatori di accoppiamento e di bypass per la separazione DC/AC; transconduttanza $g_m$ nelle tre espressioni, resistenza di uscita $r_o$, modello ibrido-$\pi$ e modello a T, guadagno intrinseco $\mu_f = g_m r_o$)
-- Frequenza di transizione del transistore MOS ($f_T = \frac{1}{2\pi}\frac{g_m}{C_{GC}} \propto \frac{1}{L^2}$)
 
-### Amplificatori Operazionali
-- Amplificatore operazionale ideale ($A \to \infty, R_{in} \to \infty, R_{out} \to 0$)
-- Cortocircuito virtuale (principio dell'annullamento della tensione differenziale d'ingresso in presenza di retroazione negativa)
-- Amplificatore operazionale in configurazione invertente (guadagno $A_v = -R_2/R_1$, resistenza d'ingresso $R_{in} = R_1$, convertitore corrente-tensione)
-- Amplificatore operazionale in configurazione non invertente (guadagno $A_v = 1 + R_2/R_1$, resistenza d'ingresso infinita, inseguitore di tensione / buffer)
+- Regioni di funzionamento del condensatore MOS
+- Corrente in regione di triodo
+- Corrente in regione di saturazione
+- Modulazione di lunghezza di canale
+- Capacità nella regione di triodo
+- Capacità nella regione di saturazione
+- Rete di polarizzazione a 3 resistori
+- Rete di polarizzazione a 4 resistori
+- Modello di piccolo segnale del transistore MOS
+- Frequenza di transizione del transistore MOS
+
+### Amplificatori operazionali
+
+- Amplificatore operazionale ideale
+- Corto circuito virtuale
+- Amplificatore operazionale in configurazione invertente
+- Amplificatore operazionale in configurazione non invertente
 - Circuito sommatore con amplificatore operazionale
-- Circuito sottrattore (amplificatore differenziale: guadagno differenziale $A_{dd}$, guadagno di modo comune $A_{cm}$, rapporto di reiezione di modo comune $\text{CMRR}$)
-- Convertitore DAC con sommatore pesato (a resistori pesati in binario)
-- Convertitore DAC con rete a scala $R\text{-}2R$
-- Integratore di Miller (nel dominio del tempo e nel dominio della frequenza) e circuito derivatore
-- Integratore smorzato (con resistore di perdita $R_2$ in parallelo a $C$ per prevenire la saturazione in DC dovuta a correnti di polarizzazione e tensioni di offset)
-- Amplificatore operazionale con guadagno finito (errore sul guadagno ad anello chiuso e modifica delle resistenze d'ingresso e d'uscita; tensione di offset $V_{OS}$, correnti di bias $I_B$ e di offset $I_{OS}$ con resistore di compensazione $R_3 = R_1 \parallel R_2$)
-- Banda passante di un amplificatore operazionale (modello a polo dominante, prodotto banda-guadagno costante $\text{GBW} = A_0 f_b$, legame tra banda e guadagno ad anello chiuso; Slew-Rate $\text{SR}$ e banda a piena potenza $f_M$)
+- Circuito sottrattore con amplificatore operazionale
+- Convertitore DAC con sommatore pesato
+- Convertitore DAC con rete R-2R
+- Integratore di Miller
+- Integratore smorzato
+- Amplificatore operazionale con guadagno finito
+- Banda passante di un amplificatore operazionale
 
 ### Elettronica Digitale
-- Definizione dei livelli logici ($V_{OH}, V_{OL}, V_{IH}, V_{IL}$, soglia logica $V_M$) e dei margini di rumore ($NM_H, NM_L$)
-- Tempi di salita e di discesa ($t_r, t_f$ tra il $10\%$ e il $90\%$)
-- Ritardo di propagazione ($\tau_{PHL}, \tau_{PLH}, \tau_P$ valutato al $50\%$ dell'escursione tramite corrente media e resistenza equivalente $R_{eq}$)
-- Dissipazione di potenza nei circuiti digitali CMOS (potenza statica e potenza dinamica di commutazione $P_{dyn} = C_L V_{DD}^2 f$)
-- Inverter CMOS (caratteristica di trasferimento VTC, regioni di funzionamento dei transistori NMOS e PMOS, calcolo di $V_M, V_{IL}, V_{IH}$, condizione di simmetria $k_n = k_p \implies (W/L)_p \approx 2.5\text{--}3 (W/L)_n$)
-- Porte NOR CMOS (struttura serie/parallelo e dimensionamento dei transistori)
-- Porta NAND CMOS (struttura serie/parallelo, dimensionamento e confronto d'area con la porta NOR)
-- Porte logiche CMOS complesse (sintesi mediante grafi duali PDN/PUN e dimensionamento nel caso peggiore)
-- Circuiti di buffer e numero ottimo di stadi (catena di $N$ invertitori scalati di fattore $f$, fattore di scala ottimo $f_{opt} = e \approx 2.718$)
-- Elemento bistabile e Latch SR (a porte NOR e a porte NAND)
-- Flip-flop SR (sincronizzato da segnale di clock)
-- Flip-flop JK (superamento dello stato proibito, commutazione toggle e condizione di *race-around*)
-- Flip-flop T (divisore di frequenza)
-- Flip-flop D (cattura del dato e realizzazione CMOS con porte di trasmissione)
-- Flip-flop master-slave (architettura a due stadi in controfase per eliminare il *race-around*)
-- Flip-Flop edge-triggered (sincronizzazione sul fronte tramite ritardo di propagazione $\Delta\tau$)
-- Registri (registri a scorrimento PI-PO, SI-SO, SI-PO, PI-SO)
-- Contatori (contatori binari asincroni in cascata con flip-flop T/JK)
-- Memorie ad accesso casuale (RAM): architettura a matrice $2^N \times 2^M$, decodificatori di riga/colonna e sense amplifier
-- La cella di memoria a sei transistori (SRAM 6-T: struttura bistabile, operazioni di lettura e scrittura)
-- Memorie dinamiche (DRAM) e la cella di memoria a un transistore (1-T: condensatore di immagazzinamento $C_S$, *charge sharing* su $C_{BL}$, necessità di *refresh* e lettura distruttiva)
-- Memorie a sola lettura (ROM a matrice di transistori NMOS)
-- Memorie non volatili (EPROM a *floating gate* con cancellazione UV, EEPROM a cancellazione elettrica)
-- Memorie flash (cancellazione elettrica a blocchi e programmazione su *floating gate*)
 
-### Amplificatori a Singolo Stadio, Specchi di Corrente e Risposta in Frequenza
-- Amplificatore Common Source (CS con source a massa in AC e CS con resistenza di degenerazione sul source $R_S$): calcolo di guadagno a centro banda $A_v$, resistenza d'ingresso $R_{in}$ e resistenza d'uscita $R_{out}$
-- Amplificatore Common Drain (inseguitore di source / *Source Follower*): calcolo di $A_v \approx 1$, $R_{in}$ elevata e bassa resistenza d'uscita $R_{out} \approx 1/g_m \parallel R_S$ (funzione di buffer di tensione)
-- Amplificatore Common Gate (CG): calcolo di bassa resistenza d'ingresso $R_{in} \approx 1/g_m \parallel R_S$, $R_{out} \approx R_D$ e guadagno non invertente (buffer di corrente); cenni agli stadi multistadio in cascata accoppiati in AC (CS + CD) e Cascode (CS + CG)
-- Specchi di corrente MOS: specchio di corrente semplice a 2 MOSFET (polarizzazione con resistore, rapporto geometrico $(W/L)_2/(W/L)_1$, effetto di $\lambda$) e specchio di corrente Cascode a 4 MOSFET ($R_{out} \approx g_m r_o^2$)
-- Metodo delle costanti di tempo di cortocircuito (SCTC) per la stima della frequenza di taglio inferiore $f_L$ (applicato ai condensatori di accoppiamento $C_G, C_D$ e di bypass $C_S$ negli stadi CS, CD e CG)
-- Metodo delle costanti di tempo a circuito aperto (OCTC) per la stima della frequenza di taglio superiore $f_H$ (applicato alle capacità parassite interne $C_{GS}, C_{GD}, C_{DB}, C_{SB}$ negli stadi CS, CD e CG; Teorema di Miller $C_M = C_{GD}(1 + |A_v|)$)
+- Definizione dei livelli logici e dei margini di rumore.
+- Tempi di salita e di discesa.
+- Ritardo di propagazione.
+- Dissipazione di potenza nei circuiti digitali CMOS
+- Inverter CMOS
+- Porte NOR CMOS
+- Porta NAND CMOS
+- Porte logiche CMOS complesse.
+- Circuiti di buffer. Numero ottimo di stadi.
+- Latch SR.
+- Flip-flop SR.
+- Flip-flop JK.
+- Flip-flop T.
+- Flip Flop D.
+- Flip-flop master-slave.
+- Flip-Flop edge-triggered.
+- Registri
+- Contatori
+- Memorie ad accesso casuale (RAM).
+- La cella di memoria a sei transistori (6-T).
+- Memorie dinamiche (DRAM).
+- La cella di memoria a un transistore.
+- Memorie a sola lettura (ROM).
+- Memorie non volatili (EEPROM).
+- Memorie flash.
 
-> NOTE: Il professore ha detto esplicitamente che all'orale non può chiedere niente al di fuori di questa lista.
+### Amplificatori a singolo stadio
+
+- Amplificatore Common Source
+- Amplificatore Common Drain
+- Amplificatore Common Gate
+- Metodo delle costanti di tempo di circuito aperto
+- Metodo delle costanti di tempo di corto circuito

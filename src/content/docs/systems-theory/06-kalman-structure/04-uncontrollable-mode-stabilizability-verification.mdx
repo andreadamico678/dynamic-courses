@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -76,33 +77,15 @@ Because the closed-loop eigenvalues $\{-3, -4\}$ both lie strictly in the open l
 
 <Divider label="2 · Theory" />
 
-When actuators or sensors fail to span the full state space, closed-loop stabilization and asymptotic estimation remain possible as long as every unreachable or invisible mode decays naturally. This section proves invariance of uncontrollable modes under state feedback, establishes the PBH rank tests for stabilizability and detectability, and dualizes both conditions for Luenberger observers.
+When actuators or sensors fail to span the full state space, closed-loop stabilization and asymptotic estimation remain possible as long as every unreachable or invisible mode decays naturally. This section defines stabilizability and detectability, states the modal invariance and PBH rank criteria, and dualizes both conditions for Luenberger observers, with rigorous derivations tucked into the proof modals.
 
 ### Stabilizability Invariant
 
 A continuous-time LTI pair $(\mathbf{A}, \mathbf{B})$ is defined to be **stabilizable** if there exists a constant state-feedback gain matrix $\mathbf{K} \in \mathbb{R}^{m \times n}$ under the control law $\mathbf{u}(t) = -\mathbf{K}\mathbf{x}(t)$ such that the closed-loop state matrix $\mathbf{A}_{\text{cl}} = \mathbf{A} - \mathbf{B}\mathbf{K}$ is asymptotically stable (Hurwitz, meaning every closed-loop eigenvalue satisfies $\operatorname{Re}(\lambda) < 0$, as established in [Chapter 12](/dynamic-courses/systems-theory/04-stability-routh/02-lyapunov-spectral-internal-stability/)).
 
-To derive the exact necessary and sufficient structural condition for stabilizability, apply the two-block controllability Kalman decomposition $\mathbf{x} = \mathbf{T}\mathbf{z} = \mathbf{T}[\mathbf{z}_c^T, \mathbf{z}_{\bar{c}}^T]^T$ from [Chapter 22](/dynamic-courses/systems-theory/06-kalman-structure/03-kalman-canonical-subspace-decomposition/), which separates the $r_c$ controllable coordinates $\mathbf{z}_c \in \mathbb{R}^{r_c}$ from the $n - r_c$ uncontrollable coordinates $\mathbf{z}_{\bar{c}} \in \mathbb{R}^{n - r_c}$:
-
-$$
-\begin{bmatrix} \dot{\mathbf{z}}_c(t) \\ \dot{\mathbf{z}}_{\bar{c}}(t) \end{bmatrix} = \underbrace{\begin{bmatrix} \mathbf{A}_c & \mathbf{A}_{12} \\ \mathbf{0} & \mathbf{A}_{\bar{c}} \end{bmatrix}}_{\hat{\mathbf{A}}} \begin{bmatrix} \mathbf{z}_c(t) \\ \mathbf{z}_{\bar{c}}(t) \end{bmatrix} + \underbrace{\begin{bmatrix} \mathbf{B}_c \\ \mathbf{0} \end{bmatrix}}_{\hat{\mathbf{B}}} \mathbf{u}(t)
-$$
-
-Now partition the feedback gain matrix in the transformed coordinates as $\hat{\mathbf{K}} = \mathbf{K}\mathbf{T} = \begin{bmatrix} \mathbf{K}_c & \mathbf{K}_{\bar{c}} \end{bmatrix}$, where $\mathbf{K}_c \in \mathbb{R}^{m \times r_c}$ feeds back the controllable states $\mathbf{z}_c$ and $\mathbf{K}_{\bar{c}} \in \mathbb{R}^{m \times (n - r_c)}$ feeds back the uncontrollable states $\mathbf{z}_{\bar{c}}$. Substituting $\mathbf{u}(t) = -\hat{\mathbf{K}}\mathbf{z}(t)$ into the decomposed state equation yields the transformed closed-loop matrix $\hat{\mathbf{A}}_{\text{cl}} = \mathbf{T}^{-1}(\mathbf{A} - \mathbf{B}\mathbf{K})\mathbf{T} = \hat{\mathbf{A}} - \hat{\mathbf{B}}\hat{\mathbf{K}}$:
-
-$$
-\hat{\mathbf{A}}_{\text{cl}} = \begin{bmatrix} \mathbf{A}_c & \mathbf{A}_{12} \\ \mathbf{0} & \mathbf{A}_{\bar{c}} \end{bmatrix} - \begin{bmatrix} \mathbf{B}_c \\ \mathbf{0} \end{bmatrix} \begin{bmatrix} \mathbf{K}_c & \mathbf{K}_{\bar{c}} \end{bmatrix} = \begin{bmatrix} \mathbf{A}_c & \mathbf{A}_{12} \\ \mathbf{0} & \mathbf{A}_{\bar{c}} \end{bmatrix} - \begin{bmatrix} \mathbf{B}_c\mathbf{K}_c & \mathbf{B}_c\mathbf{K}_{\bar{c}} \\ \mathbf{0} & \mathbf{0} \end{bmatrix} = \begin{bmatrix} \mathbf{A}_c - \mathbf{B}_c \mathbf{K}_c & \mathbf{A}_{12} - \mathbf{B}_c \mathbf{K}_{\bar{c}} \\ \mathbf{0} & \mathbf{A}_{\bar{c}} \end{bmatrix}
-$$
-
-Because the lower block of $\hat{\mathbf{B}}$ is zero ($\mathbf{B}_{\bar{c}} = \mathbf{0}$), the bottom row of $\hat{\mathbf{B}}\hat{\mathbf{K}}$ is identically zero for **every** feedback matrix $\mathbf{K}$. As a result, $\hat{\mathbf{A}}_{\text{cl}}$ remains block upper-triangular, and its characteristic polynomial factors into the product of the two diagonal block determinants:
-
-$$
-\det(s\mathbf{I} - \mathbf{A}_{\text{cl}}) = \det(s\mathbf{I} - \hat{\mathbf{A}}_{\text{cl}}) = \det\big(s\mathbf{I}_{r_c} - (\mathbf{A}_c - \mathbf{B}_c \mathbf{K}_c)\big) \cdot \det(s\mathbf{I}_{n - r_c} - \mathbf{A}_{\bar{c}})
-$$
-
-Look closely at the two factors on the right-hand side:
-1. **Controllable factor:** Because the subsystem pair $(\mathbf{A}_c, \mathbf{B}_c)$ is completely controllable by construction, we can choose $\mathbf{K}_c$ (via Ackermann's formula in [Chapter 25](/dynamic-courses/systems-theory/07-state-feedback/02-ackermann-state-feedback-gain-formula/)) to place all $r_c$ eigenvalues of $\mathbf{A}_c - \mathbf{B}_c\mathbf{K}_c$ anywhere we please in the open left half-plane $\operatorname{Re}(s) < 0$.
-2. **Uncontrollable factor:** The second polynomial $\det(s\mathbf{I}_{n - r_c} - \mathbf{A}_{\bar{c}})$ does not contain $\mathbf{K}_c$ or $\mathbf{K}_{\bar{c}}$ at all! Its roots—the $n - r_c$ **uncontrollable eigenvalues** $\sigma(\mathbf{A}_{\bar{c}})$—are fixed structural invariants under state feedback.
+In two-block controllability Kalman coordinates ([Chapter 22](/dynamic-courses/systems-theory/06-kalman-structure/03-kalman-canonical-subspace-decomposition/)), separating the $r_c$ controllable coordinates $\mathbf{z}_c$ from the $n - r_c$ uncontrollable coordinates $\mathbf{z}_{\bar{c}}$ exposes an exact split in closed-loop authority:
+- **Controllable modes ($\sigma(\mathbf{A}_c)$):** Because $(\mathbf{A}_c, \mathbf{B}_c)$ is completely controllable, $\mathbf{K}$ can shift all $r_c$ eigenvalues of the controllable subsystem anywhere in the open left half-plane $\operatorname{Re}(s) < 0$ (via Ackermann's formula in [Chapter 25](/dynamic-courses/systems-theory/07-state-feedback/02-ackermann-state-feedback-gain-formula/)).
+- **Uncontrollable modes ($\sigma(\mathbf{A}_{\bar{c}})$):** Because $\mathbf{B}_{\bar{c}} = \mathbf{0}$, the $n - r_c$ eigenvalues of $\mathbf{A}_{\bar{c}}$ are fixed structural invariants that cannot be moved by any choice of $\mathbf{K}$.
 
 Therefore, a feedback gain $\mathbf{K}$ can make all $n$ eigenvalues of $\mathbf{A} - \mathbf{B}\mathbf{K}$ strictly stable if and only if the unmovable eigenvalues of the uncontrollable block $\mathbf{A}_{\bar{c}}$ already lie strictly in the open left half-plane:
 
@@ -111,6 +94,30 @@ $$
 $$
 
 Equivalently, every unstable or marginally stable mode of $\mathbf{A}$ ($\operatorname{Re}(\lambda) \ge 0$) must belong to the controllable subsystem $\sigma(\mathbf{A}_c)$.
+
+<ProofModal client:load title="Invariance of Uncontrollable Modes Under State Feedback">
+
+Apply the two-block controllability Kalman decomposition $\mathbf{x} = \mathbf{T}\mathbf{z} = \mathbf{T}[\mathbf{z}_c^T, \mathbf{z}_{\bar{c}}^T]^T$ from [Chapter 22](/dynamic-courses/systems-theory/06-kalman-structure/03-kalman-canonical-subspace-decomposition/), which partitions the state equation into the $r_c$ controllable coordinates $\mathbf{z}_c \in \mathbb{R}^{r_c}$ and $n - r_c$ uncontrollable coordinates $\mathbf{z}_{\bar{c}} \in \mathbb{R}^{n - r_c}$:
+
+$$
+\begin{bmatrix} \dot{\mathbf{z}}_c(t) \\ \dot{\mathbf{z}}_{\bar{c}}(t) \end{bmatrix} = \underbrace{\begin{bmatrix} \mathbf{A}_c & \mathbf{A}_{12} \\ \mathbf{0} & \mathbf{A}_{\bar{c}} \end{bmatrix}}_{\hat{\mathbf{A}}} \begin{bmatrix} \mathbf{z}_c(t) \\ \mathbf{z}_{\bar{c}}(t) \end{bmatrix} + \underbrace{\begin{bmatrix} \mathbf{B}_c \\ \mathbf{0} \end{bmatrix}}_{\hat{\mathbf{B}}} \mathbf{u}(t)
+$$
+
+Partition the feedback gain matrix in the transformed coordinates as $\hat{\mathbf{K}} = \mathbf{K}\mathbf{T} = \begin{bmatrix} \mathbf{K}_c & \mathbf{K}_{\bar{c}} \end{bmatrix}$, where $\mathbf{K}_c \in \mathbb{R}^{m \times r_c}$ feeds back $\mathbf{z}_c$ and $\mathbf{K}_{\bar{c}} \in \mathbb{R}^{m \times (n - r_c)}$ feeds back $\mathbf{z}_{\bar{c}}$. Substituting $\mathbf{u}(t) = -\hat{\mathbf{K}}\mathbf{z}(t)$ yields $\hat{\mathbf{A}}_{\text{cl}} = \mathbf{T}^{-1}(\mathbf{A} - \mathbf{B}\mathbf{K})\mathbf{T} = \hat{\mathbf{A}} - \hat{\mathbf{B}}\hat{\mathbf{K}}$:
+
+$$
+\hat{\mathbf{A}}_{\text{cl}} = \begin{bmatrix} \mathbf{A}_c & \mathbf{A}_{12} \\ \mathbf{0} & \mathbf{A}_{\bar{c}} \end{bmatrix} - \begin{bmatrix} \mathbf{B}_c \\ \mathbf{0} \end{bmatrix} \begin{bmatrix} \mathbf{K}_c & \mathbf{K}_{\bar{c}} \end{bmatrix} = \begin{bmatrix} \mathbf{A}_c & \mathbf{A}_{12} \\ \mathbf{0} & \mathbf{A}_{\bar{c}} \end{bmatrix} - \begin{bmatrix} \mathbf{B}_c\mathbf{K}_c & \mathbf{B}_c\mathbf{K}_{\bar{c}} \\ \mathbf{0} & \mathbf{0} \end{bmatrix} = \begin{bmatrix} \mathbf{A}_c - \mathbf{B}_c \mathbf{K}_c & \mathbf{A}_{12} - \mathbf{B}_c \mathbf{K}_{\bar{c}} \\ \mathbf{0} & \mathbf{A}_{\bar{c}} \end{bmatrix}
+$$
+
+Because $\mathbf{B}_{\bar{c}} = \mathbf{0}$, the bottom row of $\hat{\mathbf{B}}\hat{\mathbf{K}}$ is identically zero for **every** feedback matrix $\mathbf{K}$. As a result, $\hat{\mathbf{A}}_{\text{cl}}$ remains block upper-triangular, and its characteristic polynomial factors into the product of the two diagonal block determinants:
+
+$$
+\det(s\mathbf{I} - \mathbf{A}_{\text{cl}}) = \det(s\mathbf{I} - \hat{\mathbf{A}}_{\text{cl}}) = \det\big(s\mathbf{I}_{r_c} - (\mathbf{A}_c - \mathbf{B}_c \mathbf{K}_c)\big) \cdot \det(s\mathbf{I}_{n - r_c} - \mathbf{A}_{\bar{c}})
+$$
+
+Because $(\mathbf{A}_c, \mathbf{B}_c)$ is completely controllable, $\mathbf{K}_c$ can assign all roots of $\det(s\mathbf{I}_{r_c} - (\mathbf{A}_c - \mathbf{B}_c \mathbf{K}_c))$ arbitrarily into $\operatorname{Re}(s) < 0$. By contrast, $\det(s\mathbf{I}_{n - r_c} - \mathbf{A}_{\bar{c}})$ is independent of $\mathbf{K}_c$ and $\mathbf{K}_{\bar{c}}$, so $\mathbf{A}_{\text{cl}}$ can be made Hurwitz if and only if every root of $\det(s\mathbf{I}_{n - r_c} - \mathbf{A}_{\bar{c}})$ already satisfies $\operatorname{Re}(\lambda) < 0$.
+
+</ProofModal>
 
 ### PBH Stabilizability Criterion
 
@@ -142,31 +149,39 @@ $$
 
 For the state estimate $\hat{\mathbf{x}}(t)$ to converge exponentially to the true state $\mathbf{x}(t)$ ($\mathbf{e}(t) \to \mathbf{0}$ as $t \to \infty$) from any initial estimation mismatch $\mathbf{e}(0)$, we need to choose $\mathbf{L}$ so that the observer error matrix $\mathbf{A} - \mathbf{L}\mathbf{C}$ is Hurwitz ($\operatorname{Re}(\lambda) < 0$).
 
-A pair $(\mathbf{A}, \mathbf{C})$ is defined to be **detectable** if there exists an observer gain matrix $\mathbf{L} \in \mathbb{R}^{n \times p}$ such that $\mathbf{A} - \mathbf{L}\mathbf{C}$ is Hurwitz. Why is detectability the exact Kalman dual of stabilizability? Because transposing a square matrix leaves its characteristic polynomial and eigenvalues unchanged ($\det(s\mathbf{I} - \mathbf{M}) = \det(s\mathbf{I} - \mathbf{M}^T)$):
-
-$$
-\sigma(\mathbf{A} - \mathbf{L}\mathbf{C}) = \sigma\left((\mathbf{A} - \mathbf{L}\mathbf{C})^T\right) = \sigma\left(\mathbf{A}^T - \mathbf{C}^T\mathbf{L}^T\right)
-$$
-
-Setting $\mathbf{A}_{\text{dual}} = \mathbf{A}^T$, $\mathbf{B}_{\text{dual}} = \mathbf{C}^T$, and $\mathbf{K}_{\text{dual}} = \mathbf{L}^T$ turns $\mathbf{A}^T - \mathbf{C}^T\mathbf{L}^T$ into the exact state-feedback matrix $\mathbf{A}_{\text{dual}} - \mathbf{B}_{\text{dual}}\mathbf{K}_{\text{dual}}$! Therefore:
+A pair $(\mathbf{A}, \mathbf{C})$ is defined to be **detectable** if there exists an observer gain matrix $\mathbf{L} \in \mathbb{R}^{n \times p}$ such that the observer error matrix $\mathbf{A} - \mathbf{L}\mathbf{C}$ is Hurwitz ($\operatorname{Re}(\lambda) < 0$). By Kalman Duality ([Chapter 21](/dynamic-courses/systems-theory/06-kalman-structure/02-kalman-observability-matrix-rank-criterion/)), detectability is the exact transpose dual of stabilizability:
 
 $$
 \boxed{(\mathbf{A}, \mathbf{C}) \text{ is detectable} \iff (\mathbf{A}^T, \mathbf{C}^T) \text{ is stabilizable}}
 $$
 
-In observability Kalman canonical coordinates $\mathbf{T} = [\mathbf{T}_o \;\; \mathbf{T}_{\bar{o}}]$ from [Chapter 22](/dynamic-courses/systems-theory/06-kalman-structure/03-kalman-canonical-subspace-decomposition/), where $\hat{\mathbf{A}} = \begin{bmatrix} \mathbf{A}_o & \mathbf{0} \\ \mathbf{A}_{21} & \mathbf{A}_{\bar{o}} \end{bmatrix}$ and $\hat{\mathbf{C}} = \begin{bmatrix} \mathbf{C}_o & \mathbf{0} \end{bmatrix}$, subtracting $\hat{\mathbf{L}}\hat{\mathbf{C}} = \begin{bmatrix} \mathbf{L}_o \\ \mathbf{L}_{\bar{o}} \end{bmatrix}\begin{bmatrix} \mathbf{C}_o & \mathbf{0} \end{bmatrix}$ gives:
-
-$$
-\hat{\mathbf{A}} - \hat{\mathbf{L}}\hat{\mathbf{C}} = \begin{bmatrix} \mathbf{A}_o - \mathbf{L}_o\mathbf{C}_o & \mathbf{0} \\ \mathbf{A}_{21} - \mathbf{L}_{\bar{o}}\mathbf{C}_o & \mathbf{A}_{\bar{o}} \end{bmatrix} \implies \det(s\mathbf{I} - (\mathbf{A} - \mathbf{L}\mathbf{C})) = \det\big(s\mathbf{I} - (\mathbf{A}_o - \mathbf{L}_o\mathbf{C}_o)\big)\det(s\mathbf{I} - \mathbf{A}_{\bar{o}})
-$$
-
-The eigenvalues of the unobservable subsystem $\mathbf{A}_{\bar{o}}$ cannot be shifted by any observer gain $\mathbf{L}$. Thus $(\mathbf{A}, \mathbf{C})$ is detectable if and only if every unobservable mode is already strictly stable ($\operatorname{Re}(\lambda) < 0$ for all $\lambda \in \sigma(\mathbf{A}_{\bar{o}})$), which is tested directly via the **PBH Detectability Criterion**:
+Equivalently, the eigenvalues of the unobservable subsystem $\mathbf{A}_{\bar{o}}$ cannot be shifted by any observer gain $\mathbf{L}$. Thus $(\mathbf{A}, \mathbf{C})$ is detectable if and only if every unobservable mode is already strictly stable ($\operatorname{Re}(\lambda) < 0$ for all $\lambda \in \sigma(\mathbf{A}_{\bar{o}})$), which is tested directly via the **PBH Detectability Criterion**:
 
 $$
 \boxed{\operatorname{rank}\begin{bmatrix} \lambda \mathbf{I} - \mathbf{A} \\ \mathbf{C} \end{bmatrix} = n \qquad \forall \lambda \in \sigma(\mathbf{A}) \text{ such that } \operatorname{Re}(\lambda) \ge 0}
 $$
 
 If an unobservable mode has $\operatorname{Re}(\lambda) \ge 0$ (such as an unmeasured pure integrator drift at $\lambda = 0$), then the estimation error component along that right eigenvector obeys $\dot{e}_i(t) = \lambda e_i(t)$ and never decays to zero, no matter how the observer gain $\mathbf{L}$ is tuned.
+
+<ProofModal client:load title="Detectability Duality and Observer Error Factorization">
+
+Because transposing a square matrix leaves its characteristic polynomial and eigenvalues unchanged ($\det(s\mathbf{I} - \mathbf{M}) = \det(s\mathbf{I} - \mathbf{M}^T)$):
+
+$$
+\sigma(\mathbf{A} - \mathbf{L}\mathbf{C}) = \sigma\left((\mathbf{A} - \mathbf{L}\mathbf{C})^T\right) = \sigma\left(\mathbf{A}^T - \mathbf{C}^T\mathbf{L}^T\right)
+$$
+
+Setting $\mathbf{A}_{\text{dual}} = \mathbf{A}^T$, $\mathbf{B}_{\text{dual}} = \mathbf{C}^T$, and $\mathbf{K}_{\text{dual}} = \mathbf{L}^T$ turns $\mathbf{A}^T - \mathbf{C}^T\mathbf{L}^T$ into the exact state-feedback matrix $\mathbf{A}_{\text{dual}} - \mathbf{B}_{\text{dual}}\mathbf{K}_{\text{dual}}$. Thus $\mathbf{A} - \mathbf{L}\mathbf{C}$ can be made Hurwitz by some $\mathbf{L}$ if and only if $(\mathbf{A}^T, \mathbf{C}^T)$ is stabilizable.
+
+Equivalently, in observability Kalman canonical coordinates $\mathbf{T} = [\mathbf{T}_o \;\; \mathbf{T}_{\bar{o}}]$ from [Chapter 22](/dynamic-courses/systems-theory/06-kalman-structure/03-kalman-canonical-subspace-decomposition/), where $\hat{\mathbf{A}} = \begin{bmatrix} \mathbf{A}_o & \mathbf{0} \\ \mathbf{A}_{21} & \mathbf{A}_{\bar{o}} \end{bmatrix}$ and $\hat{\mathbf{C}} = \begin{bmatrix} \mathbf{C}_o & \mathbf{0} \end{bmatrix}$, subtracting $\hat{\mathbf{L}}\hat{\mathbf{C}} = \begin{bmatrix} \mathbf{L}_o \\ \mathbf{L}_{\bar{o}} \end{bmatrix}\begin{bmatrix} \mathbf{C}_o & \mathbf{0} \end{bmatrix}$ gives:
+
+$$
+\hat{\mathbf{A}} - \hat{\mathbf{L}}\hat{\mathbf{C}} = \begin{bmatrix} \mathbf{A}_o - \mathbf{L}_o\mathbf{C}_o & \mathbf{0} \\ \mathbf{A}_{21} - \mathbf{L}_{\bar{o}}\mathbf{C}_o & \mathbf{A}_{\bar{o}} \end{bmatrix} \implies \det(s\mathbf{I} - (\mathbf{A} - \mathbf{L}\mathbf{C})) = \det\big(s\mathbf{I} - (\mathbf{A}_o - \mathbf{L}_o\mathbf{C}_o)\big)\det(s\mathbf{I} - \mathbf{A}_{\bar{o}})
+$$
+
+Because $(\mathbf{A}_o, \mathbf{C}_o)$ is completely observable, $\mathbf{L}_o$ can place all eigenvalues of $\mathbf{A}_o - \mathbf{L}_o\mathbf{C}_o$ in $\operatorname{Re}(s) < 0$, while $\sigma(\mathbf{A}_{\bar{o}})$ remains fixed for every $\mathbf{L}$. Applying the PBH stabilizability test to $(\mathbf{A}^T, \mathbf{C}^T)$ and transposing $[\lambda\mathbf{I} - \mathbf{A}^T \;\; \mathbf{C}^T]$ gives the PBH detectability rank condition $\operatorname{rank}\begin{bmatrix} \lambda\mathbf{I} - \mathbf{A} \\ \mathbf{C} \end{bmatrix} = n$ for all $\lambda \in \sigma(\mathbf{A})$ with $\operatorname{Re}(\lambda) \ge 0$.
+
+</ProofModal>
 
 <StepCheck client:load
   mode="choice"
@@ -201,11 +216,6 @@ In multirotor drones and robotic manipulators, an actuator failure (such as a se
 2. Filter the spectrum to keep **only** the unstable or marginally stable modes satisfying $\operatorname{Re}(\lambda_i) \ge 0$ (including $\lambda = 0$ and $\lambda = \pm j\omega$). If every eigenvalue of $\mathbf{A}$ already has $\operatorname{Re}(\lambda_i) < 0$, the system is automatically both stabilizable and detectable (even for $\mathbf{K} = \mathbf{0}$ and $\mathbf{L} = \mathbf{0}$).
 3. Test $\operatorname{rank}[\lambda_i\mathbf{I} - \mathbf{A} \;\; \mathbf{B}] = n$ (for stabilizability) or $\operatorname{rank}[\lambda_i\mathbf{I} - \mathbf{A}; \; \mathbf{C}] = n$ (for detectability) at each filtered eigenvalue $\operatorname{Re}(\lambda_i) \ge 0$.
 4. The property holds if and only if full rank $n$ is achieved at **every** filtered eigenvalue.
-
-### Key Proofs
-
-- **Invariance of $\sigma(\mathbf{A}_{\bar{c}})$:** In controllability canonical coordinates, $\mathbf{B}_{\bar{c}} = \mathbf{0}$ preserves the lower-left zero block of $\hat{\mathbf{A}} - \hat{\mathbf{B}}\hat{\mathbf{K}}$, factoring $\det(s\mathbf{I} - \mathbf{A}_{\text{cl}}) = \det(s\mathbf{I} - (\mathbf{A}_c - \mathbf{B}_c\mathbf{K}_c))\det(s\mathbf{I} - \mathbf{A}_{\bar{c}})$.
-- **Detectability Duality:** Because $\mathbf{A} - \mathbf{L}\mathbf{C}$ and $(\mathbf{A} - \mathbf{L}\mathbf{C})^T = \mathbf{A}^T - \mathbf{C}^T\mathbf{L}^T$ share the exact same eigenvalues, $(\mathbf{A}, \mathbf{C})$ is detectable if and only if $(\mathbf{A}^T, \mathbf{C}^T)$ is stabilizable.
 
 <Callout type="warning" title="Common Mistakes">
 1. **Ignoring $\operatorname{Re}(\lambda) = 0$:** Marginal eigenvalues (such as integrators at $\lambda = 0$ or undamped poles $\pm j\omega$) satisfy $\operatorname{Re}(\lambda) \ge 0$ and **must** pass the PBH test for stabilizability/detectability.

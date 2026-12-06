@@ -1,8 +1,14 @@
 #flashcards/automatica/04_04_singular_routh_tables
 
-What defines Singular Case 1 (isolated zero) vs. Singular Case 2 (vanishing row) in a Routh table?
+What defines Singular Case 1 (isolated zero) in row $s^k$ of a Routh table?
 ?
-Case 1 has $a_{k,1} = 0$ with at least one non-zero entry later in row $s^k$; Case 2 has every entry in row $s^k$ equal to $0$.
+The leading entry is $a_{k,1} = 0$, while at least one later entry in row $s^k$ is non-zero.
+
+---
+
+What defines Singular Case 2 (vanishing row) in row $s^k$ of a Routh table?
+?
+Every single entry in row $s^k$ equals $0$.
 
 ---
 

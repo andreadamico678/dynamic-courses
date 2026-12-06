@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 import PhaseFlowExplorer from "@components/PhaseFlowExplorer.tsx";
 
 ## Introduction
@@ -76,7 +77,7 @@ Press **Play** or drag the time slider $t$ to watch $e^{\mathbf{A}t}$ map $\math
 
 <Divider label="2 · Theory" />
 
-Generalizing the scalar exponential to $n \times n$ matrices requires a convergent series that preserves differentiation with respect to time. This section establishes the power series definition, proves the transition group laws, and develops the resolvent, diagonalization, and Cayley-Hamilton evaluation methods.
+Generalizing the scalar exponential to $n \times n$ matrices requires a convergent series that preserves differentiation with respect to time. This section establishes the power series definition, states the transition group laws, and develops the resolvent, diagonalization, and Cayley-Hamilton evaluation methods, with full derivations tucked into the proof modals.
 
 ### Power Series Definition
 
@@ -88,7 +89,15 @@ $$
 
 Geometrically, $e^{\mathbf{A}t}$ is the linear operator that takes any initial state $\mathbf{x}_0 \in \mathbb{R}^n$ at $t = 0$ and transports it forward in time to $\mathbf{x}(t) = e^{\mathbf{A}t}\mathbf{x}_0$ along the system's natural flow.
 
-To prove that $\mathbf{x}(t) = e^{\mathbf{A}t}\mathbf{x}_0$ solves the homogeneous differential equation $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t)$ with $\mathbf{x}(0) = \mathbf{x}_0$, note that the series converges absolutely and uniformly on every finite interval $[0, T]$ for any finite matrix $\mathbf{A}$. We can therefore differentiate the series term by term:
+Because the series converges absolutely and uniformly on every finite interval $[0, T]$, it can be differentiated term by term, confirming that $\mathbf{x}(t) = e^{\mathbf{A}t}\mathbf{x}_0$ solves the homogeneous differential equation $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t)$ with $\mathbf{x}(0) = \mathbf{x}_0$:
+
+$$
+\boxed{\frac{d}{dt} e^{\mathbf{A}t} = \mathbf{A} e^{\mathbf{A}t} = e^{\mathbf{A}t} \mathbf{A}, \qquad e^{\mathbf{A}\cdot 0} = \mathbf{I}}
+$$
+
+<ProofModal client:load title="Term-by-Term Differentiation of the Matrix Exponential">
+
+Because the power series of $e^{\mathbf{A}t}$ converges absolutely and uniformly on every finite interval $[0, T]$ for any finite matrix $\mathbf{A}$, we can differentiate it term by term:
 
 $$
 \begin{aligned}
@@ -106,6 +115,8 @@ $$
 
 Multiplying on the right by $\mathbf{x}_0$ confirms $\dot{\mathbf{x}}(t) = \mathbf{A}e^{\mathbf{A}t}\mathbf{x}_0 = \mathbf{A}\mathbf{x}(t)$, while substituting $t = 0$ leaves only the $k = 0$ term, giving $\mathbf{x}(0) = \mathbf{I}\mathbf{x}_0 = \mathbf{x}_0$.
 
+</ProofModal>
+
 ### Algebraic Group Properties
 
 Before computing $e^{\mathbf{A}t}$ for specific systems, we need to know how transition operators compose across time intervals and whether a state transition can ever lose information. Algebraically, $\mathbf{\Phi}(t) = e^{\mathbf{A}t}$ forms a one-parameter group under matrix multiplication governed by four properties:
@@ -118,9 +129,7 @@ $$
 e^{\mathbf{A}(t_1 + t_2)} = e^{\mathbf{A}t_1} e^{\mathbf{A}t_2} = e^{\mathbf{A}t_2} e^{\mathbf{A}t_1}
 $$
 
-This follows because $\mathbf{A}t_1$ and $\mathbf{A}t_2$ commute, so the Cauchy product of their two power series matches the binomial expansion of $\frac{\mathbf{A}^k(t_1 + t_2)^k}{k!}$.
-
-4. **Unconditional Invertibility:** Setting $t_1 = t$ and $t_2 = -t$ in the composition law gives $e^{\mathbf{A}t} e^{-\mathbf{A}t} = e^{\mathbf{A}(t - t)} = e^{\mathbf{0}} = \mathbf{I}$. Therefore, $e^{\mathbf{A}t}$ is strictly non-singular for every finite $t$—even when $\mathbf{A}$ itself is singular—and its inverse is simply backward time evolution:
+4. **Unconditional Invertibility:** Setting $t_1 = t$ and $t_2 = -t$ in the composition law gives $e^{\mathbf{A}t} e^{-\mathbf{A}t} = e^{\mathbf{A}(t - t)} = e^{\mathbf{0}} = \mathbf{I}$. Therefore, $e^{\mathbf{A}t}$ is strictly non-singular for every finite $t$—even when $\mathbf{A}$ itself is singular—and its inverse is backward time evolution:
 
 $$
 \left( e^{\mathbf{A}t} \right)^{-1} = e^{-\mathbf{A}t}, \qquad \det\left(e^{\mathbf{A}t}\right) = e^{\operatorname{Tr}(\mathbf{A})t} \neq 0
@@ -128,7 +137,17 @@ $$
 
 Geometrically, this means trajectories of a linear system never merge or cross in finite time: knowing $\mathbf{x}(t)$ uniquely determines $\mathbf{x}(0) = e^{-\mathbf{A}t}\mathbf{x}(t)$.
 
-A common trap arises when combining two *different* matrices $\mathbf{A}$ and $\mathbf{B}$. Expanding both sides up to $t^2$ reveals why:
+A common trap arises when combining two *different* matrices $\mathbf{A}$ and $\mathbf{B}$: unlike scalar exponentials, the factorization $e^{(\mathbf{A}+\mathbf{B})t} = e^{\mathbf{A}t}e^{\mathbf{B}t}$ holds for all $t$ **if and only if** $\mathbf{A}$ and $\mathbf{B}$ commute ($\mathbf{A}\mathbf{B} = \mathbf{B}\mathbf{A}$).
+
+<ProofModal client:load title="Semigroup Composition and Commutativity Expansion">
+
+Because $\mathbf{A}t_1$ and $\mathbf{A}t_2$ commute, the Cauchy product of the convergent series for $e^{\mathbf{A}t_1}$ and $e^{\mathbf{A}t_2}$ matches the binomial expansion of $\frac{\mathbf{A}^k(t_1 + t_2)^k}{k!}$ term by term:
+
+$$
+e^{\mathbf{A}t_1}e^{\mathbf{A}t_2} = \sum_{j=0}^\infty \sum_{m=0}^\infty \frac{(\mathbf{A}t_1)^j}{j!}\frac{(\mathbf{A}t_2)^m}{m!} = \sum_{k=0}^\infty \frac{\mathbf{A}^k}{k!}\sum_{j=0}^k \binom{k}{j} t_1^j t_2^{k-j} = \sum_{k=0}^\infty \frac{(\mathbf{A}(t_1 + t_2))^k}{k!} = e^{\mathbf{A}(t_1 + t_2)}
+$$
+
+When combining two *different* matrices $\mathbf{A}$ and $\mathbf{B}$, expanding both sides up to $t^2$ reveals why commutativity is required:
 
 $$
 e^{(\mathbf{A}+\mathbf{B})t} = \mathbf{I} + (\mathbf{A}+\mathbf{B})t + \frac{1}{2}\left(\mathbf{A}^2 + \mathbf{A}\mathbf{B} + \mathbf{B}\mathbf{A} + \mathbf{B}^2\right)t^2 + \dots
@@ -138,7 +157,9 @@ $$
 e^{\mathbf{A}t} e^{\mathbf{B}t} = \left(\mathbf{I} + \mathbf{A}t + \frac{1}{2}\mathbf{A}^2 t^2 + \dots\right)\left(\mathbf{I} + \mathbf{B}t + \frac{1}{2}\mathbf{B}^2 t^2 + \dots\right) = \mathbf{I} + (\mathbf{A}+\mathbf{B})t + \frac{1}{2}\left(\mathbf{A}^2 + 2\mathbf{A}\mathbf{B} + \mathbf{B}^2\right)t^2 + \dots
 $$
 
-Subtracting the two expansions leaves a discrepancy of $\frac{1}{2}(\mathbf{A}\mathbf{B} - \mathbf{B}\mathbf{A})t^2$ at second order. Thus, $e^{(\mathbf{A}+\mathbf{B})t} = e^{\mathbf{A}t}e^{\mathbf{B}t}$ holds for all $t$ **if and only if** $\mathbf{A}$ and $\mathbf{B}$ commute ($\mathbf{A}\mathbf{B} = \mathbf{B}\mathbf{A}$).
+Subtracting the two expansions leaves a discrepancy of $\frac{1}{2}(\mathbf{A}\mathbf{B} - \mathbf{B}\mathbf{A})t^2$ at second order, which vanishes if and only if $\mathbf{A}\mathbf{B} = \mathbf{B}\mathbf{A}$ (in which case the binomial Cauchy product holds to all orders).
+
+</ProofModal>
 
 <StepCheck
   client:load
@@ -155,75 +176,101 @@ Subtracting the two expansions leaves a discrepancy of $\frac{1}{2}(\mathbf{A}\m
 
 ### Resolvent Inverse Laplace
 
-Summing the infinite power series directly is impractical by hand unless $\mathbf{A}$ is diagonal or nilpotent ($\mathbf{A}^k = \mathbf{0}$ for some $k$). To compute $e^{\mathbf{A}t}$ in closed form for general $2 \times 2$ and $3 \times 3$ systems, we convert the differential equation $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t)$ into algebra using the [Unilateral Laplace Transform](/dynamic-courses/systems-theory/02-laplace-resolvent/01-unilateral-laplace-transformation-primitives/).
+Summing the infinite power series directly is impractical by hand unless $\mathbf{A}$ is diagonal or nilpotent ($\mathbf{A}^k = \mathbf{0}$ for some $k$). To compute $e^{\mathbf{A}t}$ in closed form for general $2 \times 2$ and $3 \times 3$ systems, we convert the differential equation $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t)$ into algebra using the [Unilateral Laplace Transform](/dynamic-courses/systems-theory/02-laplace-resolvent/01-unilateral-laplace-transformation-primitives/), which identifies the matrix exponential with the inverse of the [State Resolvent Matrix](/dynamic-courses/systems-theory/02-laplace-resolvent/03-state-resolvent-matrix-inversion/):
 
-Applying $\mathcal{L}\{\dot{\mathbf{x}}(t)\} = s\mathbf{X}(s) - \mathbf{x}(0)$ to $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t)$ gives:
+$$
+\boxed{e^{\mathbf{A}t} = \mathcal{L}^{-1}\left\{ (s\mathbf{I} - \mathbf{A})^{-1} \right\} = \mathcal{L}^{-1}\left\{ \frac{\operatorname{adj}(s\mathbf{I} - \mathbf{A})}{\det(s\mathbf{I} - \mathbf{A})} \right\}}
+$$
+
+This identity turns matrix exponentiation into a systematic three-step algebraic routine: form $s\mathbf{I} - \mathbf{A}$, invert it via the adjugate, and invert each scalar rational entry back to time $t$ via partial fractions.
+
+<ProofModal client:load title="Laplace Resolvent Derivation">
+
+Applying $\mathcal{L}\{\dot{\mathbf{x}}(t)\} = s\mathbf{X}(s) - \mathbf{x}(0)$ to the homogeneous system $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t)$ yields:
 
 $$
 s\mathbf{X}(s) - \mathbf{x}(0) = \mathbf{A}\mathbf{X}(s) \implies (s\mathbf{I} - \mathbf{A})\mathbf{X}(s) = \mathbf{x}(0) \implies \mathbf{X}(s) = (s\mathbf{I} - \mathbf{A})^{-1}\mathbf{x}(0)
 $$
 
-Since we already know that the time-domain solution is $\mathbf{x}(t) = e^{\mathbf{A}t}\mathbf{x}(0)$ for any initial vector $\mathbf{x}(0)$, taking the inverse Laplace transform identifies the matrix exponential with the inverse of the [State Resolvent Matrix](/dynamic-courses/systems-theory/02-laplace-resolvent/03-state-resolvent-matrix-inversion/):
+Taking the inverse Laplace transform gives $\mathbf{x}(t) = \mathcal{L}^{-1}\{(s\mathbf{I} - \mathbf{A})^{-1}\}\mathbf{x}(0)$. Since the unique time-domain solution for every initial vector $\mathbf{x}(0) \in \mathbb{R}^n$ is $\mathbf{x}(t) = e^{\mathbf{A}t}\mathbf{x}(0)$, matching both operators across all $\mathbf{x}(0)$ establishes $e^{\mathbf{A}t} = \mathcal{L}^{-1}\{(s\mathbf{I} - \mathbf{A})^{-1}\}$.
 
-$$
-e^{\mathbf{A}t} = \mathcal{L}^{-1}\left\{ (s\mathbf{I} - \mathbf{A})^{-1} \right\} = \mathcal{L}^{-1}\left\{ \frac{\operatorname{adj}(s\mathbf{I} - \mathbf{A})}{\det(s\mathbf{I} - \mathbf{A})} \right\}
-$$
-
-This identity turns matrix exponentiation into a systematic three-step algebraic routine: form $s\mathbf{I} - \mathbf{A}$, invert it via the adjugate, and invert each scalar rational entry back to time $t$ via partial fractions.
+</ProofModal>
 
 ### Spectral Eigenvalue Decomposition
 
-When $\mathbf{A}$ has $n$ linearly independent eigenvectors $\{\mathbf{v}_1, \dots, \mathbf{v}_n\}$, we can understand $e^{\mathbf{A}t}$ geometrically without computing adjugates. As shown in [Coordinate Basis Similarity Transformations](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/), assembling those eigenvectors into the modal matrix $\mathbf{T} = [\mathbf{v}_1 \; \dots \; \mathbf{v}_n]$ diagonalizes $\mathbf{A}$ into $\mathbf{\Lambda} = \operatorname{diag}(\lambda_1, \dots, \lambda_n)$ via $\mathbf{A} = \mathbf{T}\mathbf{\Lambda}\mathbf{T}^{-1}$.
+When $\mathbf{A}$ has $n$ linearly independent eigenvectors $\{\mathbf{v}_1, \dots, \mathbf{v}_n\}$, we can compute and interpret $e^{\mathbf{A}t}$ directly in the eigenbasis without computing adjugates. As shown in [Coordinate Basis Similarity Transformations](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/), assembling those eigenvectors into the modal matrix $\mathbf{T} = [\mathbf{v}_1 \; \dots \; \mathbf{v}_n]$ diagonalizes $\mathbf{A}$ into $\mathbf{\Lambda} = \operatorname{diag}(\lambda_1, \dots, \lambda_n)$ via $\mathbf{A} = \mathbf{T}\mathbf{\Lambda}\mathbf{T}^{-1}$, which transforms the matrix exponential into a sum of rank-one modal dyads:
 
-Every power of $\mathbf{A}$ inherits the same similarity factorization because the inner $\mathbf{T}^{-1}\mathbf{T} = \mathbf{I}$ pairs cancel:
+$$
+e^{\mathbf{A}t} = \mathbf{T} e^{\mathbf{\Lambda}t} \mathbf{T}^{-1} = \mathbf{T} \begin{bmatrix} e^{\lambda_1 t} & 0 & \dots & 0 \\ 0 & e^{\lambda_2 t} & \dots & 0 \\ \vdots & \vdots & \ddots & \vdots \\ 0 & 0 & \dots & e^{\lambda_n t} \end{bmatrix} \mathbf{T}^{-1} = \sum_{i=1}^n e^{\lambda_i t} \mathbf{v}_i \mathbf{w}_i^T
+$$
+
+Here $\mathbf{w}_i^T$ denotes the $i$-th row of $\mathbf{T}^{-1}$ (the $i$-th left eigenvector). Physically, $\mathbf{w}_i^T \mathbf{x}_0$ measures how much of mode $i$ is present in the initial state, $e^{\lambda_i t}$ scales that mode over time, and $\mathbf{v}_i$ places it back into physical state coordinates.
+
+<ProofModal client:load title="Spectral Similarity Derivation of the Matrix Exponential">
+
+Using $\mathbf{A} = \mathbf{T}\mathbf{\Lambda}\mathbf{T}^{-1}$, every power of $\mathbf{A}$ inherits the same similarity factorization because the inner $\mathbf{T}^{-1}\mathbf{T} = \mathbf{I}$ pairs cancel:
 
 $$
 \mathbf{A}^2 = (\mathbf{T}\mathbf{\Lambda}\mathbf{T}^{-1})(\mathbf{T}\mathbf{\Lambda}\mathbf{T}^{-1}) = \mathbf{T}\mathbf{\Lambda}^2\mathbf{T}^{-1}, \qquad \mathbf{A}^k = \mathbf{T}\mathbf{\Lambda}^k\mathbf{T}^{-1}
 $$
 
-Substituting $\mathbf{A}^k = \mathbf{T}\mathbf{\Lambda}^k\mathbf{T}^{-1}$ into the power series definition and factoring $\mathbf{T}$ on the left and $\mathbf{T}^{-1}$ on the right yields:
+Substituting $\mathbf{A}^k = \mathbf{T}\mathbf{\Lambda}^k\mathbf{T}^{-1}$ into the convergent power series definition and factoring $\mathbf{T}$ on the left and $\mathbf{T}^{-1}$ on the right yields:
 
 $$
 e^{\mathbf{A}t} = \sum_{k=0}^\infty \frac{t^k}{k!} \mathbf{T}\mathbf{\Lambda}^k\mathbf{T}^{-1} = \mathbf{T}\left(\sum_{k=0}^\infty \frac{(\mathbf{\Lambda}t)^k}{k!}\right)\mathbf{T}^{-1} = \mathbf{T} e^{\mathbf{\Lambda}t} \mathbf{T}^{-1}
 $$
 
-Because $\mathbf{\Lambda}$ is diagonal, its exponential is simply the diagonal matrix of scalar exponentials, which expands into a sum of rank-one modal dyads:
+Because $\mathbf{\Lambda}$ is diagonal, its powers are $\mathbf{\Lambda}^k = \operatorname{diag}(\lambda_1^k, \dots, \lambda_n^k)$, so $e^{\mathbf{\Lambda}t} = \operatorname{diag}(e^{\lambda_1 t}, \dots, e^{\lambda_n t})$. Expanding $\mathbf{T}\operatorname{diag}(e^{\lambda_i t})\mathbf{T}^{-1}$ by columns of $\mathbf{T}$ ($\mathbf{v}_i$) and rows of $\mathbf{T}^{-1}$ ($\mathbf{w}_i^T$) gives $\sum_{i=1}^n e^{\lambda_i t}\mathbf{v}_i\mathbf{w}_i^T$.
 
-$$
-e^{\mathbf{A}t} = \mathbf{T} \begin{bmatrix} e^{\lambda_1 t} & 0 & \dots & 0 \\ 0 & e^{\lambda_2 t} & \dots & 0 \\ \vdots & \vdots & \ddots & \vdots \\ 0 & 0 & \dots & e^{\lambda_n t} \end{bmatrix} \mathbf{T}^{-1} = \sum_{i=1}^n e^{\lambda_i t} \mathbf{v}_i \mathbf{w}_i^T
-$$
-
-Here $\mathbf{w}_i^T$ denotes the $i$-th row of $\mathbf{T}^{-1}$ (the $i$-th left eigenvector). Physically, $\mathbf{w}_i^T \mathbf{x}_0$ measures how much of mode $i$ is present in the initial state, $e^{\lambda_i t}$ scales that mode over time, and $\mathbf{v}_i$ places it back into physical state coordinates.
+</ProofModal>
 
 ### Cayley-Hamilton Polynomial Expansion
 
-What if $\mathbf{A}$ is *not* diagonalizable (defective), or what if we want an analytical formula without inverting $s\mathbf{I} - \mathbf{A}$? The **Cayley-Hamilton theorem** provides a third exact route by collapsing the infinite power series into a finite polynomial of degree at most $n - 1$.
-
-The theorem states that every square matrix satisfies its own characteristic equation $p(\lambda) = \det(\lambda \mathbf{I} - \mathbf{A}) = \lambda^n + a_{n-1}\lambda^{n-1} + \dots + a_1 \lambda + a_0 = 0$:
+What if $\mathbf{A}$ is *not* diagonalizable (defective), or what if we want an analytical formula without inverting $s\mathbf{I} - \mathbf{A}$? The **Cayley-Hamilton theorem** states that every square matrix satisfies its own characteristic equation $p(\lambda) = \det(\lambda \mathbf{I} - \mathbf{A}) = \lambda^n + a_{n-1}\lambda^{n-1} + \dots + a_1 \lambda + a_0 = 0$:
 
 $$
 p(\mathbf{A}) = \mathbf{A}^n + a_{n-1}\mathbf{A}^{n-1} + \dots + a_1\mathbf{A} + a_0\mathbf{I} = \mathbf{0}
 $$
 
-Solving for $\mathbf{A}^n$ expresses the $n$-th power as a linear combination of $\{\mathbf{I}, \mathbf{A}, \dots, \mathbf{A}^{n-1}\}$. Multiplying that identity by $\mathbf{A}$ shows that $\mathbf{A}^{n+1}$ also reduces to $\{\mathbf{I}, \mathbf{A}, \dots, \mathbf{A}^{n-1}\}$, and by induction *every* higher power $\mathbf{A}^k$ ($k \ge n$) collapses into the same finite basis. Grouping all resulting coefficients into $n$ scalar functions $\alpha_0(t), \dots, \alpha_{n-1}(t)$ yields:
+Because every higher power $\mathbf{A}^k$ ($k \ge n$) reduces to a linear combination of $\{\mathbf{I}, \mathbf{A}, \dots, \mathbf{A}^{n-1}\}$, the infinite power series of $e^{\mathbf{A}t}$ collapses into a finite matrix polynomial of degree at most $n - 1$:
 
 $$
-e^{\mathbf{A}t} = \alpha_0(t)\mathbf{I} + \alpha_1(t)\mathbf{A} + \alpha_2(t)\mathbf{A}^2 + \dots + \alpha_{n-1}(t)\mathbf{A}^{n-1}
+\boxed{e^{\mathbf{A}t} = \alpha_0(t)\mathbf{I} + \alpha_1(t)\mathbf{A} + \alpha_2(t)\mathbf{A}^2 + \dots + \alpha_{n-1}(t)\mathbf{A}^{n-1}}
 $$
 
-To determine the functions $\alpha_k(t)$, divide the analytic function $f(\lambda) = e^{\lambda t}$ by the characteristic polynomial $p(\lambda)$: $e^{\lambda t} = q(\lambda)p(\lambda) + r(\lambda)$, where the remainder $r(\lambda) = \alpha_0(t) + \alpha_1(t)\lambda + \dots + \alpha_{n-1}(t)\lambda^{n-1}$ has degree at most $n - 1$. Because $p(\lambda_i) = 0$ at every eigenvalue $\lambda_i$, the quotient term vanishes and we obtain $n$ scalar equations:
+To find the $n$ scalar coefficient functions $\alpha_0(t), \dots, \alpha_{n-1}(t)$, equate the scalar polynomial $r(\lambda) = \alpha_0(t) + \alpha_1(t)\lambda + \dots + \alpha_{n-1}(t)\lambda^{n-1}$ to $e^{\lambda t}$ at every eigenvalue $\lambda_i$:
 
 $$
 e^{\lambda_i t} = \alpha_0(t) + \alpha_1(t)\lambda_i + \alpha_2(t)\lambda_i^2 + \dots + \alpha_{n-1}(t)\lambda_i^{n-1}, \qquad i = 1, \dots, n
 $$
 
-When $\mathbf{A}$ has a repeated eigenvalue $\lambda_i$ of algebraic multiplicity $m > 1$, the first $m - 1$ derivatives of $p(\lambda)$ also vanish at $\lambda_i$. Differentiating $e^{\lambda t} = q(\lambda)p(\lambda) + r(\lambda)$ with respect to $\lambda$ up to order $m - 1$ therefore yields the remaining independent equations:
+When $\mathbf{A}$ has a repeated eigenvalue $\lambda_i$ of algebraic multiplicity $m > 1$, obtain the remaining independent equations by differentiating both sides with respect to $\lambda$ up to order $m - 1$:
 
 $$
 \left.\frac{d^k}{d\lambda^k}\left(e^{\lambda t}\right)\right|_{\lambda = \lambda_i} = \left.\frac{d^k}{d\lambda^k}\left(\alpha_0(t) + \alpha_1(t)\lambda + \dots + \alpha_{n-1}(t)\lambda^{n-1}\right)\right|_{\lambda = \lambda_i}, \qquad k = 0, 1, \dots, m - 1
 $$
 
 Notice that this method works uniformly whether $\mathbf{A}$ is diagonalizable or defective, because it depends only on the roots of $p(\lambda)$ and never requires computing eigenvectors.
+
+<ProofModal client:load title="Cayley-Hamilton Polynomial Reduction">
+
+Solving $p(\mathbf{A}) = \mathbf{0}$ for $\mathbf{A}^n$ expresses the $n$-th power as a linear combination of $\{\mathbf{I}, \mathbf{A}, \dots, \mathbf{A}^{n-1}\}$:
+
+$$
+\mathbf{A}^n = -a_{n-1}\mathbf{A}^{n-1} - \dots - a_1\mathbf{A} - a_0\mathbf{I}
+$$
+
+Multiplying repeatedly by $\mathbf{A}$ and substituting for $\mathbf{A}^n$ proves by induction that every higher power $\mathbf{A}^k$ ($k \ge n$) lies in $\operatorname{span}\{\mathbf{I}, \mathbf{A}, \dots, \mathbf{A}^{n-1}\}$. Grouping all resulting coefficients in the power series $\sum_{k=0}^\infty \frac{t^k}{k!}\mathbf{A}^k$ produces the finite expansion $e^{\mathbf{A}t} = \sum_{j=0}^{n-1}\alpha_j(t)\mathbf{A}^j$.
+
+To justify the scalar matching equations, apply Euclidean polynomial division (or Hermite interpolation) to divide the analytic function $f(\lambda) = e^{\lambda t}$ by the degree-$n$ characteristic polynomial $p(\lambda)$:
+
+$$
+e^{\lambda t} = q(\lambda)p(\lambda) + r(\lambda), \qquad r(\lambda) = \alpha_0(t) + \alpha_1(t)\lambda + \dots + \alpha_{n-1}(t)\lambda^{n-1}
+$$
+
+Because $p(\lambda_i) = 0$ at every eigenvalue $\lambda_i$, the quotient term $q(\lambda_i)p(\lambda_i)$ vanishes, leaving $e^{\lambda_i t} = r(\lambda_i)$. If $\lambda_i$ has algebraic multiplicity $m > 1$, then $p(\lambda) = (\lambda - \lambda_i)^m \tilde{p}(\lambda)$, so $p(\lambda)$ and its first $m - 1$ derivatives with respect to $\lambda$ all vanish at $\lambda = \lambda_i$. By the product rule, $\frac{d^k}{d\lambda^k}[q(\lambda)p(\lambda)]|_{\lambda=\lambda_i} = 0$ for $k = 0, 1, \dots, m - 1$, yielding the derivative matching equations.
+
+</ProofModal>
 
 <Callout type="bridge" title="Discretization in Flight Loops">
 
@@ -250,12 +297,6 @@ Using exact zero-order hold (ZOH) integration, the discrete matrices are $\mathb
 2. Invert via $\operatorname{adj}(s\mathbf{I} - \mathbf{A}) / \det(s\mathbf{I} - \mathbf{A})$ (or use Cayley-Hamilton when eigenvalues are already known).
 3. Expand each rational entry into partial fractions and apply $\mathcal{L}^{-1}$ term by term.
 4. Verify your matrix exponential by checking $e^{\mathbf{A}\cdot 0} = \mathbf{I}$ and $\left.\frac{d}{dt}e^{\mathbf{A}t}\right|_{t=0} = \mathbf{A}$.
-
-### Key Proofs
-
-- **Differentiation & Group Law:** Term-by-term differentiation of the uniformly convergent power series proves $\frac{d}{dt}e^{\mathbf{A}t} = \mathbf{A}e^{\mathbf{A}t} = e^{\mathbf{A}t}\mathbf{A}$ and $(e^{\mathbf{A}t})^{-1} = e^{-\mathbf{A}t}$.
-- **Resolvent Identity:** Taking the unilateral Laplace transform of $\dot{\mathbf{x}} = \mathbf{A}\mathbf{x}$ yields $\mathbf{X}(s) = (s\mathbf{I}-\mathbf{A})^{-1}\mathbf{x}_0$, identifying $e^{\mathbf{A}t} = \mathcal{L}^{-1}\{(s\mathbf{I}-\mathbf{A})^{-1}\}$.
-- **Cayley-Hamilton Reduction:** Because $p(\mathbf{A}) = \mathbf{0}$, every power $\mathbf{A}^k$ ($k \ge n$) reduces to a combination of $\{\mathbf{I}, \mathbf{A}, \dots, \mathbf{A}^{n-1}\}$.
 
 <Callout type="warning" title="Common Mistakes">
 

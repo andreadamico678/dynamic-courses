@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -50,7 +51,7 @@ By contrast, suppose the top-left entry were $0$ instead of $-2$, so $\mathbf{A}
 
 <Divider label="2 · Theory" />
 
-Before judging whether trajectories decay or diverge, we must locate the constant state vectors where motion vanishes under a steady input. This section characterizes uniqueness and multiplicity of equilibria via the rank of $\mathbf{A}$ and connects those points to shifted deviation coordinates.
+Before judging whether trajectories decay or diverge, we must locate the constant state vectors where motion vanishes under a steady input. This section characterizes uniqueness and multiplicity of equilibria via the rank of $\mathbf{A}$ and connects those points to shifted deviation coordinates, with the algebraic translation proof tucked into the proof modal.
 
 ### Equilibrium State Definition
 
@@ -101,19 +102,29 @@ To study stability or design controllers around a non-zero operating trim $(\mat
 
 $$\mathbf{z}(t) = \mathbf{x}(t) - \mathbf{x}_e, \qquad \mathbf{v}(t) = \mathbf{u}(t) - \mathbf{u}_0, \qquad \mathbf{w}(t) = \mathbf{y}(t) - \mathbf{y}_e$$
 
-Because $\mathbf{x}_e$ is constant in time, $\dot{\mathbf{x}}_e = \mathbf{0}$ and therefore $\dot{\mathbf{z}}(t) = \dot{\mathbf{x}}(t)$. Substituting $\mathbf{x}(t) = \mathbf{x}_e + \mathbf{z}(t)$ and $\mathbf{u}(t) = \mathbf{u}_0 + \mathbf{v}(t)$ into the state and output equations cancels the equilibrium terms $\mathbf{A}\mathbf{x}_e + \mathbf{B}\mathbf{u}_0 = \mathbf{0}$ and $\mathbf{C}\mathbf{x}_e + \mathbf{D}\mathbf{u}_0 = \mathbf{y}_e$:
+Because $\mathbf{x}_e$ is constant in time, translating the state, input, and output coordinates cancels the trim terms identically and preserves the exact system matrices $(\mathbf{A}, \mathbf{B}, \mathbf{C}, \mathbf{D})$:
+
+$$\boxed{\dot{\mathbf{z}}(t) = \mathbf{A}\mathbf{z}(t) + \mathbf{B}\mathbf{v}(t)}, \qquad \mathbf{w}(t) = \mathbf{C}\mathbf{z}(t) + \mathbf{D}\mathbf{v}(t)$$
+
+Because this deviation model shares the exact same dynamics matrix $\mathbf{A}$ and places the equilibrium at the origin ($\mathbf{z} = \mathbf{0}$), analyzing stability around **any** operating point $\mathbf{x}_e$ reduces completely to analyzing the origin of $\dot{\mathbf{z}} = \mathbf{A}\mathbf{z}$, as developed in [Lyapunov Internal State Stability](/dynamic-courses/systems-theory/04-stability-routh/02-lyapunov-spectral-internal-stability/).
+
+<ProofModal client:load title="Equilibrium Translation Invariance">
+
+Because $\mathbf{x}_e$ is a constant equilibrium vector, its time derivative vanishes ($\dot{\mathbf{x}}_e = \mathbf{0}$), so $\dot{\mathbf{z}}(t) = \dot{\mathbf{x}}(t) - \dot{\mathbf{x}}_e = \dot{\mathbf{x}}(t)$. Substituting $\mathbf{x}(t) = \mathbf{x}_e + \mathbf{z}(t)$ and $\mathbf{u}(t) = \mathbf{u}_0 + \mathbf{v}(t)$ into the state equation gives:
 
 $$
 \dot{\mathbf{z}}(t) = \dot{\mathbf{x}}(t) = \mathbf{A}(\mathbf{x}_e + \mathbf{z}(t)) + \mathbf{B}(\mathbf{u}_0 + \mathbf{v}(t)) = \underbrace{(\mathbf{A}\mathbf{x}_e + \mathbf{B}\mathbf{u}_0)}_{=\,\mathbf{0}} + \mathbf{A}\mathbf{z}(t) + \mathbf{B}\mathbf{v}(t)
 $$
 
+Similarly, substituting into the output equation $\mathbf{y}(t) = \mathbf{C}\mathbf{x}(t) + \mathbf{D}\mathbf{u}(t)$ and subtracting $\mathbf{y}_e = \mathbf{C}\mathbf{x}_e + \mathbf{D}\mathbf{u}_0$ yields:
+
 $$
 \mathbf{w}(t) = \mathbf{C}(\mathbf{x}_e + \mathbf{z}(t)) + \mathbf{D}(\mathbf{u}_0 + \mathbf{v}(t)) - \mathbf{y}_e = \underbrace{(\mathbf{C}\mathbf{x}_e + \mathbf{D}\mathbf{u}_0 - \mathbf{y}_e)}_{=\,\mathbf{0}} + \mathbf{C}\mathbf{z}(t) + \mathbf{D}\mathbf{v}(t)
 $$
 
-$$\boxed{\dot{\mathbf{z}}(t) = \mathbf{A}\mathbf{z}(t) + \mathbf{B}\mathbf{v}(t)}, \qquad \mathbf{w}(t) = \mathbf{C}\mathbf{z}(t) + \mathbf{D}\mathbf{v}(t)$$
+Both steady-state terms vanish identically, leaving the exact shifted LTI dynamics $\dot{\mathbf{z}} = \mathbf{A}\mathbf{z} + \mathbf{B}\mathbf{v}$ and $\mathbf{w} = \mathbf{C}\mathbf{z} + \mathbf{D}\mathbf{v}$ around $\mathbf{z} = \mathbf{0}$.
 
-Because this deviation model shares the exact same matrices $(\mathbf{A}, \mathbf{B}, \mathbf{C}, \mathbf{D})$ and places the equilibrium at the origin ($\mathbf{z} = \mathbf{0}$), analyzing stability around **any** operating point $\mathbf{x}_e$ reduces completely to analyzing the origin of $\dot{\mathbf{z}} = \mathbf{A}\mathbf{z}$, as developed in [Lyapunov Internal State Stability](/dynamic-courses/systems-theory/04-stability-routh/02-lyapunov-spectral-internal-stability/).
+</ProofModal>
 
 <Callout type="bridge" title="Robot and Drone Hover Trim">
 
@@ -136,11 +147,6 @@ Because this deviation model shares the exact same matrices $(\mathbf{A}, \mathb
 2. Evaluate $\det(\mathbf{A})$: if non-zero, compute the unique $\mathbf{x}_e = -\mathbf{A}^{-1}\mathbf{B}\mathbf{u}_0$.
 3. If $\det(\mathbf{A}) = 0$, compare $\operatorname{rank}(\mathbf{A})$ and $\operatorname{rank}([\mathbf{A} \mid -\mathbf{B}\mathbf{u}_0])$; when compatible, find a particular solution plus a basis for $\ker(\mathbf{A})$.
 4. Translate coordinates via $\mathbf{z} = \mathbf{x} - \mathbf{x}_e$ to obtain $\dot{\mathbf{z}} = \mathbf{A}\mathbf{z} + \mathbf{B}\mathbf{v}$ around the origin.
-
-### Key Proofs
-
-- **Rouché-Capelli Classification:** $\mathbf{A}\mathbf{x}_e = -\mathbf{B}\mathbf{u}_0$ has solutions iff $-\mathbf{B}\mathbf{u}_0 \in \operatorname{Im}(\mathbf{A})$, with affine solution dimension $n - \operatorname{rank}(\mathbf{A})$.
-- **Translation Invariance:** Differentiating $\mathbf{z}(t) = \mathbf{x}(t) - \mathbf{x}_e$ cancels $\mathbf{A}\mathbf{x}_e + \mathbf{B}\mathbf{u}_0 = \mathbf{0}$, leaving the dynamics matrix $\mathbf{A}$ unchanged.
 
 <Callout type="warning" title="Common Mistakes">
 

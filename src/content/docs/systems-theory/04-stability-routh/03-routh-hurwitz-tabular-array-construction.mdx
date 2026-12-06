@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -59,7 +60,7 @@ $$p(s) = s^3 + 2s^2 + 4s + 12$$
 
 <Divider label="2 · Theory" />
 
-Determining whether a high-order characteristic polynomial has only open left-half-plane roots is possible without factoring it explicitly. This section establishes Stodola's necessary condition and constructs Routh's tabular array to count right-half-plane roots purely from polynomial coefficients.
+Determining whether a high-order characteristic polynomial has only open left-half-plane roots is possible without factoring it explicitly. This section establishes Stodola's necessary condition and constructs Routh's tabular array to count right-half-plane roots purely from polynomial coefficients, with the algebraic proofs tucked into the proof modals.
 
 ### Characteristic Polynomial Root Counting
 
@@ -77,17 +78,23 @@ Consider a real degree-$n$ polynomial normalized so that its leading coefficient
 
 $$p(s) = a_n s^n + a_{n-1} s^{n-1} + \dots + a_1 s + a_0 = 0, \quad a_n > 0$$
 
-By definition, $p(s)$ is **strictly Hurwitz** if and only if all $n$ roots satisfy $\operatorname{Re}(s_k) < 0$. Any real polynomial with strictly LHP roots factors completely into linear LHP terms $(s + \alpha_k)$ with $\alpha_k > 0$ and complex-conjugate LHP quadratic terms $(s^2 + 2\zeta_m \omega_{n,m} s + \omega_{n,m}^2)$ with $\zeta_m > 0$ and $\omega_{n,m} > 0$, scaled by $a_n > 0$:
+By definition, $p(s)$ is **strictly Hurwitz** if and only if all $n$ roots satisfy $\operatorname{Re}(s_k) < 0$. By **Stodola's necessary condition**, every strictly Hurwitz polynomial normalized with $a_n > 0$ must have strictly positive, non-zero coefficients:
+
+$$\boxed{a_i > 0 \quad \forall i = 0, 1, \dots, n \quad (\text{given } a_n > 0)}$$
+
+If any coefficient $a_k = 0$ (a missing power of $s$) or $a_k < 0$, the polynomial immediately fails strict Hurwitz stability. For $n = 1$ ($a_1 s + a_0 = 0$) and $n = 2$ ($a_2 s^2 + a_1 s + a_0 = 0$, whose roots are $\frac{-a_1 \pm \sqrt{a_1^2 - 4a_2 a_0}}{2a_2}$), $a_i > 0$ is both necessary and sufficient. For $n \ge 3$, however, it is **necessary only**: a stable LHP factor can mask the negative term of an unstable quadratic, as in $s^3 + s^2 + 2s + 8 = (s+2)(s^2 - s + 4)$, which has all positive coefficients yet RHP roots $s = +0.5 \pm j\frac{\sqrt{15}}{2}$.
+
+<ProofModal client:load title="Factorization Proof of Stodola's Condition">
+
+Any real degree-$n$ polynomial with strictly open LHP roots ($\operatorname{Re}(s_k) < 0$) factors completely over $\mathbb{R}$ into linear LHP factors $(s + \alpha_k)$ with $\alpha_k > 0$ and complex-conjugate LHP quadratic factors $(s^2 + 2\zeta_m \omega_{n,m} s + \omega_{n,m}^2)$ with $\zeta_m > 0$ and $\omega_{n,m} > 0$, scaled by $a_n > 0$:
 
 $$
 p(s) = a_n \prod_{k} (s + \alpha_k) \prod_{m} \left(s^2 + 2\zeta_m \omega_{n,m} s + \omega_{n,m}^2\right)
 $$
 
-Because every factor contains only strictly positive coefficients, expanding their product can only add positive numbers—it can never produce a zero or negative coefficient. This proves **Stodola's necessary condition**:
+Every linear factor has positive coefficients $(1, \alpha_k)$ and every quadratic factor has positive coefficients $(1, 2\zeta_m\omega_{n,m}, \omega_{n,m}^2)$. Multiplying polynomials whose coefficients are all strictly positive sums only positive products for every power $s^i$ ($0 \le i \le n$), so no coefficient $a_i$ can ever vanish or become negative.
 
-$$\boxed{a_i > 0 \quad \forall i = 0, 1, \dots, n \quad (\text{given } a_n > 0)}$$
-
-If any coefficient $a_k = 0$ (a missing power of $s$) or $a_k < 0$, the polynomial immediately fails strict Hurwitz stability. For $n = 1$ ($a_1 s + a_0 = 0$) and $n = 2$ ($a_2 s^2 + a_1 s + a_0 = 0$, whose roots are $\frac{-a_1 \pm \sqrt{a_1^2 - 4a_2 a_0}}{2a_2}$), $a_i > 0$ is both necessary and sufficient. For $n \ge 3$, however, it is **necessary only**: a stable LHP factor can mask the negative term of an unstable quadratic, as in $s^3 + s^2 + 2s + 8 = (s+2)(s^2 - s + 4)$, which has all positive coefficients yet RHP roots $s = +0.5 \pm j\frac{\sqrt{15}}{2}$.
+</ProofModal>
 
 ### Routh Tabular Algorithm
 
@@ -112,7 +119,7 @@ Repeating the exact same rule one row lower gives row $s^{n-3}$ from rows $s^{n-
 
 $$c_1 = \frac{b_1 a_{n-3} - a_{n-1} b_2}{b_1}, \qquad c_2 = \frac{b_1 a_{n-5} - a_{n-1} b_3}{b_1}$$
 
-Notice that multiplying or dividing any complete row by a **strictly positive scalar** $k > 0$ preserves all signs in that row and leaves every subsequent cross-product ratio invariant, because $\frac{(k p) x - y (k q)}{k p} = \frac{p x - y q}{p}$. This lets you clear fractions cleanly by hand without altering the result. By **Routh's criterion**:
+Notice that multiplying or dividing any complete row by a **strictly positive scalar** $k > 0$ preserves all signs in that row and leaves every subsequent sign-change count invariant, letting you clear fractions cleanly by hand without altering the result. By **Routh's criterion**:
 
 1. $p(s)$ is strictly Hurwitz ($\operatorname{Re}(s_k) < 0$ for all $k$) **if and only if** all $(n + 1)$ entries in the first column are strictly positive.
 2. The number of open right-half-plane roots $n_{\text{RHP}}$ equals the **number of sign changes** in the first column from $s^n$ down to $s^0$; in the regular case (no imaginary-axis roots), $n_{\text{LHP}} = n - n_{\text{RHP}}$.
@@ -120,6 +127,26 @@ Notice that multiplying or dividing any complete row by a **strictly positive sc
 For low-order monic polynomials with $a_i > 0$, evaluating the first column directly yields closed-form Hurwitz inequalities:
 * **3rd-order** ($s^3 + a_2 s^2 + a_1 s + a_0$): Row $s^1$ is $b_1 = \frac{a_2 a_1 - a_0}{a_2} > 0$, which simplifies (since $a_2 > 0$) to $\boxed{a_2 a_1 > a_0}$.
 * **4th-order** ($s^4 + a_3 s^3 + a_2 s^2 + a_1 s + a_0$): Row $s^2$ is $[b_1, b_2] = \left[\frac{a_3 a_2 - a_1}{a_3},\; a_0\right]$, and row $s^1$ is $c_1 = \frac{b_1 a_1 - a_3 a_0}{b_1} > 0$. Requiring $b_1 > 0$ and $b_1 a_1 > a_3 a_0$ gives $\frac{a_3 a_2 - a_1}{a_3} a_1 > a_3 a_0$, or $\boxed{a_3 a_2 a_1 > a_1^2 + a_3^2 a_0}$.
+
+<ProofModal client:load title="Positive Row Scaling Invariance">
+
+Suppose row $s^{n-1}$ is multiplied by a strictly positive constant $k > 0$, replacing $[a_{n-1}, \; a_{n-3}, \; a_{n-5}, \dots]$ with $[k a_{n-1}, \; k a_{n-3}, \; k a_{n-5}, \dots]$. Every entry in that row keeps its exact sign because $k > 0$.
+
+Now compute the next row $s^{n-2}$ using the scaled pivot $k a_{n-1}$:
+
+$$
+b_j' = \frac{(k a_{n-1}) a_{n-2j} - a_n (k a_{n-2j-1})}{k a_{n-1}} = \frac{k \left(a_{n-1} a_{n-2j} - a_n a_{n-2j-1}\right)}{k a_{n-1}} = b_j
+$$
+
+Thus row $s^{n-2}$ is **completely unchanged**. Computing row $s^{n-3}$ from the scaled row $s^{n-1}$ and the unchanged row $s^{n-2}$ yields:
+
+$$
+c_j' = \frac{b_1 (k a_{n-2j-1}) - (k a_{n-1}) b_{j+1}}{b_1} = k \left( \frac{b_1 a_{n-2j-1} - a_{n-1} b_{j+1}}{b_1} \right) = k c_j
+$$
+
+So row $s^{n-3}$ is merely scaled by the same positive constant $k > 0$. By induction, every subsequent row is either identical to the unscaled row or scaled by $k > 0$, preserving every first-column sign and the exact RHP root count.
+
+</ProofModal>
 
 <StepCheck
   client:load
@@ -155,11 +182,6 @@ In differential-drive mobile robots, a permanent-magnet DC motor ($J, b, L, R$) 
 2. Populate row $s^n$ and row $s^{n-1}$ with alternating coefficients of $p(s)$.
 3. Compute rows $s^{n-2}$ down to $s^0$ via cross-multiplication, optionally scaling any row by $k > 0$.
 4. Count sign changes down Column 1 from $s^n$ to $s^0$ to obtain $n_{\text{RHP}}$ and $n_{\text{LHP}} = n - n_{\text{RHP}}$.
-
-### Key Proofs
-
-- **Stodola Necessity:** Expanding a product of strictly positive linear and quadratic LHP factors produces strictly positive coefficients $a_i > 0$.
-- **Positive Scaling Invariance:** Multiplying row $s^k$ by $k > 0$ scales its pivot and entries identically, leaving subsequent cross-product ratios $(k p \cdot x - y \cdot k q)/(k p)$ invariant.
 
 <Callout type="warning" title="Common Mistakes">
 

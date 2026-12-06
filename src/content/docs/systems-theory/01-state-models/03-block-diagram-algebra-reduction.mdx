@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -88,7 +89,7 @@ Multiplying numerator and denominator by $(s + 1)$ clears the internal pole at $
 
 <Divider label="2 · Theory" />
 
-Reducing a multi-loop block diagram relies on exact signal conservation at every node. This section formalizes the three algebraic reductions—series, parallel, and feedback—and derives the node-shifting equivalence rules needed when loops interleave.
+Reducing a multi-loop block diagram relies on exact signal conservation at every node. This section formalizes the three algebraic reductions—series, parallel, and feedback—and states the node-shifting equivalence rules needed when loops interleave, with algebraic signal-conservation proofs tucked into the proof modals.
 
 ### Block Diagram Primitives
 
@@ -138,7 +139,17 @@ Unlike open-loop cascade or parallel interconnections, a **feedback loop** route
   <figcaption>Canonical closed-loop feedback structure. The bottom junction sign is negative for negative feedback and positive for positive feedback.</figcaption>
 </figure>
 
-To derive the equivalent closed-loop transfer function $W(s) = Y(s)/U(s)$ for [the canonical feedback loop](#fig-canonical-feedback), we first write the comparator equation for the actuating error signal $E(s)$ (using $-$ for **negative feedback** and $+$ for **positive feedback**) and then substitute $E(s)$ into the forward block $Y(s) = G(s)E(s)$:
+For [the canonical feedback loop](#fig-canonical-feedback) (with $-$ at the summing junction for **negative feedback** and $+$ for **positive feedback**), the equivalent closed-loop transfer function is given by the fundamental **Closed-Loop Feedback Formula**:
+
+$$
+\boxed{W(s) = \frac{Y(s)}{U(s)} = \frac{G(s)}{1 \pm G(s) H(s)}}
+$$
+
+In this formula, $G(s)$ is the **forward-path transfer function**, $H(s)$ is the **feedback return-path transfer function** (with $H(s) = 1$ for unity feedback), and the product $L(s) \triangleq G(s)H(s)$ is the **loop transfer function**. Always remember the sign reversal caused by closing the loop: negative feedback ($-$ at the summing junction) produces $+G(s)H(s)$ in the denominator, whereas positive feedback ($+$ at the summing junction) produces $-G(s)H(s)$ in the denominator.
+
+<ProofModal client:load title="Derivation of Closed-Loop Feedback Formula">
+
+Write the comparator equation for the actuating error signal $E(s)$ (using $-$ for negative feedback and $+$ for positive feedback), then substitute $E(s)$ into the forward block $Y(s) = G(s)E(s)$:
 
 $$
 \begin{aligned}
@@ -149,30 +160,55 @@ $$
 
 Notice that $Y(s)$ appears on both sides of the equation because the signal travels around the closed loop. Collecting all $Y(s)$ terms on the left-hand side flips the $\mp$ sign to $\pm$:
 
-$$\big[1 \pm G(s) H(s)\big] Y(s) = G(s) U(s)$$
+$$
+\big[1 \pm G(s) H(s)\big] Y(s) = G(s) U(s)
+$$
 
-Dividing both sides by $\big[1 \pm G(s) H(s)\big] U(s)$ yields the fundamental **Closed-Loop Feedback Formula**:
+Dividing both sides by $\big[1 \pm G(s) H(s)\big] U(s)$ yields $W(s) = \frac{Y(s)}{U(s)} = \frac{G(s)}{1 \pm G(s) H(s)}$.
 
-$$W(s) = \frac{Y(s)}{U(s)} = \frac{G(s)}{1 \pm G(s) H(s)}$$
-
-In this formula, $G(s)$ is the **forward-path transfer function**, $H(s)$ is the **feedback return-path transfer function** (with $H(s) = 1$ for unity feedback), and the product $L(s) \triangleq G(s)H(s)$ is the **loop transfer function**. Always remember the sign reversal caused by moving $G(s)H(s)Y(s)$ across the equals sign: negative feedback ($-$ at the summing junction) produces $+G(s)H(s)$ in the denominator, whereas positive feedback ($+$ at the summing junction) produces $-G(s)H(s)$ in the denominator.
+</ProofModal>
 
 ### Topological Equivalence Rules
 
 In tangled multi-loop diagrams, a takeoff point from one loop frequently sits *inside* another feedback loop, preventing us from collapsing either loop directly with the cascade, parallel, or feedback formulas. To untangle interleaved loops, we slide a summing junction or takeoff point past an adjacent block $G(s)$ and insert a compensating transfer function on the moved branch so that every signal leaving the sub-network remains algebraically identical.
 
-Let us verify the four fundamental node-shift operations by equating the outgoing signals before and after the move:
-1. **Summer Past $G$:** Before the move, two inputs $U_1(s)$ and $\pm U_2(s)$ sum first and then pass through $G(s)$, producing output:
-   $$Y(s) = G(s)\big(U_1(s) \pm U_2(s)\big) = G(s) U_1(s) \pm G(s) U_2(s)$$
-   By the distributive law, if we move the summing junction *after* $G(s)$ so that $U_1(s)$ passes through $G(s)$ alone, we must multiply the side branch $U_2(s)$ by an extra block $G(s)$ before adding it at the shifted summer.
-2. **Summer Before $G$:** Before the move, $U_1(s)$ passes through $G(s)$ first and then adds to $\pm U_2(s)$, giving output:
-   $$Y(s) = G(s) U_1(s) \pm U_2(s) = G(s)\left( U_1(s) \pm \frac{1}{G(s)} U_2(s) \right)$$
-   Factoring $G(s)$ out on the left shows that if we shift the summing junction *before* $G(s)$, we must pre-multiply the side branch $U_2(s)$ by the inverse block $\frac{1}{G(s)}$ so that passing through $G(s)$ restores $\pm U_2(s)$.
-3. **Takeoff Past $G$:** Before the move, the main branch outputs $Y(s) = G(s)U(s)$ while the tapped wire carries the unscaled input $X(s) = U(s)$. If we slide the takeoff point *after* $G(s)$, the wire now taps $Y(s) = G(s)U(s)$, so we must insert $\frac{1}{G(s)}$ on the tapped branch to recover:
-   $$X(s) = \frac{1}{G(s)} Y(s) = \frac{1}{G(s)}\big(G(s) U(s)\big) = U(s)$$
-4. **Takeoff Before $G$:** Before the move, the tapped wire carries $X(s) = G(s)U(s)$. If we slide the takeoff point *before* $G(s)$ where the wire only carries $U(s)$, we must insert a duplicate block $G(s)$ on the tapped branch so its output remains $X(s) = G(s)U(s)$.
+Four fundamental node-shift operations let you untangle crossing branches without changing any external signal:
+1. **Summer Past $G$:** Moving a summing junction from *before* $G(s)$ to *after* $G(s)$ requires multiplying the arriving side branch by $G(s)$.
+2. **Summer Before $G$:** Moving a summing junction from *after* $G(s)$ to *before* $G(s)$ requires inserting the inverse block $\frac{1}{G(s)}$ on the arriving side branch.
+3. **Takeoff Past $G$:** Moving a takeoff point from *before* $G(s)$ to *after* $G(s)$ requires inserting $\frac{1}{G(s)}$ on the tapped branch.
+4. **Takeoff Before $G$:** Moving a takeoff point from *after* $G(s)$ to *before* $G(s)$ requires inserting a duplicate block $G(s)$ on the tapped branch.
 
-All four node-shift rules—plus the fact that two adjacent summing junctions can be reordered freely by associativity of addition—are summarized in the lookup table in Section 3.
+In addition, two adjacent summing junctions can be reordered freely by associativity of addition (just as adjacent takeoff points commute), whereas a summing junction and a takeoff point never commute directly. All node-shift rules are summarized in the lookup table in Section 3.
+
+<ProofModal client:load title="Algebraic Verification of Node-Shift Rules">
+
+Equating the outgoing signals before and after each move verifies that every downstream wire carries the exact same Laplace transform:
+
+**1. Summer Past $G$:** Before the move, two inputs $U_1(s)$ and $\pm U_2(s)$ sum first and then pass through $G(s)$:
+
+$$
+Y(s) = G(s)\big(U_1(s) \pm U_2(s)\big) = G(s) U_1(s) \pm G(s) U_2(s)
+$$
+
+By distributivity, moving the summer *after* $G(s)$ requires multiplying the side branch $U_2(s)$ by $G(s)$.
+
+**2. Summer Before $G$:** Before the move, $U_1(s)$ passes through $G(s)$ first and then adds to $\pm U_2(s)$:
+
+$$
+Y(s) = G(s) U_1(s) \pm U_2(s) = G(s)\left( U_1(s) \pm \frac{1}{G(s)} U_2(s) \right)
+$$
+
+Factoring $G(s)$ out on the left shows that shifting the summer *before* $G(s)$ requires pre-multiplying $U_2(s)$ by $\frac{1}{G(s)}$.
+
+**3. Takeoff Past $G$:** Before the move, the tapped wire carries $X(s) = U(s)$ while the main branch outputs $Y(s) = G(s)U(s)$. Sliding the takeoff point *after* $G(s)$ taps $Y(s)$, so inserting $\frac{1}{G(s)}$ on the tapped branch recovers:
+
+$$
+X(s) = \frac{1}{G(s)} Y(s) = \frac{1}{G(s)}\big(G(s) U(s)\big) = U(s)
+$$
+
+**4. Takeoff Before $G$:** Before the move, the tapped wire carries $X(s) = G(s)U(s)$. Sliding the takeoff point *before* $G(s)$ taps $U(s)$, so inserting $G(s)$ on the tapped branch restores $X(s) = G(s)U(s)$.
+
+</ProofModal>
 
 <StepCheck
   client:load
@@ -213,11 +249,6 @@ Block diagram algebra shows why closing the inner rate loop first rejects high-f
 2. **Eliminate Inner Loops:** Reduce self-contained single-loop feedback blocks via $\frac{G}{1 \pm GH}$.
 3. **Shift Crossing Nodes:** If loops overlap, move a summing junction or takeoff point across one block using the equivalence table above.
 4. **Close Outer Loop:** Repeat steps 1–3 from inside out until only $W(s) = Y(s)/U(s)$ remains.
-
-### Key Proofs
-
-- **Closed-Loop Feedback Formula:** Substituting $E = U \mp HY$ into $Y = GE$ gives $Y(1 \pm GH) = GU$, hence $W(s) = \frac{G(s)}{1 \pm G(s)H(s)}$.
-- **Node-Shift Invariance:** Every equivalence transformation multiplies or divides the moved branch by $G(s)$ or $1/G(s)$ so all downstream signal values remain algebraically identical.
 
 <Callout type="warning" title="Common Mistakes">
 

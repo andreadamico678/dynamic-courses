@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -60,25 +61,15 @@ $$W(0) = -\mathbf{C}\mathbf{A}^{-1}\mathbf{B} + D = -\begin{bmatrix} 2 & 3 \end{
 
 <Divider label="2 · Theory" />
 
-Projecting the internal state resolvent through input and output matrices yields the external transfer matrix $\mathbf{W}(s)$. This section derives $\mathbf{W}(s)$ from zero-initial-state Laplace equations, proves coordinate-basis invariance, characterizes pole-zero cancellations, and connects high- and low-frequency limits to $\mathbf{D}$ and DC gain.
+Projecting the internal state resolvent through input and output matrices yields the external transfer matrix $\mathbf{W}(s)$. This section defines $\mathbf{W}(s)$ for zero-initial-state systems, states coordinate-basis invariance, characterizes pole-zero cancellations, and connects high- and low-frequency limits to $\mathbf{D}$ and DC gain, with formal derivations tucked into the proof modals.
 
 ### Transfer Matrix Derivation
 
-In [Block Diagram Algebra Reduction](/dynamic-courses/systems-theory/01-state-models/03-block-diagram-algebra-reduction/), we manipulated subsystems as $s$-domain transfer blocks $\mathbf{Y}(s) = \mathbf{W}(s)\mathbf{U}(s)$, whereas in [First Order Differential State Equations](/dynamic-courses/systems-theory/01-state-models/01-first-order-differential-state-equations/) we modeled physical plants via internal state matrices $(\mathbf{A}, \mathbf{B}, \mathbf{C}, \mathbf{D})$. We now derive the exact algebraic formula that converts any state-space realization into its external transfer function matrix $\mathbf{W}(s)$.
-
-Consider the general continuous-time LTI state-space model with $m$ inputs $\mathbf{u}(t) \in \mathbb{R}^m$, $n$ states $\mathbf{x}(t) \in \mathbb{R}^n$, and $p$ outputs $\mathbf{y}(t) \in \mathbb{R}^p$:
+In [Block Diagram Algebra Reduction](/dynamic-courses/systems-theory/01-state-models/03-block-diagram-algebra-reduction/), we manipulated subsystems as $s$-domain transfer blocks $\mathbf{Y}(s) = \mathbf{W}(s)\mathbf{U}(s)$, whereas in [First Order Differential State Equations](/dynamic-courses/systems-theory/01-state-models/01-first-order-differential-state-equations/) we modeled physical plants via internal state matrices $(\mathbf{A}, \mathbf{B}, \mathbf{C}, \mathbf{D})$:
 
 $$\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) + \mathbf{B}\mathbf{u}(t), \qquad \mathbf{y}(t) = \mathbf{C}\mathbf{x}(t) + \mathbf{D}\mathbf{u}(t)$$
 
-Applying the Unilateral Laplace Transform from [Unilateral Laplace Transform](/dynamic-courses/systems-theory/02-laplace-resolvent/01-unilateral-laplace-transformation-primitives/) to both equations with arbitrary initial state $\mathbf{x}(0^-) = \mathbf{x}_0$ gives:
-
-$$s \mathbf{X}(s) - \mathbf{x}_0 = \mathbf{A} \mathbf{X}(s) + \mathbf{B} \mathbf{U}(s), \qquad \mathbf{Y}(s) = \mathbf{C} \mathbf{X}(s) + \mathbf{D} \mathbf{U}(s)$$
-
-Grouping the $\mathbf{X}(s)$ terms on the left via $(s\mathbf{I} - \mathbf{A})\mathbf{X}(s) = \mathbf{x}_0 + \mathbf{B}\mathbf{U}(s)$ and premultiplying by the state resolvent $\mathbf{\Phi}(s) = (s\mathbf{I} - \mathbf{A})^{-1}$ from [State Resolvent Matrix](/dynamic-courses/systems-theory/02-laplace-resolvent/03-state-resolvent-matrix-inversion/) yields the complete Laplace state trajectory:
-
-$$\mathbf{X}(s) = \underbrace{(s\mathbf{I} - \mathbf{A})^{-1} \mathbf{x}_0}_{\mathbf{X}_{\text{free}}(s)} + \underbrace{(s\mathbf{I} - \mathbf{A})^{-1} \mathbf{B} \mathbf{U}(s)}_{\mathbf{X}_{\text{forced}}(s)}$$
-
-Substituting $\mathbf{X}(s)$ into the transformed sensor equation $\mathbf{Y}(s) = \mathbf{C}\mathbf{X}(s) + \mathbf{D}\mathbf{U}(s)$ decomposes the output spectrum into its free initial-condition decay and its forced input response:
+where $\mathbf{u}(t) \in \mathbb{R}^m$, $\mathbf{x}(t) \in \mathbb{R}^n$, and $\mathbf{y}(t) \in \mathbb{R}^p$. Transforming to the Laplace domain via the state resolvent $\mathbf{\Phi}(s) = (s\mathbf{I} - \mathbf{A})^{-1}$ decomposes the output spectrum into a free initial-condition response and a forced input response:
 
 $$\mathbf{Y}(s) = \underbrace{\mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1} \mathbf{x}_0}_{\mathbf{Y}_{\text{free}}(s)} + \underbrace{\left[ \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D} \right] \mathbf{U}(s)}_{\mathbf{Y}_{\text{forced}}(s)}$$
 
@@ -88,11 +79,41 @@ $$\mathbf{W}(s) \triangleq \mathbf{C} (s\mathbf{I} - \mathbf{A})^{-1} \mathbf{B}
 
 In this formula, the matrix product proceeds from right to left: $\mathbf{B}$ injects the $m$ input channels into the $n$-dimensional state space, the resolvent $(s\mathbf{I} - \mathbf{A})^{-1}$ propagates those signals through the internal integrator network at complex frequency $s$, $\mathbf{C}$ projects the resulting state spectrum onto the $p$ output sensors, and $\mathbf{D}$ adds the direct memoryless bypass from input to output. For a single-input single-output (SISO) plant ($m = p = 1$), $\mathbf{W}(s)$ is a $1 \times 1$ scalar rational function $W(s) = Y(s)/U(s)$.
 
+<ProofModal client:load title="Derivation of the Transfer Function Matrix">
+
+Apply the Unilateral Laplace Transform from [Unilateral Laplace Transform](/dynamic-courses/systems-theory/02-laplace-resolvent/01-unilateral-laplace-transformation-primitives/) to both state-space equations with initial state $\mathbf{x}(0^-) = \mathbf{x}_0$:
+
+$$
+s \mathbf{X}(s) - \mathbf{x}_0 = \mathbf{A} \mathbf{X}(s) + \mathbf{B} \mathbf{U}(s), \qquad \mathbf{Y}(s) = \mathbf{C} \mathbf{X}(s) + \mathbf{D} \mathbf{U}(s)
+$$
+
+Group the $\mathbf{X}(s)$ terms on the left via $(s\mathbf{I} - \mathbf{A})\mathbf{X}(s) = \mathbf{x}_0 + \mathbf{B}\mathbf{U}(s)$ and premultiply by the state resolvent $\mathbf{\Phi}(s) = (s\mathbf{I} - \mathbf{A})^{-1}$:
+
+$$
+\mathbf{X}(s) = (s\mathbf{I} - \mathbf{A})^{-1} \mathbf{x}_0 + (s\mathbf{I} - \mathbf{A})^{-1} \mathbf{B} \mathbf{U}(s)
+$$
+
+Substitute $\mathbf{X}(s)$ into $\mathbf{Y}(s) = \mathbf{C}\mathbf{X}(s) + \mathbf{D}\mathbf{U}(s)$:
+
+$$
+\mathbf{Y}(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1} \mathbf{x}_0 + \left[ \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D} \right] \mathbf{U}(s)
+$$
+
+Setting $\mathbf{x}_0 = \mathbf{0}$ eliminates the free term and yields $\mathbf{Y}(s) = \mathbf{W}(s)\mathbf{U}(s)$ with $\mathbf{W}(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D}$.
+
+</ProofModal>
+
 ### Similarity Transformation Invariance
 
-In [Coordinate Basis Similarity Transformations](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/), we proved that changing internal state coordinates via an invertible matrix $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ ($\det(\mathbf{T}) \neq 0$) maps the state-space matrices to $(\tilde{\mathbf{A}}, \tilde{\mathbf{B}}, \tilde{\mathbf{C}}, \tilde{\mathbf{D}}) = (\mathbf{T}^{-1}\mathbf{A}\mathbf{T}, \mathbf{T}^{-1}\mathbf{B}, \mathbf{C}\mathbf{T}, \mathbf{D})$. Because the sensors $\mathbf{y}(t)$ and actuators $\mathbf{u}(t)$ sit outside the state coordinate frame, the transfer matrix $\mathbf{W}(s)$ must remain identical in both bases.
+In [Coordinate Basis Similarity Transformations](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/), we showed that changing internal state coordinates via any invertible matrix $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ ($\det(\mathbf{T}) \neq 0$) maps the state-space matrices to $(\tilde{\mathbf{A}}, \tilde{\mathbf{B}}, \tilde{\mathbf{C}}, \tilde{\mathbf{D}}) = (\mathbf{T}^{-1}\mathbf{A}\mathbf{T}, \mathbf{T}^{-1}\mathbf{B}, \mathbf{C}\mathbf{T}, \mathbf{D})$. Because the external sensors $\mathbf{y}(t)$ and actuators $\mathbf{u}(t)$ sit outside the internal state coordinate frame, the transfer matrix is strictly invariant across all equivalent realizations:
 
-Let us review the matrix proof directly using the transformed resolvent $(s\mathbf{I} - \tilde{\mathbf{A}})^{-1} = \left[\mathbf{T}^{-1}(s\mathbf{I} - \mathbf{A})\mathbf{T}\right]^{-1} = \mathbf{T}^{-1}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{T}$:
+$$\tilde{\mathbf{W}}(s) = \mathbf{W}(s)$$
+
+Consequently, infinitely many different state-space realizations $(\tilde{\mathbf{A}}, \tilde{\mathbf{B}}, \tilde{\mathbf{C}}, \tilde{\mathbf{D}})$ share the exact same external transfer function matrix $\mathbf{W}(s)$.
+
+<ProofModal client:load title="Coordinate-Basis Invariance of the Transfer Matrix">
+
+Substitute $(\tilde{\mathbf{A}}, \tilde{\mathbf{B}}, \tilde{\mathbf{C}}, \tilde{\mathbf{D}}) = (\mathbf{T}^{-1}\mathbf{A}\mathbf{T}, \mathbf{T}^{-1}\mathbf{B}, \mathbf{C}\mathbf{T}, \mathbf{D})$ and the transformed resolvent $(s\mathbf{I} - \tilde{\mathbf{A}})^{-1} = \left[\mathbf{T}^{-1}(s\mathbf{I} - \mathbf{A})\mathbf{T}\right]^{-1} = \mathbf{T}^{-1}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{T}$ into $\tilde{\mathbf{W}}(s)$:
 
 $$
 \begin{aligned}
@@ -103,7 +124,9 @@ $$
 \end{aligned}
 $$
 
-Every internal factor of $\mathbf{T}$ and $\mathbf{T}^{-1}$ cancels out at the boundaries between $\mathbf{C}$, the resolvent, and $\mathbf{B}$. Consequently, infinitely many different state-space realizations $(\tilde{\mathbf{A}}, \tilde{\mathbf{B}}, \tilde{\mathbf{C}}, \tilde{\mathbf{D}})$ share the exact same external transfer function matrix $\mathbf{W}(s)$.
+Every internal factor of $\mathbf{T}$ and $\mathbf{T}^{-1}$ cancels identically between $\mathbf{C}$, $(s\mathbf{I} - \mathbf{A})^{-1}$, and $\mathbf{B}$.
+
+</ProofModal>
 
 ### Eigenvalues vs. Transfer Poles
 
@@ -150,17 +173,37 @@ This holds if and only if the system is completely **controllable** and **observ
 
 Checking $\mathbf{W}(s)$ at infinite frequency ($s \to \infty$) and zero frequency ($s = 0$) links the rational transfer matrix directly to the time-domain initial and steady-state behavior of the hardware.
 
-First, recall from [State Resolvent Matrix](/dynamic-courses/systems-theory/02-laplace-resolvent/03-state-resolvent-matrix-inversion/) that every entry of $(s\mathbf{I} - \mathbf{A})^{-1}$ is strictly proper ($\deg \le n - 1 < n$), meaning every entry of $(s\mathbf{I} - \mathbf{A})^{-1}$ decays to $0$ as $|s| \to \infty$. Taking the high-frequency limit of $\mathbf{W}(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D}$ therefore kills the entire state-resolvent term and isolates the feedthrough matrix $\mathbf{D}$:
+- **High-Frequency Limit (Properness):** Because every entry of $(s\mathbf{I} - \mathbf{A})^{-1}$ is strictly proper and vanishes as $|s| \to \infty$, taking the high-frequency limit isolates the feedthrough matrix $\mathbf{D}$:
 
-$$\lim_{s \to \infty} (s\mathbf{I} - \mathbf{A})^{-1} = \mathbf{0} \implies \lim_{s \to \infty} \mathbf{W}(s) = \mathbf{D}$$
+$$\lim_{s \to \infty} \mathbf{W}(s) = \mathbf{D}$$
 
-Consequently, $\mathbf{W}(s)$ is **strictly proper** ($\deg N < \deg D$, rolling off to $0$ at high frequency) if and only if $\mathbf{D} = \mathbf{0}$, and **biproper** ($\deg N = \deg D$, approaching a non-zero constant at high frequency) whenever $\mathbf{D} \neq \mathbf{0}$. By the Initial Value Theorem from [Unilateral Laplace Transform](/dynamic-courses/systems-theory/02-laplace-resolvent/01-unilateral-laplace-transformation-primitives/), if we apply a unit step $\mathbf{U}(s) = \frac{1}{s}\mathbf{u}_0$ from zero initial state, the instantaneous output jump at $t = 0^+$ is $\mathbf{y}(0^+) = \lim_{s\to\infty} s\mathbf{W}(s)\frac{1}{s}\mathbf{u}_0 = \mathbf{D}\mathbf{u}_0$.
+Consequently, $\mathbf{W}(s)$ is **strictly proper** ($\deg N < \deg D$, rolling off to $0$ at high frequency) if and only if $\mathbf{D} = \mathbf{0}$, and **biproper** ($\deg N = \deg D$, approaching a non-zero constant) whenever $\mathbf{D} \neq \mathbf{0}$. For a step input $\mathbf{u}(t) = \mathbf{u}_0 \cdot 1(t)$ from zero initial state, $\mathbf{D}$ sets the instantaneous output jump at $t = 0^+$: $\mathbf{y}(0^+) = \mathbf{D}\mathbf{u}_0$.
 
-Second, at the low-frequency limit $s = 0$, suppose the system has no eigenvalue at the origin ($\lambda = 0 \notin \sigma(\mathbf{A})$, so $\det(\mathbf{A}) \neq 0$ and $\mathbf{A}^{-1}$ exists). Evaluating the resolvent at $s = 0$ gives $(0\mathbf{I} - \mathbf{A})^{-1} = (-\mathbf{A})^{-1} = -\mathbf{A}^{-1}$, yielding the **Static DC Gain Matrix**:
+- **Static DC Gain Matrix:** Provided the system has no eigenvalue at the origin ($\lambda = 0 \notin \sigma(\mathbf{A})$, so $\det(\mathbf{A}) \neq 0$ and $\mathbf{A}^{-1}$ exists), evaluating $\mathbf{W}(s)$ at $s = 0$ yields the **Static DC Gain Matrix**:
 
-$$\mathbf{W}(0) = \mathbf{C}(0\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D} = -\mathbf{C} \mathbf{A}^{-1} \mathbf{B} + \mathbf{D}$$
+$$\mathbf{W}(0) = -\mathbf{C} \mathbf{A}^{-1} \mathbf{B} + \mathbf{D}$$
 
-How does this formula connect to time-domain equilibrium? When a constant step input $\mathbf{u}(t) = \mathbf{u}_0 \cdot 1(t)$ drives an asymptotically stable system (all eigenvalues in $\operatorname{Re}(\lambda_i) < 0$), the state derivative eventually settles to $\dot{\mathbf{x}}(\infty) = \mathbf{0}$, so $\mathbf{0} = \mathbf{A}\mathbf{x}_{\text{ss}} + \mathbf{B}\mathbf{u}_0 \implies \mathbf{x}_{\text{ss}} = -\mathbf{A}^{-1}\mathbf{B}\mathbf{u}_0$, and the steady-state sensor output is $\mathbf{y}_{\text{ss}} = \mathbf{C}\mathbf{x}_{\text{ss}} + \mathbf{D}\mathbf{u}_0 = (-\mathbf{C}\mathbf{A}^{-1}\mathbf{B} + \mathbf{D})\mathbf{u}_0 = \mathbf{W}(0)\mathbf{u}_0$—matching the Final Value Theorem $\lim_{s\to 0} s\mathbf{W}(s)\frac{1}{s}\mathbf{u}_0 = \mathbf{W}(0)\mathbf{u}_0$!
+When a constant step input $\mathbf{u}(t) = \mathbf{u}_0 \cdot 1(t)$ drives an asymptotically stable system (all eigenvalues in $\operatorname{Re}(\lambda_i) < 0$), the output settles to the steady-state equilibrium $\mathbf{y}_{\text{ss}} = \mathbf{W}(0)\mathbf{u}_0$.
+
+<ProofModal client:load title="High-Frequency Limit and Steady-State DC Gain">
+
+Because every entry of $(s\mathbf{I} - \mathbf{A})^{-1}$ has numerator degree at most $n - 1$ over the degree-$n$ polynomial $p(s)$, $\lim_{s\to\infty}(s\mathbf{I} - \mathbf{A})^{-1} = \mathbf{0}$, so:
+
+$$
+\lim_{s \to \infty} \mathbf{W}(s) = \mathbf{C}\left(\lim_{s \to \infty} (s\mathbf{I} - \mathbf{A})^{-1}\right)\mathbf{B} + \mathbf{D} = \mathbf{D}
+$$
+
+Applying the Initial Value Theorem to a step response $\mathbf{Y}(s) = \mathbf{W}(s)\frac{1}{s}\mathbf{u}_0$ gives $\mathbf{y}(0^+) = \lim_{s\to\infty} s\mathbf{W}(s)\frac{1}{s}\mathbf{u}_0 = \mathbf{D}\mathbf{u}_0$.
+
+At $s = 0$, provided $\det(\mathbf{A}) \neq 0$, $(0\mathbf{I} - \mathbf{A})^{-1} = (-\mathbf{A})^{-1} = -\mathbf{A}^{-1}$, giving $\mathbf{W}(0) = -\mathbf{C}\mathbf{A}^{-1}\mathbf{B} + \mathbf{D}$. In the time domain, when $\mathbf{u}(t) = \mathbf{u}_0 \cdot 1(t)$ drives an asymptotically stable system, $\dot{\mathbf{x}}(\infty) = \mathbf{0}$ so $\mathbf{0} = \mathbf{A}\mathbf{x}_{\text{ss}} + \mathbf{B}\mathbf{u}_0 \implies \mathbf{x}_{\text{ss}} = -\mathbf{A}^{-1}\mathbf{B}\mathbf{u}_0$, and:
+
+$$
+\mathbf{y}_{\text{ss}} = \mathbf{C}\mathbf{x}_{\text{ss}} + \mathbf{D}\mathbf{u}_0 = (-\mathbf{C}\mathbf{A}^{-1}\mathbf{B} + \mathbf{D})\mathbf{u}_0 = \mathbf{W}(0)\mathbf{u}_0
+$$
+
+which matches the Final Value Theorem $\lim_{s\to 0} s\mathbf{W}(s)\frac{1}{s}\mathbf{u}_0 = \mathbf{W}(0)\mathbf{u}_0$.
+
+</ProofModal>
 
 <Callout type="bridge" title="Unstable Pole-Zero Cancellation">
 
@@ -188,11 +231,6 @@ Although the cancelled transfer function looks stable, in state space the unstab
 2. **Project Outputs and Inputs:** Multiply $\mathbf{C}\operatorname{adj}(s\mathbf{I}-\mathbf{A})\mathbf{B}$ before dividing by $p(s)$, then add $\mathbf{D}p(s)$ over $p(s)$.
 3. **Cancel Common Factors:** Factor numerator and denominator to check whether $\deg(D(s)) < n$ (non-minimal realization).
 4. **Verify Endpoints:** Confirm $\lim_{s\to\infty}\mathbf{W}(s) = \mathbf{D}$ and check $\mathbf{W}(0)$ against $-\mathbf{C}\mathbf{A}^{-1}\mathbf{B} + \mathbf{D}$.
-
-### Key Proofs
-
-- **Transfer Formula:** Setting $\mathbf{x}(0^-) = \mathbf{0}$ in $\mathcal{L}\{\dot{\mathbf{x}} = \mathbf{A}\mathbf{x} + \mathbf{B}\mathbf{u}\}$ yields $\mathbf{X}(s) = (s\mathbf{I}-\mathbf{A})^{-1}\mathbf{B}\mathbf{U}(s)$, giving $\mathbf{Y}(s) = [\mathbf{C}(s\mathbf{I}-\mathbf{A})^{-1}\mathbf{B} + \mathbf{D}]\mathbf{U}(s)$.
-- **Similarity Invariance:** Substituting $(\mathbf{T}^{-1}\mathbf{A}\mathbf{T}, \mathbf{T}^{-1}\mathbf{B}, \mathbf{C}\mathbf{T}, \mathbf{D})$ cancels $\mathbf{T}\mathbf{T}^{-1} = \mathbf{I}$ identically.
 
 <Callout type="warning" title="Common Mistakes">
 

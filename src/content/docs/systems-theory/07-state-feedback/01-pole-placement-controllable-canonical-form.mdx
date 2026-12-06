@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -77,7 +78,7 @@ Thus $\mathbf{K}_c = \begin{bmatrix} 14 & 6 \end{bmatrix}$ moves the closed-loop
 
 <Divider label="2 · Theory" />
 
-Static state feedback shifts all $n$ closed-loop eigenvalues arbitrarily whenever the plant is controllable, because any single-input controllable pair transforms into companion coordinates where feedback gains decouple power by power. This section defines Controllable Canonical Form, constructs the transformation matrix $\mathbf{T}^{-1}$ from the controllability matrix $\mathcal{R}$, and maps canonical gains back to physical coordinates via $\mathbf{K} = \mathbf{K}_c\mathbf{T}^{-1}$.
+Static state feedback shifts all $n$ closed-loop eigenvalues arbitrarily whenever the plant is controllable, because any single-input controllable pair transforms into companion coordinates where feedback gains decouple power by power. This section defines Controllable Canonical Form, states the decoupled canonical gain rule, and constructs the coordinate transformation back to physical coordinates, with formal derivations tucked into the proof modals.
 
 ### Controllable Canonical Form
 
@@ -137,7 +138,17 @@ $$
 \mathbf{K}_c = \begin{bmatrix} k_{c0} & k_{c1} & \dots & k_{c,n-1} \end{bmatrix}
 $$
 
-Notice that we index the entries of $\mathbf{K}_c$ from $0$ to $n-1$ so that $k_{ci}$ aligns directly with the coefficient of $s^i$. Because $\mathbf{B}_c = \mathbf{e}_n$ has zeros in its first $n-1$ rows and $1$ in row $n$, the outer product $\mathbf{B}_c \mathbf{K}_c$ is an $n \times n$ matrix whose first $n-1$ rows are identically zero and whose bottom row equals $\mathbf{K}_c$:
+Notice that we index the entries of $\mathbf{K}_c$ from $0$ to $n-1$ so that $k_{ci}$ aligns directly with the coefficient of $s^i$. Because $\mathbf{B}_c = \mathbf{e}_n$ has zeros in its first $n-1$ rows and $1$ in row $n$, subtracting $\mathbf{B}_c\mathbf{K}_c$ from $\mathbf{A}_c$ alters *only* the bottom row of the companion matrix, shifting each open-loop coefficient $a_i \to a_i + k_{ci}$ independently with zero algebraic cross-coupling. Equating the closed-loop coefficients against $p^*(s) = s^n + \alpha_{n-1}s^{n-1} + \dots + \alpha_1 s + \alpha_0$ yields $n$ decoupled scalar equations:
+
+$$
+\alpha_i = a_i + k_{ci} \implies \boxed{k_{ci} = \alpha_i - a_i \quad (i = 0, 1, \dots, n-1)}
+$$
+
+Each canonical gain component $k_{ci}$ simply provides the arithmetic difference between the desired coefficient $\alpha_i$ and the existing open-loop coefficient $a_i$, proving constructively that any monic polynomial $p^*(s)$ of degree $n$ can be synthesized uniquely in Controllable Canonical Form.
+
+<ProofModal client:load title="Decoupled Coefficient Matching in Companion Form">
+
+Because $\mathbf{B}_c = \mathbf{e}_n$ has zeros in its first $n - 1$ rows and $1$ in row $n$, the outer product $\mathbf{B}_c \mathbf{K}_c$ vanishes everywhere except along the bottom row:
 
 $$
 \mathbf{B}_c \mathbf{K}_c = \begin{bmatrix} 0 \\ \vdots \\ 0 \\ 1 \end{bmatrix} \begin{bmatrix} k_{c0} & k_{c1} & \dots & k_{c,n-1} \end{bmatrix} = \begin{bmatrix}
@@ -148,7 +159,7 @@ k_{c0} & k_{c1} & \dots & k_{c,n-1}
 \end{bmatrix}
 $$
 
-Subtracting $\mathbf{B}_c\mathbf{K}_c$ from $\mathbf{A}_c$ modifies *only* the bottom row of the companion matrix:
+Subtracting $\mathbf{B}_c\mathbf{K}_c$ from $\mathbf{A}_c$ leaves the superdiagonal of $1$s intact and modifies *only* the bottom row:
 
 $$
 \mathbf{A}_{c,\text{cl}} = \mathbf{A}_c - \mathbf{B}_c \mathbf{K}_c = \begin{bmatrix}
@@ -159,35 +170,45 @@ $$
 \end{bmatrix}
 $$
 
-Because $\mathbf{A}_{c,\text{cl}}$ preserves the exact companion structure of $\mathbf{A}_c$ with $1$s along the superdiagonal, we can read its characteristic polynomial immediately from the negated bottom row:
+Because $\mathbf{A}_{c,\text{cl}}$ preserves the exact companion structure of $\mathbf{A}_c$, expanding $\det(s\mathbf{I}_n - \mathbf{A}_{c,\text{cl}})$ along its bottom row reads the closed-loop characteristic polynomial directly from the negated entries:
 
 $$
 \det(s\mathbf{I}_n - \mathbf{A}_{c,\text{cl}}) = s^n + (a_{n-1} + k_{c,n-1})s^{n-1} + \dots + (a_1 + k_{c1})s + (a_0 + k_{c0})
 $$
 
-Equating this polynomial coefficient-by-coefficient against the desired polynomial $p^*(s) = s^n + \alpha_{n-1}s^{n-1} + \dots + \alpha_1 s + \alpha_0$ yields $n$ completely decoupled scalar equations:
+Matching each power $s^i$ ($i = 0, 1, \dots, n - 1$) against $p^*(s) = s^n + \alpha_{n-1}s^{n-1} + \dots + \alpha_1 s + \alpha_0$ gives $\alpha_i = a_i + k_{ci}$, hence $k_{ci} = \alpha_i - a_i$.
 
-$$
-\alpha_i = a_i + k_{ci} \implies \boxed{k_{ci} = \alpha_i - a_i \quad (i = 0, 1, \dots, n-1)}
-$$
-
-Each canonical gain component $k_{ci}$ simply provides the arithmetic difference between the desired coefficient $\alpha_i$ and the existing open-loop coefficient $a_i$, proving constructively that any monic polynomial $p^*(s)$ of degree $n$ can be synthesized uniquely in Controllable Canonical Form.
+</ProofModal>
 
 ### Canonical Coordinate Transformation
 
-To apply this decoupled synthesis to a general controllable plant $(\mathbf{A}, \mathbf{B})$ that is *not* initially in companion form, we apply a [coordinate similarity transformation](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/) $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ (equivalently $\mathbf{z}(t) = \mathbf{T}^{-1}\mathbf{x}(t)$) that maps $(\mathbf{A}, \mathbf{B})$ into $(\mathbf{A}_c, \mathbf{B}_c)$:
+To apply this decoupled synthesis to a general controllable plant $(\mathbf{A}, \mathbf{B})$ that is *not* initially in companion form, we apply a [coordinate similarity transformation](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/) $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ (equivalently $\mathbf{z}(t) = \mathbf{T}^{-1}\mathbf{x}(t)$) mapping $(\mathbf{A}, \mathbf{B})$ into $(\mathbf{A}_c, \mathbf{B}_c)$ via $\mathbf{A}_c = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$ and $\mathbf{B}_c = \mathbf{T}^{-1}\mathbf{B}$. An invertible transformation $\mathbf{T}$ exists if and only if $(\mathbf{A}, \mathbf{B})$ is completely controllable ($\operatorname{rank}(\mathcal{R}) = n$), and its inverse $\mathbf{T}^{-1}$ is constructed directly from the controllability matrix $\mathcal{R}$ in three steps:
 
-$$
-\mathbf{A}_c = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}, \qquad \mathbf{B}_c = \mathbf{T}^{-1}\mathbf{B}
-$$
+1. Compute $\mathcal{R}^{-1}$ and extract its **last row** $\mathbf{t}_n^T = \begin{bmatrix} 0 & 0 & \dots & 1 \end{bmatrix} \mathcal{R}^{-1}$ (or solve $\mathbf{t}_n^T \mathcal{R} = \mathbf{e}_n^T$).
+2. Generate the remaining rows of $\mathbf{T}^{-1}$ downward by successive right-multiplication by $\mathbf{A}$:
 
-Multiplying on the left by $\mathbf{T}$ gives $\mathbf{A}\mathbf{T} = \mathbf{T}\mathbf{A}_c$ and $\mathbf{B} = \mathbf{T}\mathbf{B}_c$. Repeatedly multiplying by $\mathbf{A}$ shows how each column of the Kalman controllability matrix transforms:
+   $$
+   \mathbf{T}^{-1} = \begin{bmatrix} \mathbf{t}_n^T \\ \mathbf{t}_n^T \mathbf{A} \\ \vdots \\ \mathbf{t}_n^T \mathbf{A}^{n-2} \\ \mathbf{t}_n^T \mathbf{A}^{n-1} \end{bmatrix}
+   $$
+
+   Check $\mathbf{T}^{-1}\mathbf{B} = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}^T$ to confirm that the rows are ordered properly.
+3. Map the canonical feedback gain $\mathbf{K}_c = \begin{bmatrix} \alpha_0 - a_0 & \dots & \alpha_{n-1} - a_{n-1} \end{bmatrix}$ back to the original physical state vector $\mathbf{x}(t)$:
+
+   $$
+   u(t) = -\mathbf{K}_c \mathbf{z}(t) + v(t) = -\mathbf{K}_c \mathbf{T}^{-1}\mathbf{x}(t) + v(t) \implies \boxed{\mathbf{K} = \mathbf{K}_c \mathbf{T}^{-1}}
+   $$
+
+Because the physical closed-loop matrix satisfies $\mathbf{A} - \mathbf{B}\mathbf{K} = \mathbf{T}(\mathbf{A}_c - \mathbf{B}_c\mathbf{K}_c)\mathbf{T}^{-1}$, it is related to $\mathbf{A}_{c,\text{cl}}$ by a similarity transformation and therefore possesses the exact same characteristic polynomial $p^*(s)$ and eigenvalues $\{\mu_1, \dots, \mu_n\}$.
+
+<ProofModal client:load title="Existence and Row-by-Row Construction of the Canonical Transformation">
+
+From $\mathbf{A}_c = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$ and $\mathbf{B}_c = \mathbf{T}^{-1}\mathbf{B}$, multiplying on the left by $\mathbf{T}$ gives $\mathbf{A}\mathbf{T} = \mathbf{T}\mathbf{A}_c$ and $\mathbf{B} = \mathbf{T}\mathbf{B}_c$. Repeatedly multiplying by $\mathbf{A}$ shows how each column of the Kalman controllability matrix transforms:
 
 $$
 \mathbf{A}\mathbf{B} = \mathbf{A}\mathbf{T}\mathbf{B}_c = \mathbf{T}\mathbf{A}_c\mathbf{B}_c, \quad \mathbf{A}^2\mathbf{B} = \mathbf{T}\mathbf{A}_c^2\mathbf{B}_c, \quad \dots, \quad \mathbf{A}^{n-1}\mathbf{B} = \mathbf{T}\mathbf{A}_c^{n-1}\mathbf{B}_c
 $$
 
-Stacking these $n$ column vectors side-by-side factors the physical controllability matrix $\mathcal{R}$ into $\mathbf{T}$ times the canonical controllability matrix $\mathcal{R}_c$:
+Stacking these $n$ column vectors side by side factors the physical controllability matrix $\mathcal{R}$ into $\mathbf{T}$ times the canonical controllability matrix $\mathcal{R}_c$:
 
 $$
 \mathcal{R} = \begin{bmatrix} \mathbf{B} & \mathbf{A}\mathbf{B} & \dots & \mathbf{A}^{n-1}\mathbf{B} \end{bmatrix} = \mathbf{T} \begin{bmatrix} \mathbf{B}_c & \mathbf{A}_c\mathbf{B}_c & \dots & \mathbf{A}_c^{n-1}\mathbf{B}_c \end{bmatrix} = \mathbf{T}\mathcal{R}_c
@@ -195,13 +216,13 @@ $$
 
 In canonical coordinates, $\mathbf{B}_c = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}^T$, $\mathbf{A}_c\mathbf{B}_c = \begin{bmatrix} 0 & \dots & 1 & -a_{n-1} \end{bmatrix}^T$, and each successive multiplication by $\mathbf{A}_c$ shifts the leading $1$ upward by one row. Consequently, $\mathcal{R}_c$ is an anti-upper-triangular Hankel matrix with $1$s along its main anti-diagonal and zeros everywhere above it, which guarantees $|\det(\mathcal{R}_c)| = 1 \neq 0$ for every polynomial $p(s)$. Therefore, $\mathbf{T} = \mathcal{R}\mathcal{R}_c^{-1}$ exists and is invertible if and only if $\mathcal{R}$ has full rank $n$—that is, if and only if $(\mathbf{A}, \mathbf{B})$ is completely controllable.
 
-Rather than assembling and inverting $\mathcal{R}_c$ separately, we can construct $\mathbf{T}^{-1}$ directly row-by-row from $\mathcal{R}^{-1}$. Denote the $n$ rows of $\mathbf{T}^{-1}$ by $\mathbf{r}_1^T, \mathbf{r}_2^T, \dots, \mathbf{r}_n^T$:
+To construct $\mathbf{T}^{-1}$ directly without assembling $\mathcal{R}_c^{-1}$, denote the $n$ rows of $\mathbf{T}^{-1}$ by $\mathbf{r}_1^T, \mathbf{r}_2^T, \dots, \mathbf{r}_n^T$:
 
 $$
 \mathbf{T}^{-1} = \begin{bmatrix} \mathbf{r}_1^T \\ \mathbf{r}_2^T \\ \vdots \\ \mathbf{r}_n^T \end{bmatrix}
 $$
 
-Writing out the identity $\mathbf{T}^{-1}\mathbf{A} = \mathbf{A}_c \mathbf{T}^{-1}$ explicitly reveals a simple downward recursion among the rows:
+Writing out the identity $\mathbf{T}^{-1}\mathbf{A} = \mathbf{A}_c \mathbf{T}^{-1}$ explicitly reveals a downward recursion among the rows:
 
 $$
 \begin{bmatrix} \mathbf{r}_1^T \mathbf{A} \\ \mathbf{r}_2^T \mathbf{A} \\ \vdots \\ \mathbf{r}_{n-1}^T \mathbf{A} \\ \mathbf{r}_n^T \mathbf{A} \end{bmatrix} = \begin{bmatrix}
@@ -213,38 +234,21 @@ $$
 \end{bmatrix} \begin{bmatrix} \mathbf{r}_1^T \\ \mathbf{r}_2^T \\ \vdots \\ \mathbf{r}_{n-1}^T \\ \mathbf{r}_n^T \end{bmatrix} = \begin{bmatrix} \mathbf{r}_2^T \\ \mathbf{r}_3^T \\ \vdots \\ \mathbf{r}_n^T \\ -a_0\mathbf{r}_1^T - a_1\mathbf{r}_2^T - \dots - a_{n-1}\mathbf{r}_n^T \end{bmatrix}
 $$
 
-Comparing rows $1$ through $n-1$ gives $\mathbf{r}_2^T = \mathbf{r}_1^T \mathbf{A}$, $\mathbf{r}_3^T = \mathbf{r}_2^T \mathbf{A} = \mathbf{r}_1^T \mathbf{A}^2, \dots, \mathbf{r}_n^T = \mathbf{r}_1^T \mathbf{A}^{n-1}$ (while row $n$ holds automatically by the Cayley-Hamilton theorem $\mathbf{r}_1^T p(\mathbf{A}) = \mathbf{0}$). Thus every row of $\mathbf{T}^{-1}$ is generated from its very first row $\mathbf{r}_1^T$:
+Comparing rows $1$ through $n - 1$ gives $\mathbf{r}_2^T = \mathbf{r}_1^T \mathbf{A}$, $\mathbf{r}_3^T = \mathbf{r}_2^T \mathbf{A} = \mathbf{r}_1^T \mathbf{A}^2, \dots, \mathbf{r}_n^T = \mathbf{r}_1^T \mathbf{A}^{n-1}$ (while row $n$ holds automatically by the Cayley-Hamilton theorem $\mathbf{r}_1^T p(\mathbf{A}) = \mathbf{0}$). Thus every row of $\mathbf{T}^{-1}$ is generated from its first row $\mathbf{r}_1^T$:
 
 $$
 \mathbf{T}^{-1} = \begin{bmatrix} \mathbf{r}_1^T \\ \mathbf{r}_1^T \mathbf{A} \\ \vdots \\ \mathbf{r}_1^T \mathbf{A}^{n-1} \end{bmatrix}
 $$
 
-To find that first row $\mathbf{r}_1^T$, enforce the second transformation condition $\mathbf{T}^{-1}\mathbf{B} = \mathbf{B}_c$:
+Enforcing the second transformation condition $\mathbf{T}^{-1}\mathbf{B} = \mathbf{B}_c$ yields:
 
 $$
-\mathbf{T}^{-1}\mathbf{B} = \begin{bmatrix} \mathbf{r}_1^T \mathbf{B} \\ \mathbf{r}_1^T \mathbf{A}\mathbf{B} \\ \vdots \\ \mathbf{r}_1^T \mathbf{A}^{n-2}\mathbf{B} \\ \mathbf{r}_1^T \mathbf{A}^{n-1}\mathbf{B} \end{bmatrix} = \begin{bmatrix} 0 \\ 0 \\ \vdots \\ 0 \\ 1 \end{bmatrix}
+\mathbf{T}^{-1}\mathbf{B} = \begin{bmatrix} \mathbf{r}_1^T \mathbf{B} \\ \mathbf{r}_1^T \mathbf{A}\mathbf{B} \\ \vdots \\ \mathbf{r}_1^T \mathbf{A}^{n-2}\mathbf{B} \\ \mathbf{r}_1^T \mathbf{A}^{n-1}\mathbf{B} \end{bmatrix} = \begin{bmatrix} 0 \\ 0 \\ \vdots \\ 0 \\ 1 \end{bmatrix} \iff \mathbf{r}_1^T \begin{bmatrix} \mathbf{B} & \mathbf{A}\mathbf{B} & \dots & \mathbf{A}^{n-1}\mathbf{B} \end{bmatrix} = \mathbf{r}_1^T \mathcal{R} = \begin{bmatrix} 0 & 0 & \dots & 0 & 1 \end{bmatrix}
 $$
 
-Transposing these $n$ scalar inner products and stacking them horizontally into a single row-by-matrix equation gives:
+Multiplying on the right by $\mathcal{R}^{-1}$ uniquely identifies $\mathbf{r}_1^T = \mathbf{t}_n^T = \mathbf{e}_n^T\mathcal{R}^{-1}$ as the last row of $\mathcal{R}^{-1}$, and guarantees $\mathbf{t}_n^T \mathbf{A}^k \mathbf{B} = \delta_{k,n-1}$.
 
-$$
-\mathbf{r}_1^T \begin{bmatrix} \mathbf{B} & \mathbf{A}\mathbf{B} & \dots & \mathbf{A}^{n-2}\mathbf{B} & \mathbf{A}^{n-1}\mathbf{B} \end{bmatrix} = \mathbf{r}_1^T \mathcal{R} = \begin{bmatrix} 0 & 0 & \dots & 0 & 1 \end{bmatrix}
-$$
-
-Multiplying on the right by $\mathcal{R}^{-1}$ uniquely identifies the first row $\mathbf{r}_1^T$ of $\mathbf{T}^{-1}$ as the **last row** $\mathbf{t}_n^T$ of the inverse controllability matrix $\mathcal{R}^{-1}$. This gives a three-step synthesis algorithm for any controllable single-input system:
-
-1. Compute $\mathcal{R}^{-1}$ and extract its **last row** $\mathbf{t}_n^T = \begin{bmatrix} 0 & 0 & \dots & 1 \end{bmatrix} \mathcal{R}^{-1}$ (or solve $\mathbf{t}_n^T \mathcal{R} = \mathbf{e}_n^T$).
-2. Generate the remaining rows of $\mathbf{T}^{-1}$ downward by successive right-multiplication by $\mathbf{A}$:
-   $$
-   \mathbf{T}^{-1} = \begin{bmatrix} \mathbf{t}_n^T \\ \mathbf{t}_n^T \mathbf{A} \\ \vdots \\ \mathbf{t}_n^T \mathbf{A}^{n-2} \\ \mathbf{t}_n^T \mathbf{A}^{n-1} \end{bmatrix}
-   $$
-   By construction, $\mathbf{t}_n^T \mathbf{A}^k \mathbf{B} = \delta_{k,n-1}$, which guarantees $\mathbf{T}^{-1}\mathbf{B} = \mathbf{B}_c$ and $\mathbf{T}^{-1}\mathbf{A}\mathbf{T} = \mathbf{A}_c$.
-3. Map the canonical feedback gain $\mathbf{K}_c = \begin{bmatrix} \alpha_0 - a_0 & \dots & \alpha_{n-1} - a_{n-1} \end{bmatrix}$ back to the original physical state vector $\mathbf{x}(t)$:
-   $$
-   u(t) = -\mathbf{K}_c \mathbf{z}(t) + v(t) = -\mathbf{K}_c \mathbf{T}^{-1}\mathbf{x}(t) + v(t) \implies \boxed{\mathbf{K} = \mathbf{K}_c \mathbf{T}^{-1}}
-   $$
-
-Because the physical closed-loop matrix satisfies $\mathbf{A} - \mathbf{B}\mathbf{K} = \mathbf{T}(\mathbf{A}_c - \mathbf{B}_c\mathbf{K}_c)\mathbf{T}^{-1}$, it is related to $\mathbf{A}_{c,\text{cl}}$ by a similarity transformation and therefore possesses the exact same characteristic polynomial $p^*(s)$ and eigenvalues $\{\mu_1, \dots, \mu_n\}$.
+</ProofModal>
 
 <StepCheck client:load
   mode="choice"
@@ -287,11 +291,6 @@ Assigning $s^2 + 2\zeta\omega_n s + \omega_n^2$ sets $k_{c0} = \omega_n^2$ and $
 3. Compute canonical gain components $k_{ci} = \alpha_i - a_i$ for $i = 0, \dots, n - 1$.
 4. Extract $\mathbf{t}_n^T$ (last row of $\mathcal{R}^{-1}$) and build $\mathbf{T}^{-1}$ with rows $\mathbf{t}_n^T \mathbf{A}^k$ ($k = 0, \dots, n-1$).
 5. Return $\mathbf{K} = \mathbf{K}_c \mathbf{T}^{-1}$ and verify $\det(s\mathbf{I} - (\mathbf{A} - \mathbf{B}\mathbf{K})) = p^*(s)$.
-
-### Key Proofs
-
-- **Decoupled Companion Characteristic:** Subtracting $\mathbf{B}_c \mathbf{K}_c$ alters only the last row of $\mathbf{A}_c$, shifting each coefficient $a_i \to a_i + k_{ci}$ without cross-coupling.
-- **Similarity Existence:** Because $\mathcal{R} = \mathbf{T}\mathcal{R}_c$ and both $\mathcal{R}, \mathcal{R}_c$ are invertible whenever $(\mathbf{A}, \mathbf{B})$ is controllable, $\mathbf{T}$ exists and satisfies $\mathbf{t}_n^T \mathbf{A}^k \mathbf{B} = \delta_{k, n-1}$.
 
 <Callout type="warning" title="Common Mistakes">
 1. **Reversing Coefficient Order:** In $\mathbf{K}_c = [k_{c0}, k_{c1}, \dots, k_{c,n-1}]$, $k_{c0}$ pairs with the constant term $a_0$ (first state $z_1$), **not** with $a_{n-1}$.

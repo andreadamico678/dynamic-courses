@@ -12,12 +12,6 @@ Attractivity: in addition to Lyapunov boundedness, trajectories converge back to
 
 ---
 
-Why is asymptotic stability in continuous-time LTI systems always global and exponential rather than local?
-?
-By linearity, scaling any convergent initial state $\mathbf{x}(0)$ scales $\mathbf{x}(t) = e^{\mathbf{A}t}\mathbf{x}(0)$ identically, so all $\mathbf{x}(0) \in \mathbb{R}^n$ decay exponentially.
-
----
-
 What exact eigenvalue condition makes an LTI matrix $\mathbf{A}$ asymptotically stable (Hurwitz)?
 ?
 Every eigenvalue of $\mathbf{A}$ lies strictly in the open left half-plane: $\operatorname{Re}(\lambda_i) < 0$ for all $i = 1, \dots, n$.
@@ -30,15 +24,21 @@ No; exponential decay $e^{-|\sigma|t}$ dominates any polynomial factor $t^k$, so
 
 ---
 
-What are the exact necessary and sufficient spectral conditions for simple (marginal) stability?
+Where must the eigenvalues of $\mathbf{A}$ lie for marginal (simple, non-asymptotic) stability?
 ?
-All eigenvalues satisfy $\operatorname{Re}(\lambda_i) \le 0$, at least one lies on $\operatorname{Re}(\lambda_k) = 0$, and every boundary eigenvalue is non-defective ($m_g(\lambda_k) = m_a(\lambda_k)$).
+All eigenvalues satisfy $\operatorname{Re}(\lambda_i) \le 0$, with at least one eigenvalue on the imaginary axis ($\operatorname{Re}(\lambda_k) = 0$).
 
 ---
 
-What geometric multiplicity formula determines whether an eigenvalue $\lambda_k$ on the imaginary axis is non-defective?
+What multiplicity condition must every imaginary-axis eigenvalue $\lambda_k$ ($\operatorname{Re}(\lambda_k) = 0$) satisfy for simple stability?
 ?
-$$m_g(\lambda_k) = \dim(\ker(\lambda_k\mathbf{I} - \mathbf{A})) = n - \operatorname{rank}(\lambda_k\mathbf{I} - \mathbf{A}) = m_a(\lambda_k)$$
+It must be non-defective: geometric multiplicity equals algebraic multiplicity ($m_g(\lambda_k) = m_a(\lambda_k)$).
+
+---
+
+How is the geometric multiplicity $m_g(\lambda_k)$ of an eigenvalue $\lambda_k$ computed using matrix rank?
+?
+$$m_g(\lambda_k) = \dim(\ker(\lambda_k\mathbf{I} - \mathbf{A})) = n - \operatorname{rank}(\lambda_k\mathbf{I} - \mathbf{A})$$
 
 ---
 

@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 import PhaseFlowExplorer from "@components/PhaseFlowExplorer.tsx";
 
 ## Introduction
@@ -76,7 +77,7 @@ Switch between **Stable Node**, **Focus**, **Saddle**, and **Center** presets, a
 
 <Divider label="2 · Theory" />
 
-Autonomous LTI trajectories decompose into distinct natural modes determined by the eigenvalues and geometric multiplicity of $\mathbf{A}$. This section derives modal expansions for simple, complex conjugate, and defective Jordan spectra alongside their phase-plane geometry.
+Autonomous LTI trajectories decompose into distinct natural modes determined by the eigenvalues and geometric multiplicity of $\mathbf{A}$. This section presents modal expansions for simple, complex conjugate, and defective Jordan spectra alongside their phase-plane geometry, with full derivations tucked into the proof modals.
 
 ### Autonomous Dynamics and Modes
 
@@ -96,31 +97,41 @@ Because $e^{\mathbf{A}t} = \mathcal{L}^{-1}\{(s\mathbf{I} - \mathbf{A})^{-1}\}$ 
 
 ### Modal Projection
 
-To see *why* $\mathbf{x}_l(t)$ behaves geometrically as a sum of straight-line rays in state space, suppose $\mathbf{A} \in \mathbb{R}^{n \times n}$ has $n$ distinct eigenvalues $\{\lambda_1, \dots, \lambda_n\}$ with linearly independent right eigenvectors $\{\mathbf{v}_1, \dots, \mathbf{v}_n\}$. As in [Coordinate Basis Similarity Transformations](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/), any initial vector $\mathbf{x}_0 \in \mathbb{R}^n$ expands uniquely in the eigenbasis:
+When $\mathbf{A} \in \mathbb{R}^{n \times n}$ has $n$ distinct eigenvalues $\{\lambda_1, \dots, \lambda_n\}$ with linearly independent right eigenvectors $\{\mathbf{v}_1, \dots, \mathbf{v}_n\}$, any initial vector $\mathbf{x}_0 \in \mathbb{R}^n$ expands uniquely in the eigenbasis ([Coordinate Basis Similarity Transformations](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/)):
 
 $$
-\mathbf{x}_0 = c_1 \mathbf{v}_1 + c_2 \mathbf{v}_2 + \dots + c_n \mathbf{v}_n = \sum_{i=1}^n c_i \mathbf{v}_i
+\mathbf{x}_0 = c_1 \mathbf{v}_1 + c_2 \mathbf{v}_2 + \dots + c_n \mathbf{v}_n = \sum_{i=1}^n c_i \mathbf{v}_i, \qquad \mathbf{c} = \mathbf{T}^{-1}\mathbf{x}_0
 $$
 
-where the modal coordinate vector $\mathbf{c} = [c_1, \dots, c_n]^T$ is given by $\mathbf{c} = \mathbf{T}^{-1}\mathbf{x}_0$ for $\mathbf{T} = [\mathbf{v}_1 \; \dots \; \mathbf{v}_n]$.
+where $\mathbf{T} = [\mathbf{v}_1 \; \dots \; \mathbf{v}_n]$. Because applying $e^{\mathbf{A}t}$ to any eigenvector $\mathbf{v}_i$ simply scales it by $e^{\lambda_i t}$ ($e^{\mathbf{A}t}\mathbf{v}_i = e^{\lambda_i t}\mathbf{v}_i$), linearity immediately decomposes the free response into $n$ independent modal waves:
 
-Now examine how $e^{\mathbf{A}t}$ acts on a single eigenvector $\mathbf{v}_i$. From $\mathbf{A}\mathbf{v}_i = \lambda_i \mathbf{v}_i$, multiplying repeatedly by $\mathbf{A}$ gives $\mathbf{A}^2 \mathbf{v}_i = \mathbf{A}(\lambda_i \mathbf{v}_i) = \lambda_i^2 \mathbf{v}_i$, and by induction $\mathbf{A}^k \mathbf{v}_i = \lambda_i^k \mathbf{v}_i$ for every $k \ge 0$. Substituting this into the matrix exponential power series yields:
+$$
+\boxed{\mathbf{x}_l(t) = \sum_{i=1}^n c_i e^{\lambda_i t} \mathbf{v}_i, \qquad \mathbf{y}_l(t) = \sum_{i=1}^n c_i e^{\lambda_i t} (\mathbf{C}\mathbf{v}_i)}
+$$
+
+Each scalar $c_i$ is the initial excitation amplitude of mode $i$; if $\mathbf{x}_0$ happens to be orthogonal to the $i$-th left eigenvector $\mathbf{w}_i^T$, then $c_i = \mathbf{w}_i^T \mathbf{x}_0 = 0$ and mode $i$ remains completely silent.
+
+<ProofModal client:load title="Eigenvector Propagation and Modal Expansion">
+
+From the eigenvalue equation $\mathbf{A}\mathbf{v}_i = \lambda_i \mathbf{v}_i$, multiplying repeatedly by $\mathbf{A}$ gives $\mathbf{A}^2 \mathbf{v}_i = \mathbf{A}(\lambda_i \mathbf{v}_i) = \lambda_i^2 \mathbf{v}_i$, and by induction $\mathbf{A}^k \mathbf{v}_i = \lambda_i^k \mathbf{v}_i$ for every $k \ge 0$. Substituting this into the matrix exponential power series yields:
 
 $$
 e^{\mathbf{A}t} \mathbf{v}_i = \left(\sum_{k=0}^\infty \frac{t^k}{k!} \mathbf{A}^k\right) \mathbf{v}_i = \sum_{k=0}^\infty \frac{t^k}{k!} \left(\mathbf{A}^k \mathbf{v}_i\right) = \left(\sum_{k=0}^\infty \frac{(\lambda_i t)^k}{k!}\right) \mathbf{v}_i = e^{\lambda_i t} \mathbf{v}_i
 $$
 
-Applying linearity of $e^{\mathbf{A}t}$ to the expansion $\mathbf{x}_0 = \sum_{i=1}^n c_i \mathbf{v}_i$ immediately decomposes the free response into $n$ independent modal waves:
+Applying linearity of $e^{\mathbf{A}t}$ to $\mathbf{x}_0 = \sum_{i=1}^n c_i \mathbf{v}_i$ gives:
 
 $$
-\mathbf{x}_l(t) = e^{\mathbf{A}t} \mathbf{x}_0 = \sum_{i=1}^n c_i e^{\mathbf{A}t} \mathbf{v}_i = \sum_{i=1}^n c_i e^{\lambda_i t} \mathbf{v}_i, \qquad \mathbf{y}_l(t) = \sum_{i=1}^n c_i e^{\lambda_i t} (\mathbf{C}\mathbf{v}_i)
+\mathbf{x}_l(t) = e^{\mathbf{A}t} \mathbf{x}_0 = \sum_{i=1}^n c_i e^{\mathbf{A}t} \mathbf{v}_i = \sum_{i=1}^n c_i e^{\lambda_i t} \mathbf{v}_i
 $$
 
-Each scalar $c_i$ is the initial excitation amplitude of mode $i$; if $\mathbf{x}_0$ happens to be orthogonal to the $i$-th left eigenvector $\mathbf{w}_i^T$, then $c_i = \mathbf{w}_i^T \mathbf{x}_0 = 0$ and mode $i$ remains completely silent.
+Multiplying on the left by $\mathbf{C}$ produces $\mathbf{y}_l(t) = \sum_{i=1}^n c_i e^{\lambda_i t}(\mathbf{C}\mathbf{v}_i)$.
+
+</ProofModal>
 
 ### Invariance of Eigenspaces
 
-Suppose we choose the initial state $\mathbf{x}_0$ to lie strictly along a single eigenvector $\mathbf{v}_k$, so that $\mathbf{x}_0 = c_k \mathbf{v}_k$ and $c_i = 0$ for all $i \neq k$. Because $e^{\mathbf{A}t}\mathbf{v}_k = e^{\lambda_k t}\mathbf{v}_k$, the entire trajectory collapses to:
+When the initial state $\mathbf{x}_0$ lies strictly along a single eigenvector $\mathbf{v}_k$ ($\mathbf{x}_0 = c_k \mathbf{v}_k$ with $c_i = 0$ for all $i \neq k$), the entire trajectory collapses to:
 
 $$
 \mathbf{x}_l(t) = c_k e^{\lambda_k t} \mathbf{v}_k
@@ -128,13 +139,21 @@ $$
 
 Geometrically, $\mathbf{x}_l(t)$ only changes length by the positive scalar factor $e^{\lambda_k t}$ and never leaves the one-dimensional ray $\operatorname{span}\{\mathbf{v}_k\}$ for any $t \ge 0$. Thus, **eigenspaces are invariant** under $e^{\mathbf{A}t}$, and **only the single mode** $e^{\lambda_k t}$ is excited.
 
-Conversely, for a generic off-axis initial state where $c_1, \dots, c_n$ are all nonzero and the eigenvalues are real and ordered $0 > \lambda_1 > \lambda_2 > \dots > \lambda_n$, factoring out the slowest exponential $e^{\lambda_1 t}$ gives:
+Conversely, for a generic off-axis initial state where $c_1, \dots, c_n$ are all nonzero and the eigenvalues are real and ordered $0 > \lambda_1 > \lambda_2 > \dots > \lambda_n$, every faster mode decays away before the slowest mode, so the trajectory always bends away from the fast eigenvectors and enters the origin tangent to the **slowest (dominant) eigenvector** $\mathbf{v}_1$.
+
+<ProofModal client:load title="Eigenspace Invariance and Dominant Mode Alignment">
+
+For an initial state $\mathbf{x}_0 = c_k \mathbf{v}_k \in \operatorname{span}\{\mathbf{v}_k\}$, the eigenvector propagation identity $e^{\mathbf{A}t}\mathbf{v}_k = e^{\lambda_k t}\mathbf{v}_k$ immediately gives $\mathbf{x}_l(t) = c_k e^{\lambda_k t}\mathbf{v}_k \in \operatorname{span}\{\mathbf{v}_k\}$ for all $t \ge 0$, proving invariance of the eigenspace.
+
+For a generic off-axis initial state with real eigenvalues ordered $0 > \lambda_1 > \lambda_2 > \dots > \lambda_n$, factor the slowest exponential $e^{\lambda_1 t}$ out of the modal expansion:
 
 $$
 \mathbf{x}_l(t) = e^{\lambda_1 t}\left(c_1 \mathbf{v}_1 + \sum_{i=2}^n c_i e^{(\lambda_i - \lambda_1)t}\mathbf{v}_i\right)
 $$
 
-Because $\lambda_i - \lambda_1 < 0$ for all $i \ge 2$, every fast term $e^{(\lambda_i - \lambda_1)t}$ vanishes relative to $c_1 \mathbf{v}_1$ as $t \to \infty$. That is why off-axis trajectories in a stable node always bend away from the fast eigenvector and enter the origin tangent to the slowest (dominant) eigenvector $\mathbf{v}_1$.
+Because $\lambda_i - \lambda_1 < 0$ for every $i \ge 2$, each relative factor $e^{(\lambda_i - \lambda_1)t} \to 0$ as $t \to \infty$. Thus $\frac{\mathbf{x}_l(t)}{e^{\lambda_1 t}} \to c_1 \mathbf{v}_1$, proving that the trajectory approaches the origin asymptotically tangent to $\mathbf{v}_1$.
+
+</ProofModal>
 
 <StepCheck
   client:load
@@ -169,11 +188,6 @@ When an autonomous drone experiences a sudden wind gust, aerodynamic torque disp
 2. Compute $e^{\mathbf{A}t}$ via $\mathcal{L}^{-1}\{(s\mathbf{I} - \mathbf{A})^{-1}\}$ or spectral modal decomposition $\sum c_i e^{\lambda_i t}\mathbf{v}_i$.
 3. Multiply $\mathbf{x}_l(t) = e^{\mathbf{A}t}\mathbf{x}(0)$ and compute output $\mathbf{y}_l(t) = \mathbf{C}\mathbf{x}_l(t)$ if required.
 4. Check the boundary condition $\mathbf{x}_l(0) = \mathbf{x}(0)$ to catch sign or partial-fraction errors.
-
-### Key Proofs
-
-- **Eigenvector Propagation:** Expanding $e^{\mathbf{A}t}\mathbf{v}_i = \sum_{k=0}^\infty \frac{t^k}{k!}\mathbf{A}^k\mathbf{v}_i = \sum_{k=0}^\infty \frac{(\lambda_i t)^k}{k!}\mathbf{v}_i = e^{\lambda_i t}\mathbf{v}_i$ proves that each eigenvector stays invariant and scales purely by $e^{\lambda_i t}$.
-- **Modal Decomposition:** Expanding $\mathbf{x}_0$ in the eigenbasis $\mathbf{T} = [\mathbf{v}_1 \; \dots \; \mathbf{v}_n]$ yields $\mathbf{x}_l(t) = \sum_{i=1}^n c_i e^{\lambda_i t}\mathbf{v}_i$.
 
 <Callout type="warning" title="Common Mistakes">
 

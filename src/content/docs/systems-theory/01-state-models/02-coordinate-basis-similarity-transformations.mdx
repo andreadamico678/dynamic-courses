@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -84,7 +85,7 @@ Thus, changing coordinates alters how internal variables are labeled and scaled,
 
 <Divider label="2 · Theory" />
 
-Changing the coordinate basis of a state vector reshapes the internal system matrices without altering its external behavior. Below we derive the similarity transformation laws and prove invariance of the characteristic polynomial, eigenvalues, and transfer function.
+Changing the coordinate basis of a state vector reshapes the internal system matrices without altering its external behavior. Below we establish the similarity transformation laws, state the invariance of the characteristic polynomial, eigenvalues, and transfer function, and introduce modal diagonalization, with full algebraic proofs tucked into the proof modals.
 
 ### Algebraic Coordinate Transformation
 
@@ -94,9 +95,21 @@ Let $\mathbf{T} \in \mathbb{R}^{n \times n}$ be any constant non-singular matrix
 
 $$\mathbf{x}(t) = \mathbf{T} \mathbf{z}(t) \iff \mathbf{z}(t) = \mathbf{T}^{-1} \mathbf{x}(t)$$
 
-Geometrically, column $j$ of $\mathbf{T}$ represents the $j$-th new coordinate axis expressed in the old $\mathbf{x}$-coordinates. Because $\mathbf{T}$ is constant with respect to time, differentiating $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ yields $\dot{\mathbf{x}}(t) = \mathbf{T}\dot{\mathbf{z}}(t)$. Substituting both $\mathbf{x}(t)$ and $\dot{\mathbf{x}}(t)$ into the state-space equations $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) + \mathbf{B}\mathbf{u}(t)$ and $\mathbf{y}(t) = \mathbf{C}\mathbf{x}(t) + \mathbf{D}\mathbf{u}(t)$ from [First Order Differential State Equations](/dynamic-courses/systems-theory/01-state-models/01-first-order-differential-state-equations/) gives:
+Geometrically, column $j$ of $\mathbf{T}$ represents the $j$-th new coordinate axis expressed in the old $\mathbf{x}$-coordinates. Two state-space realizations $(\mathbf{A}, \mathbf{B}, \mathbf{C}, \mathbf{D})$ and $(\tilde{\mathbf{A}}, \tilde{\mathbf{B}}, \tilde{\mathbf{C}}, \tilde{\mathbf{D}})$ are **algebraically similar** (or coordinate-equivalent) if and only if there exists an invertible matrix $\mathbf{T}$ such that:
 
-$$\mathbf{T} \dot{\mathbf{z}}(t) = \mathbf{A} \mathbf{T} \mathbf{z}(t) + \mathbf{B} \mathbf{u}(t), \qquad \mathbf{y}(t) = \mathbf{C} \mathbf{T} \mathbf{z}(t) + \mathbf{D} \mathbf{u}(t)$$
+$$
+\boxed{\tilde{\mathbf{A}} = \mathbf{T}^{-1} \mathbf{A} \mathbf{T}, \qquad \tilde{\mathbf{B}} = \mathbf{T}^{-1} \mathbf{B}, \qquad \tilde{\mathbf{C}} = \mathbf{C} \mathbf{T}, \qquad \tilde{\mathbf{D}} = \mathbf{D}}
+$$
+
+In this dictionary, $\tilde{\mathbf{B}} = \mathbf{T}^{-1}\mathbf{B}$ projects the external input directions onto the new $\mathbf{z}$-basis, $\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$ updates $\mathbf{z}(t)$ inside the new basis, $\tilde{\mathbf{C}} = \mathbf{C}\mathbf{T}$ maps $\mathbf{z}(t)$ back into $\mathbf{x}(t)$ before reading out the sensors, and the direct bypass $\tilde{\mathbf{D}} = \mathbf{D}$ stays untouched because it never enters the state space.
+
+<ProofModal client:load title="Derivation of Similarity Transformation Laws">
+
+Because $\mathbf{T}$ is constant with respect to time, differentiating $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ yields $\dot{\mathbf{x}}(t) = \mathbf{T}\dot{\mathbf{z}}(t)$. Substituting both $\mathbf{x}(t)$ and $\dot{\mathbf{x}}(t)$ into the state-space equations $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) + \mathbf{B}\mathbf{u}(t)$ and $\mathbf{y}(t) = \mathbf{C}\mathbf{x}(t) + \mathbf{D}\mathbf{u}(t)$ from [First Order Differential State Equations](/dynamic-courses/systems-theory/01-state-models/01-first-order-differential-state-equations/) gives:
+
+$$
+\mathbf{T} \dot{\mathbf{z}}(t) = \mathbf{A} \mathbf{T} \mathbf{z}(t) + \mathbf{B} \mathbf{u}(t), \qquad \mathbf{y}(t) = \mathbf{C} \mathbf{T} \mathbf{z}(t) + \mathbf{D} \mathbf{u}(t)
+$$
 
 Premultiplying the differential equation on the left by $\mathbf{T}^{-1}$ uses $\mathbf{T}^{-1}\mathbf{T} = \mathbf{I}$ to isolate the derivative vector $\dot{\mathbf{z}}(t)$:
 
@@ -107,17 +120,23 @@ $$
 \end{aligned}
 $$
 
-Two state-space realizations $(\mathbf{A}, \mathbf{B}, \mathbf{C}, \mathbf{D})$ and $(\tilde{\mathbf{A}}, \tilde{\mathbf{B}}, \tilde{\mathbf{C}}, \tilde{\mathbf{D}})$ are therefore called **algebraically similar** (or coordinate-equivalent) if and only if there exists an invertible matrix $\mathbf{T}$ such that:
+Matching coefficients against $\dot{\mathbf{z}}(t) = \tilde{\mathbf{A}}\mathbf{z}(t) + \tilde{\mathbf{B}}\mathbf{u}(t)$ and $\mathbf{y}(t) = \tilde{\mathbf{C}}\mathbf{z}(t) + \tilde{\mathbf{D}}\mathbf{u}(t)$ yields $\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$, $\tilde{\mathbf{B}} = \mathbf{T}^{-1}\mathbf{B}$, $\tilde{\mathbf{C}} = \mathbf{C}\mathbf{T}$, and $\tilde{\mathbf{D}} = \mathbf{D}$.
 
-$$\tilde{\mathbf{A}} = \mathbf{T}^{-1} \mathbf{A} \mathbf{T}, \qquad \tilde{\mathbf{B}} = \mathbf{T}^{-1} \mathbf{B}, \qquad \tilde{\mathbf{C}} = \mathbf{C} \mathbf{T}, \qquad \tilde{\mathbf{D}} = \mathbf{D}$$
-
-In this dictionary, $\tilde{\mathbf{B}} = \mathbf{T}^{-1}\mathbf{B}$ projects the external input directions onto the new $\mathbf{z}$-basis, $\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$ updates $\mathbf{z}(t)$ inside the new basis, $\tilde{\mathbf{C}} = \mathbf{C}\mathbf{T}$ maps $\mathbf{z}(t)$ back into $\mathbf{x}(t)$ before reading out the sensors, and the direct bypass $\tilde{\mathbf{D}} = \mathbf{D}$ stays untouched because it never enters the state space.
+</ProofModal>
 
 ### Characteristic Polynomial Invariance
 
-When a coordinate change replaces $\mathbf{A}$ with $\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$, every individual entry of the matrix can change. If the system's natural decay rates and oscillation frequencies—its eigenvalues—depended on our arbitrary choice of coordinates, state-space stability analysis would be meaningless. We must prove that the characteristic polynomial and eigenvalue spectrum remain completely unchanged under any invertible coordinate transformation $\mathbf{T}$.
+When a coordinate change replaces $\mathbf{A}$ with $\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$, every individual entry of the matrix can change. Yet the **characteristic polynomial** $p(\lambda) = \det(\lambda\mathbf{I} - \mathbf{A})$ and the entire **eigenvalue spectrum** $\sigma(\mathbf{A})$ remain strictly invariant under any invertible similarity transformation $\mathbf{T}$:
 
-Consider the characteristic polynomial $\tilde{p}(\lambda) = \det(\lambda \mathbf{I} - \tilde{\mathbf{A}})$ of the transformed matrix. Writing the identity matrix as $\mathbf{I} = \mathbf{T}^{-1}\mathbf{I}\mathbf{T}$ lets us factor $\mathbf{T}^{-1}$ on the left and $\mathbf{T}$ on the right inside the determinant, after which Binet's determinant product rule $\det(\mathbf{P}\mathbf{Q}\mathbf{R}) = \det(\mathbf{P})\det(\mathbf{Q})\det(\mathbf{R})$ separates the scalar determinants:
+$$
+\boxed{\tilde{p}(\lambda) = \det(\lambda\mathbf{I} - \tilde{\mathbf{A}}) = \det(\lambda\mathbf{I} - \mathbf{A}) = p(\lambda), \qquad \sigma(\tilde{\mathbf{A}}) = \sigma(\mathbf{A})}
+$$
+
+Because $\tilde{p}(\lambda)$ and $p(\lambda)$ share the exact same coefficients for every power of $\lambda$, both the **trace** $\operatorname{Tr}(\tilde{\mathbf{A}}) = \operatorname{Tr}(\mathbf{A})$ (sum of eigenvalues) and the **determinant** $\det(\tilde{\mathbf{A}}) = \det(\mathbf{A})$ (product of eigenvalues) are also preserved. Physically, this invariance confirms that natural time constants, damping ratios, and internal stability belong to the physical hardware itself, never to the coordinate system chosen on paper.
+
+<ProofModal client:load title="Proof of Characteristic Polynomial Invariance">
+
+Consider the characteristic polynomial $\tilde{p}(\lambda) = \det(\lambda \mathbf{I} - \tilde{\mathbf{A}})$ of the transformed matrix $\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$. Writing the identity matrix as $\mathbf{I} = \mathbf{T}^{-1}\mathbf{I}\mathbf{T}$ lets us factor $\mathbf{T}^{-1}$ on the left and $\mathbf{T}$ on the right inside the determinant, after which Binet's determinant product rule $\det(\mathbf{P}\mathbf{Q}\mathbf{R}) = \det(\mathbf{P})\det(\mathbf{Q})\det(\mathbf{R})$ separates the scalar determinants:
 
 $$
 \begin{aligned}
@@ -127,15 +146,21 @@ $$
 \end{aligned}
 $$
 
-Because the nonzero scalar factors $\det(\mathbf{T})^{-1}$ and $\det(\mathbf{T})$ cancel each other out, $\tilde{p}(\lambda)$ and $p(\lambda)$ have the exact same coefficients for every power of $\lambda$. In particular, the **trace** $\operatorname{Tr}(\tilde{\mathbf{A}}) = \operatorname{Tr}(\mathbf{A})$ (sum of eigenvalues), the **determinant** $\det(\tilde{\mathbf{A}}) = \det(\mathbf{A})$ (product of eigenvalues), and the entire **eigenvalue spectrum** are strictly invariant:
+Because the nonzero scalar factors $\det(\mathbf{T})^{-1}$ and $\det(\mathbf{T})$ cancel identically, $\tilde{p}(\lambda) = p(\lambda)$ for all $\lambda \in \mathbb{C}$, so $\tilde{\mathbf{A}}$ and $\mathbf{A}$ share the same eigenvalues, trace, and determinant.
 
-$$\sigma(\tilde{\mathbf{A}}) = \sigma(\mathbf{A})$$
-
-Physically, this theorem confirms that natural time constants, damping ratios, and internal stability belong to the physical hardware itself, never to the coordinate system chosen on paper.
+</ProofModal>
 
 ### Transfer Function Invariance
 
-Just as internal natural frequencies must not depend on coordinate labels, the external relationship between actuator inputs $\mathbf{U}(s)$ and sensor outputs $\mathbf{Y}(s)$ measured at the system terminals cannot depend on internal coordinate axes. In [Transfer Function Matrix](/dynamic-courses/systems-theory/02-laplace-resolvent/04-transfer-function-matrix-invariants/), we will show from the Laplace transform that zero-initial-state inputs and outputs are linked by the transfer function matrix $\mathbf{W}(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D}$. Let us verify right now that $\mathbf{W}(s)$ is invariant under $\mathbf{x} = \mathbf{T}\mathbf{z}$.
+Just as internal natural frequencies must not depend on coordinate labels, the external relationship between actuator inputs $\mathbf{U}(s)$ and sensor outputs $\mathbf{Y}(s)$ measured at the system terminals cannot depend on internal coordinate axes. In [Transfer Function Matrix](/dynamic-courses/systems-theory/02-laplace-resolvent/04-transfer-function-matrix-invariants/), we will show from the Laplace transform that zero-initial-state inputs and outputs are linked by the transfer function matrix $\mathbf{W}(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D}$. Under any invertible similarity transformation $\mathbf{x} = \mathbf{T}\mathbf{z}$, this input-output map is strictly invariant:
+
+$$
+\boxed{\tilde{\mathbf{W}}(s) = \tilde{\mathbf{C}} (s\mathbf{I} - \tilde{\mathbf{A}})^{-1} \tilde{\mathbf{B}} + \tilde{\mathbf{D}} = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D} = \mathbf{W}(s)}
+$$
+
+Every external step response, impulse response, and frequency response is therefore completely blind to internal similarity transformations.
+
+<ProofModal client:load title="Proof of Transfer Function Invariance">
 
 Substituting $(\tilde{\mathbf{A}}, \tilde{\mathbf{B}}, \tilde{\mathbf{C}}, \tilde{\mathbf{D}}) = (\mathbf{T}^{-1}\mathbf{A}\mathbf{T}, \mathbf{T}^{-1}\mathbf{B}, \mathbf{C}\mathbf{T}, \mathbf{D})$ into $\tilde{\mathbf{W}}(s)$ and applying the three-matrix inverse rule $(\mathbf{P}\mathbf{Q}\mathbf{R})^{-1} = \mathbf{R}^{-1}\mathbf{Q}^{-1}\mathbf{P}^{-1}$ to $\left[\mathbf{T}^{-1}(s\mathbf{I} - \mathbf{A})\mathbf{T}\right]^{-1} = \mathbf{T}^{-1}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{T}$ yields:
 
@@ -149,7 +174,9 @@ $$
 \end{aligned}
 $$
 
-Notice how the right-multiplication by $\mathbf{T}$ in $\tilde{\mathbf{C}} = \mathbf{C}\mathbf{T}$ cancels against the $\mathbf{T}^{-1}$ emerging from the left of the inverted resolvent, while the $\mathbf{T}$ emerging from the right of the inverted resolvent cancels against $\tilde{\mathbf{B}} = \mathbf{T}^{-1}\mathbf{B}$. Every external step response, impulse response, and frequency response is therefore completely blind to internal similarity transformations.
+The right-multiplication by $\mathbf{T}$ in $\tilde{\mathbf{C}} = \mathbf{C}\mathbf{T}$ cancels against the $\mathbf{T}^{-1}$ emerging on the left of the inverted resolvent, while the $\mathbf{T}$ emerging on the right cancels against $\tilde{\mathbf{B}} = \mathbf{T}^{-1}\mathbf{B}$.
+
+</ProofModal>
 
 <StepCheck
   client:load
@@ -172,13 +199,25 @@ Suppose $\mathbf{A} \in \mathbb{R}^{n \times n}$ has $n$ linearly independent ri
 
 $$\mathbf{A} \mathbf{v}_i = \lambda_i \mathbf{v}_i, \qquad i = 1, 2, \dots, n$$
 
-Each eigenvector $\mathbf{v}_i$ defines an invariant direction in state space along which the matrix $\mathbf{A}$ acts by pure scalar multiplication $\lambda_i$. Assembling these $n$ eigenvectors side by side as columns defines the **Modal Matrix** $\mathbf{M}$:
+Each eigenvector $\mathbf{v}_i$ defines an invariant direction in state space along which the matrix $\mathbf{A}$ acts by pure scalar multiplication $\lambda_i$. Assembling these $n$ linearly independent eigenvectors side by side as columns defines the **Modal Matrix** $\mathbf{M}$ (with $\det(\mathbf{M}) \neq 0$), which diagonalizes $\mathbf{A}$ into the diagonal eigenvalue matrix $\mathbf{\Lambda}$:
 
-$$\mathbf{T} = \mathbf{M} = \begin{bmatrix} \mathbf{v}_1 & \mathbf{v}_2 & \dots & \mathbf{v}_n \end{bmatrix}$$
+$$
+\boxed{\mathbf{T} = \mathbf{M} = \begin{bmatrix} \mathbf{v}_1 & \mathbf{v}_2 & \dots & \mathbf{v}_n \end{bmatrix} \implies \tilde{\mathbf{A}} = \mathbf{M}^{-1} \mathbf{A} \mathbf{M} = \mathbf{\Lambda} = \operatorname{diag}(\lambda_1, \lambda_2, \dots, \lambda_n)}
+$$
 
-Because the $n$ eigenvectors are linearly independent, $\det(\mathbf{M}) \neq 0$, so $\mathbf{M}^{-1}$ exists. Multiplying $\mathbf{A}\mathbf{M}$ scales each column $\mathbf{v}_i$ by its own eigenvalue $\lambda_i$, which we can factor on the right as $\mathbf{M}$ times the diagonal eigenvalue matrix $\mathbf{\Lambda} = \operatorname{diag}(\lambda_1, \dots, \lambda_n)$:
+In these **modal coordinates** $\mathbf{z}(t) = \mathbf{M}^{-1}\mathbf{x}(t)$, every off-diagonal entry is zero, so the coupled state equation decouples into $n$ isolated scalar differential equations:
 
-$$\mathbf{A}\mathbf{M} = \begin{bmatrix} \mathbf{A}\mathbf{v}_1 & \mathbf{A}\mathbf{v}_2 & \dots & \mathbf{A}\mathbf{v}_n \end{bmatrix} = \begin{bmatrix} \lambda_1\mathbf{v}_1 & \lambda_2\mathbf{v}_2 & \dots & \lambda_n\mathbf{v}_n \end{bmatrix} = \mathbf{M} \mathbf{\Lambda}$$
+$$\dot{z}_i(t) = \lambda_i z_i(t) + \tilde{b}_i u(t), \qquad i = 1, \dots, n$$
+
+where $\tilde{b}_i$ is the $i$-th entry of $\tilde{\mathbf{B}} = \mathbf{M}^{-1}\mathbf{B}$. Physically, $\tilde{b}_i$ tells us how strongly the actuator excites mode $i$, $z_i(t)$ tracks the amplitude of mode $i$ evolving at natural rate $e^{\lambda_i t}$, and the $i$-th column of $\tilde{\mathbf{C}} = \mathbf{C}\mathbf{M}$ tells us how strongly mode $i$ appears in the sensor measurements.
+
+<ProofModal client:load title="Proof of Modal Matrix Diagonalization">
+
+Because the $n$ eigenvectors $\{\mathbf{v}_1, \dots, \mathbf{v}_n\}$ are linearly independent, $\det(\mathbf{M}) \neq 0$, so $\mathbf{M}^{-1}$ exists. Multiplying $\mathbf{A}\mathbf{M}$ column by column scales each eigenvector $\mathbf{v}_i$ by its own eigenvalue $\lambda_i$, which factors on the right as $\mathbf{M}$ times the diagonal eigenvalue matrix $\mathbf{\Lambda} = \operatorname{diag}(\lambda_1, \dots, \lambda_n)$:
+
+$$
+\mathbf{A}\mathbf{M} = \begin{bmatrix} \mathbf{A}\mathbf{v}_1 & \mathbf{A}\mathbf{v}_2 & \dots & \mathbf{A}\mathbf{v}_n \end{bmatrix} = \begin{bmatrix} \lambda_1\mathbf{v}_1 & \lambda_2\mathbf{v}_2 & \dots & \lambda_n\mathbf{v}_n \end{bmatrix} = \mathbf{M} \mathbf{\Lambda}
+$$
 
 Premultiplying both sides of $\mathbf{A}\mathbf{M} = \mathbf{M}\mathbf{\Lambda}$ on the left by $\mathbf{M}^{-1}$ diagonalizes the dynamic matrix:
 
@@ -191,11 +230,7 @@ $$
 \end{bmatrix}
 $$
 
-In these **modal coordinates** $\mathbf{z}(t) = \mathbf{M}^{-1}\mathbf{x}(t)$, every off-diagonal entry is zero, so the coupled state equation decouples into $n$ isolated scalar differential equations:
-
-$$\dot{z}_i(t) = \lambda_i z_i(t) + \tilde{b}_i u(t), \qquad i = 1, \dots, n$$
-
-where $\tilde{b}_i$ is the $i$-th entry of $\tilde{\mathbf{B}} = \mathbf{M}^{-1}\mathbf{B}$. Physically, $\tilde{b}_i$ tells us how strongly the actuator excites mode $i$, $z_i(t)$ tracks the amplitude of mode $i$ evolving at natural rate $e^{\lambda_i t}$, and the $i$-th column of $\tilde{\mathbf{C}} = \mathbf{C}\mathbf{M}$ tells us how strongly mode $i$ appears in the sensor measurements.
+</ProofModal>
 
 <Callout type="bridge" title="Body and Inertial Frames">
 
@@ -224,11 +259,6 @@ where $\mathbf{R}_{WB} \in SO(3)$ is the orthogonal rotation matrix parameterize
 2. **Find Eigenvectors:** For each $\lambda_i$, solve $(\lambda_i\mathbf{I} - \mathbf{A})\mathbf{v}_i = \mathbf{0}$ to obtain $n$ linearly independent eigenvectors.
 3. **Assemble & Invert $\mathbf{T}$:** Form $\mathbf{T} = [\mathbf{v}_1 \;\dots\; \mathbf{v}_n]$, confirm $\det(\mathbf{T}) \neq 0$, and compute $\mathbf{T}^{-1}$.
 4. **Transform Matrices:** Compute $\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T} = \mathbf{\Lambda}$, $\tilde{\mathbf{B}} = \mathbf{T}^{-1}\mathbf{B}$, and $\tilde{\mathbf{C}} = \mathbf{C}\mathbf{T}$.
-
-### Key Proofs
-
-- **Spectrum Invariance:** $\det(\lambda\mathbf{I} - \mathbf{T}^{-1}\mathbf{A}\mathbf{T}) = \det(\mathbf{T}^{-1})\det(\lambda\mathbf{I}-\mathbf{A})\det(\mathbf{T}) = \det(\lambda\mathbf{I}-\mathbf{A})$.
-- **Transfer Invariance:** Factoring $\mathbf{T}^{-1}$ and $\mathbf{T}$ out of $(s\mathbf{I} - \mathbf{T}^{-1}\mathbf{A}\mathbf{T})^{-1}$ cancels $\mathbf{T}\mathbf{T}^{-1} = \mathbf{I}$ against $\mathbf{C}\mathbf{T}$ and $\mathbf{T}^{-1}\mathbf{B}$.
 
 <Callout type="warning" title="Common Mistakes">
 

@@ -14,19 +14,25 @@ An unstable pole-zero cancellation hides an RHP mode inside the loop even when t
 
 How do you compute the stabilizing gain interval $(K_{\min}, K_{\max})$ from a symbolic Routh array?
 ?
-Enforce Stodola's bounds $a_i(K) > 0$ and solve $c_{k,1}(K) > 0$ for every Column 1 entry simultaneously.
+Intersect Stodola's bounds $a_i(K) > 0$ with $c_{k,1}(K) > 0$ for every Column 1 entry simultaneously.
 
 ---
 
-When a Column 1 entry is a rational expression $f(K)/g(K)$, why does stability reduce to checking only $f(K) > 0$?
+When a symbolic Column 1 entry has the rational form $f(K)/g(K)$, why does solving $f(K) > 0$ suffice to enforce positivity?
 ?
-Its denominator $g(K)$ is the pivot of the row above, which is already forced strictly positive by its own Column 1 inequality.
+The denominator $g(K)$ is a prior Column 1 pivot already forced strictly positive ($g(K) > 0$) by earlier inequalities.
 
 ---
 
-Which two boundary conditions correspond to closed-loop poles crossing the imaginary axis as $K$ varies?
+Which characteristic-polynomial condition signals a real closed-loop pole crossing the imaginary axis at $s = 0$ as $K$ varies?
 ?
-A real pole crosses at $s = 0$ when $a_0(K) = 0$, or a complex conjugate pair crosses at $\pm j\omega_{\text{osc}}$ when row $s^1$ vanishes.
+The constant term vanishes: $a_0(K) = 0$.
+
+---
+
+Which Routh table condition signals a complex conjugate pole pair crossing the imaginary axis at $\pm j\omega_{\text{osc}}$ as $K$ varies?
+?
+Row $s^1$ vanishes completely ($c_{1,1}(K_{\text{crit}}) = 0$).
 
 ---
 

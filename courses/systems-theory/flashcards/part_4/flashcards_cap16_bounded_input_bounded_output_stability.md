@@ -18,21 +18,21 @@ Absolute integrability of the impulse response ($L_1$ norm): $\|w\|_1 = \int_0^\
 
 ---
 
-What adversarial bounded input proves necessity of $\|w\|_1 < \infty$ over a horizon $T$?
-?
-Setting $u_T(t) = \operatorname{sgn}(w(T - t))$ ($|u_T| \le 1$) drives $y(T) = \int_0^T |w(\tau)|\,d\tau \to \infty$ if $\|w\|_1 = \infty$.
-
----
-
 What is the necessary and sufficient $s$-domain pole condition for BIBO stability of a rational transfer function $W(s)$?
 ?
 After cancelling any common numerator-denominator factors, every pole $p_k$ of reduced $W(s)$ satisfies $\operatorname{Re}(p_k) < 0$.
 
 ---
 
-Are an integrator $W(s) = 1/s$ or an undamped oscillator $W(s) = 1/(s^2 + \omega_0^2)$ BIBO stable?
+Is a pure integrator $W(s) = 1/s$ BIBO stable?
 ?
-No; they are internally simply stable, but their impulse responses are not absolutely integrable and bounded resonant inputs drive unbounded outputs.
+No; its impulse response $w(t) = 1(t)$ is not absolutely integrable ($\int_0^\infty |1(t)|\,dt = \infty$), so a bounded step input drives an unbounded ramp output.
+
+---
+
+Is an undamped oscillator $W(s) = 1/(s^2 + \omega_0^2)$ BIBO stable?
+?
+No; its impulse response $w(t) = \frac{1}{\omega_0}\sin(\omega_0 t)$ is not absolutely integrable, so a bounded resonant input $u(t) = \sin(\omega_0 t)$ drives unbounded secular output growth.
 
 ---
 

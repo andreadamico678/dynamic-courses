@@ -6,13 +6,19 @@ $$\mathbf{A}_{\text{cl}} = \mathbf{A} - \mathbf{B}\mathbf{K}$$
 
 ---
 
-For a single-input plant in Controllable Canonical Form $(\mathbf{A}_c, \mathbf{B}_c)$, what structure do $\mathbf{A}_c$ and $\mathbf{B}_c$ have?
+What is the structure of $\mathbf{A}_c$ in Controllable Canonical Form for $p(s) = s^n + \sum_{i=0}^{n-1} a_i s^i$?
 ?
-$\mathbf{A}_c$ has $1$s on the superdiagonal and $[-a_0, -a_1, \dots, -a_{n-1}]$ along its bottom row, while $\mathbf{B}_c = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}^T$.
+$\mathbf{A}_c$ has $1$s on the superdiagonal, $[-a_0, -a_1, \dots, -a_{n-1}]$ along its bottom row, and $0$s elsewhere.
 
 ---
 
-Why does subtracting $\mathbf{B}_c \mathbf{K}_c$ leave the first $n - 1$ rows of $\mathbf{A}_c$ unchanged and decouple every coefficient of $p_{\text{cl}}(s)$?
+What is the input vector $\mathbf{B}_c$ in Controllable Canonical Form?
+?
+$$\mathbf{B}_c = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}^T$$
+
+---
+
+Why does subtracting $\mathbf{B}_c \mathbf{K}_c$ from $\mathbf{A}_c$ leave the first $n - 1$ rows unchanged?
 ?
 Because $\mathbf{B}_c = [0, \dots, 0, 1]^T$ confines $\mathbf{B}_c \mathbf{K}_c$ exclusively to the bottom row, shifting each $a_i$ to $a_i + k_{ci}$ independently.
 

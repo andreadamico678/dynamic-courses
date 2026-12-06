@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -109,7 +110,7 @@ While $\mathbf{A}$ and $\mathbf{B}$ capture the internal mechanics of the carts,
 
 <Divider label="2 · Theory" />
 
-Every continuous-time LTI system can be written as a first-order vector differential equation paired with an algebraic output map. This section establishes the general state-space matrices, derives the companion canonical realization from an input-output ODE, and validates the multirotor pitch model against unit consistency.
+Every continuous-time LTI system can be written as a first-order vector differential equation paired with an algebraic output map. This section establishes the general state-space matrices, presents the companion canonical realization from an input-output ODE, and states the coordinate transformation law, with step-by-step algebraic derivations tucked into the proof modals.
 
 ### Dynamical State Definition
 
@@ -149,7 +150,25 @@ Consider a normalized single-input single-output (SISO) $n$-th order differentia
 
 $$y^{(n)}(t) + a_{n-1} y^{(n-1)}(t) + \dots + a_1 \dot{y}(t) + a_0 y(t) = b_0 u(t)$$
 
-Here $y^{(k)}(t) = \frac{d^k y(t)}{dt^k}$ denotes the $k$-th time derivative of the output, and $a_0, a_1, \dots, a_{n-1}, b_0$ are constant real coefficients. We construct the **phase-variable state vector** by chaining the output $y(t)$ and its first $n - 1$ time derivatives in ascending order:
+Here $y^{(k)}(t) = \frac{d^k y(t)}{dt^k}$ denotes the $k$-th time derivative of the output, and $a_0, a_1, \dots, a_{n-1}, b_0$ are constant real coefficients. Choosing the **phase-variable state vector** by chaining the output and its first $n - 1$ derivatives in ascending order—$x_1(t) = y(t)$, $x_2(t) = \dot{y}(t)$, $\dots$, $x_n(t) = y^{(n-1)}(t)$—directly produces the **Frobenius Companion Form**:
+
+$$
+\boxed{
+\begin{bmatrix} \dot{x}_1(t) \\ \dot{x}_2(t) \\ \vdots \\ \dot{x}_{n-1}(t) \\ \dot{x}_n(t) \end{bmatrix} = \begin{bmatrix}
+0 & 1 & 0 & \dots & 0 \\
+0 & 0 & 1 & \dots & 0 \\
+\vdots & \vdots & \vdots & \ddots & \vdots \\
+0 & 0 & 0 & \dots & 1 \\
+-a_0 & -a_1 & -a_2 & \dots & -a_{n-1}
+\end{bmatrix} \begin{bmatrix} x_1(t) \\ x_2(t) \\ \vdots \\ x_{n-1}(t) \\ x_n(t) \end{bmatrix} + \begin{bmatrix} 0 \\ 0 \\ \vdots \\ 0 \\ b_0 \end{bmatrix} u(t), \qquad y(t) = \begin{bmatrix} 1 & 0 & \dots & 0 \end{bmatrix} \mathbf{x}(t)
+}
+$$
+
+Notice that the coefficients $-a_0, -a_1, \dots, -a_{n-1}$ appear negated and ordered from lowest derivative ($x_1 = y$) to highest state derivative ($x_n = y^{(n-1)}$), with zero direct feedthrough ($D = 0$). Geometrically, the first $n - 1$ rows of the companion matrix $\mathbf{A}$ form a pure shift-register chain of integrators (with $1$s along the superdiagonal and zeros everywhere else), while the bottom row closes the feedback loop from all $n$ states back into the highest derivative $\dot{x}_n(t)$.
+
+<ProofModal client:load title="Derivation of Frobenius Companion Form">
+
+Construct the phase-variable state vector by assigning each successive time derivative of the output $y(t)$ up to order $n - 1$:
 
 $$
 \begin{aligned}
@@ -161,27 +180,17 @@ x_n(t) &= y^{(n-1)}(t) = \dot{x}_{n-1}(t)
 \end{aligned}
 $$
 
-By this chained definition, the derivative of each state $x_k(t)$ for $k = 1, 2, \dots, n - 1$ is simply the very next state variable $x_{k+1}(t)$. Only the last state $x_n(t) = y^{(n-1)}(t)$ differentiates into $y^{(n)}(t)$, which we express in terms of $x_1, \dots, x_n$ and $u(t)$ by moving all lower-derivative terms in the original ODE to the right-hand side:
+By this chained definition, the derivative of each state $x_k(t)$ for $k = 1, 2, \dots, n - 1$ is simply the very next state variable $x_{k+1}(t)$, which places a single $1$ on the superdiagonal of rows $1$ through $n - 1$ and $0$ in the input vector $\mathbf{B}$.
 
-$$\dot{x}_n(t) = y^{(n)}(t) = -a_0 x_1(t) - a_1 x_2(t) - \dots - a_{n-1} x_n(t) + b_0 u(t)$$
-
-Notice that the coefficients $-a_0, -a_1, \dots, -a_{n-1}$ appear negated and ordered from lowest derivative ($x_1 = y$) to highest state derivative ($x_n = y^{(n-1)}$). Stacking the $n - 1$ kinematic chain equations above this final dynamic row produces the **Frobenius Companion Form**:
+Only the last state $x_n(t) = y^{(n-1)}(t)$ differentiates into $y^{(n)}(t)$. Moving all lower-derivative terms in the normalized ODE $y^{(n)}(t) + a_{n-1} y^{(n-1)}(t) + \dots + a_1 \dot{y}(t) + a_0 y(t) = b_0 u(t)$ to the right-hand side and substituting $y^{(k)}(t) = x_{k+1}(t)$ gives:
 
 $$
-\begin{bmatrix} \dot{x}_1(t) \\ \dot{x}_2(t) \\ \vdots \\ \dot{x}_{n-1}(t) \\ \dot{x}_n(t) \end{bmatrix} = \begin{bmatrix}
-0 & 1 & 0 & \dots & 0 \\
-0 & 0 & 1 & \dots & 0 \\
-\vdots & \vdots & \vdots & \ddots & \vdots \\
-0 & 0 & 0 & \dots & 1 \\
--a_0 & -a_1 & -a_2 & \dots & -a_{n-1}
-\end{bmatrix} \begin{bmatrix} x_1(t) \\ x_2(t) \\ \vdots \\ x_{n-1}(t) \\ x_n(t) \end{bmatrix} + \begin{bmatrix} 0 \\ 0 \\ \vdots \\ 0 \\ b_0 \end{bmatrix} u(t)
+\dot{x}_n(t) = y^{(n)}(t) = -a_0 x_1(t) - a_1 x_2(t) - \dots - a_{n-1} x_n(t) + b_0 u(t)
 $$
 
-Because our first phase variable was chosen as $x_1(t) = y(t)$, the companion output equation simply reads out the first component of $\mathbf{x}(t)$ with zero feedthrough:
+Reading off the coefficients of $x_1, \dots, x_n$ forms the bottom row $\begin{bmatrix} -a_0 & -a_1 & \dots & -a_{n-1} \end{bmatrix}$ of $\mathbf{A}$ and puts $b_0$ in the last entry of $\mathbf{B}$. Finally, since $x_1(t) = y(t)$, the sensor readout selects the first component via $\mathbf{C} = \begin{bmatrix} 1 & 0 & \dots & 0 \end{bmatrix}$ and $D = 0$.
 
-$$y(t) = \begin{bmatrix} 1 & 0 & 0 & \dots & 0 \end{bmatrix} \mathbf{x}(t)$$
-
-Geometrically, the first $n - 1$ rows of the companion matrix $\mathbf{A}$ form a pure shift-register chain of integrators (with $1$s along the superdiagonal and zeros everywhere else), while the bottom row closes the feedback loop from all $n$ states back into the highest derivative $\dot{x}_n(t)$.
+</ProofModal>
 
 <Callout type="bridge" title="Multirotor Pitch Dynamics">
 
@@ -218,15 +227,29 @@ To formalize how any two valid state representations of the same system are rela
 
 $$\mathbf{x}(t) = \mathbf{T} \mathbf{z}(t) \iff \mathbf{z}(t) = \mathbf{T}^{-1} \mathbf{x}(t)$$
 
-Here the columns of $\mathbf{T}$ act as the new basis vectors expressed in the original coordinates. Because $\mathbf{T}$ is constant in time, differentiating $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ yields $\dot{\mathbf{x}}(t) = \mathbf{T}\dot{\mathbf{z}}(t)$. Substituting $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ and $\dot{\mathbf{x}}(t) = \mathbf{T}\dot{\mathbf{z}}(t)$ into the original state-space equations gives:
+Here the columns of $\mathbf{T}$ act as the new basis vectors expressed in the original coordinates. Expressing the dynamics and output equations in the new coordinates $\mathbf{z}(t)$ produces an equivalent transformed quadruple $(\tilde{\mathbf{A}}, \tilde{\mathbf{B}}, \tilde{\mathbf{C}}, \tilde{\mathbf{D}})$:
 
-$$\mathbf{T}\dot{\mathbf{z}}(t) = \mathbf{A}\mathbf{T}\mathbf{z}(t) + \mathbf{B}\mathbf{u}(t), \qquad \mathbf{y}(t) = \mathbf{C}\mathbf{T}\mathbf{z}(t) + \mathbf{D}\mathbf{u}(t)$$
+$$
+\boxed{\dot{\mathbf{z}}(t) = \tilde{\mathbf{A}}\mathbf{z}(t) + \tilde{\mathbf{B}}\mathbf{u}(t), \qquad \mathbf{y}(t) = \tilde{\mathbf{C}}\mathbf{z}(t) + \tilde{\mathbf{D}}\mathbf{u}(t), \qquad (\tilde{\mathbf{A}}, \tilde{\mathbf{B}}, \tilde{\mathbf{C}}, \tilde{\mathbf{D}}) = (\mathbf{T}^{-1}\mathbf{A}\mathbf{T}, \; \mathbf{T}^{-1}\mathbf{B}, \; \mathbf{C}\mathbf{T}, \; \mathbf{D})}
+$$
 
-Premultiplying the differential equation on the left by $\mathbf{T}^{-1}$ cancels $\mathbf{T}^{-1}\mathbf{T} = \mathbf{I}$ on the left-hand side and isolates $\dot{\mathbf{z}}(t)$:
+Here $\tilde{\mathbf{B}}$ expresses how inputs enter the new $\mathbf{z}$ coordinates, $\tilde{\mathbf{A}}$ evolves $\mathbf{z}(t)$ internally, and $\tilde{\mathbf{C}}$ translates $\mathbf{z}(t)$ back into the physical sensor output $\mathbf{y}(t)$. In [Coordinate Basis Similarity Transformations](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/), we will prove that this transformation leaves both the system eigenvalues and the input-output transfer function strictly invariant.
 
-$$\dot{\mathbf{z}}(t) = \underbrace{\left(\mathbf{T}^{-1} \mathbf{A} \mathbf{T}\right)}_{\tilde{\mathbf{A}}} \mathbf{z}(t) + \underbrace{\left(\mathbf{T}^{-1} \mathbf{B}\right)}_{\tilde{\mathbf{B}}} \mathbf{u}(t), \qquad \mathbf{y}(t) = \underbrace{\left(\mathbf{C} \mathbf{T}\right)}_{\tilde{\mathbf{C}}} \mathbf{z}(t) + \underbrace{\mathbf{D}}_{\tilde{\mathbf{D}}} \mathbf{u}(t)$$
+<ProofModal client:load title="Derivation of Transformed State Matrices">
 
-The transformed quadruple $(\tilde{\mathbf{A}}, \tilde{\mathbf{B}}, \tilde{\mathbf{C}}, \tilde{\mathbf{D}}) = (\mathbf{T}^{-1}\mathbf{A}\mathbf{T}, \mathbf{T}^{-1}\mathbf{B}, \mathbf{C}\mathbf{T}, \mathbf{D})$ is completely equivalent to $(\mathbf{A}, \mathbf{B}, \mathbf{C}, \mathbf{D})$: $\tilde{\mathbf{B}}$ expresses how inputs enter the new $\mathbf{z}$ coordinates, $\tilde{\mathbf{A}}$ evolves $\mathbf{z}(t)$ internally, and $\tilde{\mathbf{C}}$ translates $\mathbf{z}(t)$ back into the physical sensor output $\mathbf{y}(t)$. In [Coordinate Basis Similarity Transformations](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/), we will prove that this transformation leaves both the system eigenvalues and the input-output transfer function strictly invariant.
+Because $\mathbf{T} \in \mathbb{R}^{n \times n}$ is constant in time, differentiating $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ yields $\dot{\mathbf{x}}(t) = \mathbf{T}\dot{\mathbf{z}}(t)$. Substituting $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ and $\dot{\mathbf{x}}(t) = \mathbf{T}\dot{\mathbf{z}}(t)$ into the original state-space equations gives:
+
+$$
+\mathbf{T}\dot{\mathbf{z}}(t) = \mathbf{A}\mathbf{T}\mathbf{z}(t) + \mathbf{B}\mathbf{u}(t), \qquad \mathbf{y}(t) = \mathbf{C}\mathbf{T}\mathbf{z}(t) + \mathbf{D}\mathbf{u}(t)
+$$
+
+Premultiplying the differential equation on the left by $\mathbf{T}^{-1}$ (which exists because $\det(\mathbf{T}) \neq 0$) cancels $\mathbf{T}^{-1}\mathbf{T} = \mathbf{I}$ on the left-hand side and isolates $\dot{\mathbf{z}}(t)$:
+
+$$
+\dot{\mathbf{z}}(t) = \underbrace{\left(\mathbf{T}^{-1} \mathbf{A} \mathbf{T}\right)}_{\tilde{\mathbf{A}}} \mathbf{z}(t) + \underbrace{\left(\mathbf{T}^{-1} \mathbf{B}\right)}_{\tilde{\mathbf{B}}} \mathbf{u}(t), \qquad \mathbf{y}(t) = \underbrace{\left(\mathbf{C} \mathbf{T}\right)}_{\tilde{\mathbf{C}}} \mathbf{z}(t) + \underbrace{\mathbf{D}}_{\tilde{\mathbf{D}}} \mathbf{u}(t)
+$$
+
+</ProofModal>
 
 <Divider label="3 · Summary" />
 
@@ -244,11 +267,6 @@ The transformed quadruple $(\tilde{\mathbf{A}}, \tilde{\mathbf{B}}, \tilde{\math
 2. **Write Physical Laws:** Apply Newton's second law or Kirchhoff's laws to obtain coupled differential equations free of higher derivatives on the right-hand side.
 3. **Assign State Variables:** Pick physical states (positions/velocities) or phase variables ($x_1 = y, x_2 = \dot{y}, \dots, x_n = y^{(n-1)}$) and express every $\dot{x}_i$ as a linear combination of $\mathbf{x}$ and $\mathbf{u}$.
 4. **Extract Matrices:** Read off $\mathbf{A}$ and $\mathbf{B}$ row by row from $\dot{\mathbf{x}}$, then read $\mathbf{C}$ and $\mathbf{D}$ from the sensor output expression $\mathbf{y}$.
-
-### Key Proofs
-
-- **Companion Matrix Construction:** Differentiating $x_k = y^{(k-1)}$ yields $\dot{x}_k = x_{k+1}$ for $k < n$, while the $n$-th row isolates $y^{(n)}$ with negated coefficients $[-a_0, -a_1, \dots, -a_{n-1}]$.
-- **Coordinate Equivalence:** Substituting $\mathbf{x} = \mathbf{T}\mathbf{z}$ with $\det(\mathbf{T}) \neq 0$ leaves the input-output trajectory $\mathbf{y}(t)$ unchanged under $(\mathbf{T}^{-1}\mathbf{A}\mathbf{T}, \mathbf{T}^{-1}\mathbf{B}, \mathbf{C}\mathbf{T}, \mathbf{D})$.
 
 <Callout type="warning" title="Common Mistakes">
 

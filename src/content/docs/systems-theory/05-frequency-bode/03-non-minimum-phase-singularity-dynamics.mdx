@@ -10,6 +10,7 @@ import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
 import BodeExplorer from "@components/BodeExplorer.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -90,7 +91,7 @@ In the interactive simulator below, start at $K_B = 6$ with `RHP zero (1 − s/�
 
 <Divider label="2 · Theory" />
 
-When two causal systems share identical Bode magnitude plots, extra phase lag from right-half-plane singularities or transport delays governs closed-loop stability and step-response direction. This section formalizes minimum versus non-minimum phase classification, derives all-pass factorization and initial undershoot, proves why RHP zero cancellation destabilizes internal modes, and quantifies delay phase erosion.
+When two causal systems share identical Bode magnitude plots, extra phase lag from right-half-plane singularities or transport delays governs closed-loop stability and step-response direction. This section formalizes minimum versus non-minimum phase classification, states all-pass factorization and initial undershoot, explains why RHP zero cancellation destabilizes internal modes, and quantifies delay phase erosion, with formal derivations tucked into the proof modals.
 
 ### Minimum vs. Non-Minimum Phase
 
@@ -104,19 +105,35 @@ Bode's **Gain-Phase Integral Theorem** proves that for any minimum phase system,
 
 ### All-Pass Factorization
 
-To quantify the exact phase penalty caused by an RHP zero at $s = +\omega_z$ ($\omega_z > 0$), we can multiply and divide $L_{\text{NMP}}(s)$ by the mirrored LHP zero factor $(1 + s/\omega_z)$. This splits any RHP-zero plant into a cascade of two blocks:
+To quantify the exact phase penalty caused by an RHP zero at $s = +\omega_z$ ($\omega_z > 0$), multiply and divide $L_{\text{NMP}}(s)$ by the mirrored LHP zero factor $(1 + s/\omega_z)$ to split any RHP-zero plant into a cascade of a minimum-phase twin and an **all-pass filter** $A(s)$:
 
-$$L_{\text{NMP}}(s) = \underbrace{\left[L_{\text{NMP}}(s)\frac{1 + s/\omega_z}{1 - s/\omega_z}\right]}_{L_{\text{MP}}(s)} \cdot \underbrace{\left(\frac{1 - s/\omega_z}{1 + s/\omega_z}\right)}_{A(s)} = L_{\text{MP}}(s) \cdot A(s)$$
+$$\boxed{L_{\text{NMP}}(s) = L_{\text{MP}}(s) \cdot A(s), \qquad A(s) = \frac{1 - s/\omega_z}{1 + s/\omega_z}}$$
 
-Here $L_{\text{MP}}(s)$ is the minimum-phase twin (where the zero at $s = +\omega_z$ has been reflected to $s = -\omega_z$ in the LHP), and $A(s) = \frac{1 - s/\omega_z}{1 + s/\omega_z}$ contains a pole at $s = -\omega_z$ and a mirror zero at $s = +\omega_z$.
+Here $L_{\text{MP}}(s) = L_{\text{NMP}}(s)\frac{1 + s/\omega_z}{1 - s/\omega_z}$ reflects the zero from $s = +\omega_z$ to $s = -\omega_z$ in the LHP, while the all-pass factor $A(s)$ satisfies:
 
-Let us evaluate the magnitude and phase of $A(s)$ along the imaginary axis $s = j\omega$:
+$$|A(j\omega)| = 1 \;\; (0\text{ dB}) \;\; \forall \omega \ge 0, \qquad \arg A(j\omega) = -2\arctan\!\left(\frac{\omega}{\omega_z}\right)$$
 
-$$|A(j\omega)| = \frac{|1 - j(\omega/\omega_z)|}{|1 + j(\omega/\omega_z)|} = \frac{\sqrt{1 + (\omega/\omega_z)^2}}{\sqrt{1 + (\omega/\omega_z)^2}} = 1 \quad \forall \omega \ge 0$$
+Because $|A(j\omega)| = 1$ at every frequency, $A(s)$ passes all sinusoidal amplitudes unchanged. In phase, however, $\arg A(j\omega)$ starts at $0^\circ$ for $\omega \ll \omega_z$, drops through $-90^\circ$ at $\omega = \omega_z$, and reaches $-180^\circ$ for $\omega \gg \omega_z$—so flipping a single zero from $-\omega_z$ to $+\omega_z$ injects up to $180^\circ$ of extra phase lag while leaving the Bode magnitude diagram identical.
 
-$$\arg A(j\omega) = \arg\!\left(1 - j\frac{\omega}{\omega_z}\right) - \arg\!\left(1 + j\frac{\omega}{\omega_z}\right) = -\arctan\!\left(\frac{\omega}{\omega_z}\right) - \arctan\!\left(\frac{\omega}{\omega_z}\right) = -2\arctan\!\left(\frac{\omega}{\omega_z}\right)$$
+<ProofModal client:load title="All-Pass Filter Magnitude and Phase Derivation">
 
-Because $|A(j\omega)| = 1$ ($0\text{ dB}$) at every frequency, $A(s)$ is called an **all-pass filter**: it passes all sinusoidal amplitudes without attenuation or amplification. In phase, however, $\arg A(j\omega) = -2\arctan(\omega/\omega_z)$ starts at $0^\circ$ for $\omega \ll \omega_z$, drops through $-90^\circ$ at $\omega = \omega_z$, and reaches $-180^\circ$ for $\omega \gg \omega_z$. In other words, flipping a single zero from $s = -\omega_z$ to $s = +\omega_z$ injects up to $180^\circ$ of extra phase lag while leaving the Bode magnitude diagram completely unchanged.
+Evaluate the all-pass factor $A(s) = \frac{1 - s/\omega_z}{1 + s/\omega_z}$ along the imaginary axis $s = j\omega$ ($\omega \ge 0$, $\omega_z > 0$):
+
+1. **Unity Magnitude at Every Frequency:** Because $1 - j(\omega/\omega_z)$ and $1 + j(\omega/\omega_z)$ are complex conjugates, their moduli are equal:
+
+$$
+|A(j\omega)| = \frac{|1 - j(\omega/\omega_z)|}{|1 + j(\omega/\omega_z)|} = \frac{\sqrt{1 + (\omega/\omega_z)^2}}{\sqrt{1 + (\omega/\omega_z)^2}} = 1 \quad \forall \omega \ge 0
+$$
+
+2. **Doubled Phase Lag:** Subtracting the denominator angle from the numerator angle gives:
+
+$$
+\arg A(j\omega) = \arg\!\left(1 - j\frac{\omega}{\omega_z}\right) - \arg\!\left(1 + j\frac{\omega}{\omega_z}\right) = -\arctan\!\left(\frac{\omega}{\omega_z}\right) - \arctan\!\left(\frac{\omega}{\omega_z}\right) = -2\arctan\!\left(\frac{\omega}{\omega_z}\right)
+$$
+
+Thus $A(s)$ leaves $|L(j\omega)|$ unchanged while injecting $-2\arctan(\omega/\omega_z)$ of phase lag ($0^\circ \to -90^\circ$ at $\omega_z \to -180^\circ$).
+
+</ProofModal>
 
 On a hand-drawn Bode diagram, how do we sketch a single RHP zero factor $(1 - s/\omega_z)$ directly without factoring out $A(s)$?
 - **Magnitude:** $(1 - s/\omega_z)$ behaves **identically** to an LHP zero $(1 + s/\omega_z)$: its asymptotic slope breaks **upward by $+20\text{ dB/dec}$** at $\omega = \omega_z$, and the exact curve sits $+3.01\text{ dB}$ above the corner vertex.
@@ -129,24 +146,43 @@ How does a right-half-plane zero manifest in the time domain when you apply a un
 - **Aircraft Altitude Control:** Pulling back the elevator of a tail-controlled aircraft pushes the tail downward to pitch the nose up; before the wings build additional lift, that downward tail force momentarily pushes the center of mass *downward*.
 - **Hydroelectric & Boiler Drums:** Opening a steam valve drops drum pressure immediately, causing steam bubbles to expand and water level to swell upward before the depleted mass lowers the level.
 
-We can prove mathematically that any stable system with a single real RHP zero exhibits this initial reverse motion—called **initial undershoot**—using the **Final Value Theorem (FVT)** and **Initial Value Theorem (IVT)** from [Chapter 4](/dynamic-courses/systems-theory/02-laplace-resolvent/01-unilateral-laplace-transformation-primitives/). Consider a stable, strictly proper second-order transfer function with unit DC gain ($W(0) = 1$), two LHP poles at $-p_1, -p_2 < 0$ ($p_1, p_2 > 0$), and one RHP zero at $s = +z_0$ ($z_0 > 0$):
+Any stable, strictly proper second-order transfer function with unit DC gain ($W(0) = 1$), two LHP poles at $-p_1, -p_2 < 0$ ($p_1, p_2 > 0$), and one RHP zero at $s = +z_0$ ($z_0 > 0$),
 
 $$W(s) = \frac{1 - s/z_0}{(1 + s/p_1)(1 + s/p_2)}$$
 
-When excited by a unit step input $u(t) = \mathbb{1}(t)$ ($U(s) = 1/s$), the Laplace output is $Y(s) = W(s)/s$. Let us inspect the trajectory $y(t)$ at $t \to \infty$ and at $t = 0^+$:
+exhibits **initial undershoot** under a unit step input $u(t) = \mathbb{1}(t)$: the response starts continuously at $y(0^+) = 0$ and settles to $y(\infty) = +1$, yet launches with a strictly negative initial velocity:
+
+$$\boxed{\dot{y}(0^+) = -\frac{p_1 p_2}{z_0} < 0}$$
+
+Because $p_1, p_2, z_0 > 0$, the step response is forced to dip below zero ($y(t) < 0$) before reversing direction and climbing to $y(\infty) = +1$. Moreover, notice the denominator $z_0$ in $-\frac{p_1 p_2}{z_0}$: the closer the RHP zero $z_0$ sits to the origin (small $z_0$), the larger the ratio $p_1 p_2 / z_0$ becomes and the deeper the initial negative undershoot grows.
+
+<ProofModal client:load title="Initial Undershoot via Final and Initial Value Theorems">
+
+When $W(s) = \frac{1 - s/z_0}{(1 + s/p_1)(1 + s/p_2)}$ is excited by a unit step input $u(t) = \mathbb{1}(t)$ ($U(s) = 1/s$), the Laplace output is $Y(s) = W(s)/s$. Applying the Final and Initial Value Theorems ([Chapter 4](/dynamic-courses/systems-theory/02-laplace-resolvent/01-unilateral-laplace-transformation-primitives/)) determines the trajectory endpoints and initial slope:
 
 1. **Steady-State Value:** Since all poles of $sY(s) = W(s)$ lie strictly in the LHP ($-p_1, -p_2 < 0$), the Final Value Theorem applies:
-   $$y(\infty) = \lim_{s \to 0} s Y(s) = \lim_{s \to 0} W(s) = W(0) = +1$$
-   The output eventually settles to $+1$.
-2. **Initial Value:** Applying the Initial Value Theorem to $Y(s)$ gives:
-   $$y(0^+) = \lim_{s \to \infty} s Y(s) = \lim_{s \to \infty} \frac{1 - s/z_0}{(1 + s/p_1)(1 + s/p_2)} = 0$$
-   Because the denominator has degree $2$ and the numerator has degree $1$, the output starts continuously at $y(0^+) = 0$.
-3. **Initial Velocity $\dot{y}(0^+)$:** Recall from [Chapter 4](/dynamic-courses/systems-theory/02-laplace-resolvent/01-unilateral-laplace-transformation-primitives/) that the Laplace transform of the derivative $\dot{y}(t)$ is $\mathcal{L}\{\dot{y}(t)\} = s Y(s) - y(0^+) = W(s) - 0 = W(s)$. Applying the Initial Value Theorem to $\mathcal{L}\{\dot{y}(t)\}$ yields the initial slope at $t = 0^+$:
-   $$\dot{y}(0^+) = \lim_{s \to \infty} s\,\mathcal{L}\{\dot{y}(t)\} = \lim_{s \to \infty} s\,W(s) = \lim_{s \to \infty} \frac{s(1 - s/z_0)}{(1 + s/p_1)(1 + s/p_2)}$$
-   At high $s \to \infty$, keeping the leading $s^2$ terms in numerator and denominator gives:
-   $$\dot{y}(0^+) = \lim_{s \to \infty} \frac{-s^2 / z_0}{s^2 / (p_1 p_2)} = -\frac{p_1 p_2}{z_0} < 0$$
 
-Because $p_1, p_2, z_0 > 0$, the initial slope $\dot{y}(0^+)$ is strictly **negative**. Starting from $y(0^+) = 0$ with negative velocity $\dot{y}(0^+) < 0$, the step response is forced to dip below zero ($y(t) < 0$) before reversing direction and climbing to $y(\infty) = +1$. Moreover, notice the denominator $z_0$ in $-\frac{p_1 p_2}{z_0}$: the closer the RHP zero $z_0$ sits to the origin (small $z_0$), the larger the ratio $p_1 p_2 / z_0$ becomes and the deeper the initial negative undershoot grows.
+$$
+y(\infty) = \lim_{s \to 0} s Y(s) = \lim_{s \to 0} W(s) = W(0) = +1
+$$
+
+2. **Initial Value:** Applying the Initial Value Theorem to $Y(s)$ gives:
+
+$$
+y(0^+) = \lim_{s \to \infty} s Y(s) = \lim_{s \to \infty} \frac{1 - s/z_0}{(1 + s/p_1)(1 + s/p_2)} = 0
+$$
+
+Because the denominator has degree $2$ and the numerator has degree $1$, the output starts continuously at $y(0^+) = 0$.
+
+3. **Initial Velocity $\dot{y}(0^+)$:** Using $\mathcal{L}\{\dot{y}(t)\} = s Y(s) - y(0^+) = W(s) - 0 = W(s)$, apply the Initial Value Theorem to $\mathcal{L}\{\dot{y}(t)\}$:
+
+$$
+\dot{y}(0^+) = \lim_{s \to \infty} s\,\mathcal{L}\{\dot{y}(t)\} = \lim_{s \to \infty} s\,W(s) = \lim_{s \to \infty} \frac{s(1 - s/z_0)}{(1 + s/p_1)(1 + s/p_2)} = \lim_{s \to \infty} \frac{-s^2 / z_0}{s^2 / (p_1 p_2)} = -\frac{p_1 p_2}{z_0} < 0
+$$
+
+Starting from $y(0^+) = 0$ with negative slope $\dot{y}(0^+) < 0$, $y(t)$ must go negative before rising to $y(\infty) = +1$.
+
+</ProofModal>
 
 <figure>
   <img src="/dynamic-courses/diagrams/systems-theory/fig-nmp-step.svg" alt="Step response comparison showing minimum phase monotonic rise versus non-minimum phase initial negative undershoot before settling to 1" />
@@ -215,11 +251,6 @@ In flexible robotic arms with tip sensors (non-collocated sensing), structural t
 2. **Draft Magnitude Normally:** Sketch $|L(j\omega)|$ using unsigned corner frequencies ($\omega_z, \omega_p$); an RHP zero still bends slope upward by $+20\text{ dB/dec}$, and $e^{-sT_d}$ adds $0\text{ dB}$.
 3. **Subtract Non-Minimum Phase Lag:** For each RHP zero $(1 - s/\omega_z)$, draw a downward $-45^\circ/\text{dec}$ phase ramp across $[0.1\omega_z, 10\omega_z]$; for any delay $e^{-sT_d}$, subtract $\omega T_d (180^\circ/\pi)$ in degrees before computing $\varphi_m = 180^\circ + \angle L(j\omega_{gc})$.
 4. **Respect Internal Stability:** Never cancel an RHP zero $(1 - s/z_0)$ with an unstable controller pole $1/(1 - s/z_0)$.
-
-### Key Proofs
-
-- **All-pass decomposition:** Factor $L_{\text{NMP}}(s) = L_{\text{MP}}(s)\frac{1 - s/\omega_z}{1 + s/\omega_z}$ and prove $|A(j\omega)| = 1$ with $\arg A(j\omega) = -2\arctan(\omega/\omega_z)$.
-- **Undershoot via IVT:** For $W(s) = \frac{1 - s/z_0}{(1 + s/p_1)(1 + s/p_2)}$ under a unit step $Y(s) = W(s)/s$, show $y(\infty) = W(0) = +1$, $y(0^+) = 0$, and $\dot{y}(0^+) = \lim_{s\to\infty} s\,W(s) = -p_1 p_2 / z_0 < 0$.
 
 <Callout type="warning" title="Common Mistakes">
 1. **Cancelling RHP Zeros:** Putting $(1 - s/z_0)$ in the denominator of $C(s)$ hides an unstable pole $s = +z_0$ inside the loop, causing internal actuator signals to diverge under disturbances.

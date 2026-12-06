@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -84,7 +85,7 @@ Both the controllable-unobservable eigenvalue $\lambda_2 = -2$ and the uncontrol
 
 <Divider label="2 · Theory" />
 
-When a state-space model lacks full controllability or observability, intersecting and complementing their $\mathbf{A}$-invariant subspaces partitions the state space into four decoupled subsystems. This section constructs the four Kalman subspaces, proves block-triangular canonical structure and transfer-function isolation, and formalizes the pencil-on-paper two-block decomposition algorithms.
+When a state-space model lacks full controllability or observability, intersecting and complementing their $\mathbf{A}$-invariant subspaces partitions the state space into four decoupled subsystems. This section constructs the four Kalman subspaces, states the canonical block-triangular form and transfer-function isolation theorem, and formalizes the two-block decomposition algorithms, with rigorous derivations tucked into the proof modals.
 
 ### Four-Subspace State Partition
 
@@ -137,13 +138,7 @@ $$
 \mathbf{T} = \begin{bmatrix} \mathbf{T}_{co} & \mathbf{T}_{c\bar{o}} & \mathbf{T}_{\bar{c}o} & \mathbf{T}_{\bar{c}\bar{o}} \end{bmatrix}, \qquad \mathbf{x}(t) = \mathbf{T}\mathbf{z}(t) = \mathbf{T} \begin{bmatrix} \mathbf{z}_{co}(t) \\ \mathbf{z}_{c\bar{o}}(t) \\ \mathbf{z}_{\bar{c}o}(t) \\ \mathbf{z}_{\bar{c}\bar{o}}(t) \end{bmatrix}
 $$
 
-Applying the similarity transformation $\hat{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$, $\hat{\mathbf{B}} = \mathbf{T}^{-1}\mathbf{B}$, $\hat{\mathbf{C}} = \mathbf{C}\mathbf{T}$ from [Chapter 2](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/) forces specific block entries of $(\hat{\mathbf{A}}, \hat{\mathbf{B}}, \hat{\mathbf{C}})$ to vanish identically because of subspace invariance:
-- **Invariance of $\mathcal{X}_c$:** Because $\mathbf{A}\mathcal{X}_c \subseteq \mathcal{X}_c$ ($\mathcal{X}_c = \mathcal{X}_{co} \oplus \mathcal{X}_{c\bar{o}}$), multiplying $\mathbf{A}$ by any column in $\mathbf{T}_{co}$ or $\mathbf{T}_{c\bar{o}}$ produces a vector purely inside $\operatorname{span}(\mathbf{T}_{co}, \mathbf{T}_{c\bar{o}})$, with **zero** component along $\mathbf{T}_{\bar{c}o}$ or $\mathbf{T}_{\bar{c}\bar{o}}$. This forces the bottom-left $2 \times 2$ blocks (rows 3–4, columns 1–2) of $\hat{\mathbf{A}}$ to be $\mathbf{0}$.
-- **Invariance of $\mathcal{X}_{c\bar{o}}$:** Because $\mathbf{A}\mathcal{X}_{c\bar{o}} \subseteq \mathcal{X}_{c\bar{o}}$ ($\mathcal{X}_{c\bar{o}} = \mathcal{X}_c \cap \mathcal{X}_{no}$), multiplying $\mathbf{A}$ by $\mathbf{T}_{c\bar{o}}$ produces a vector purely inside $\operatorname{span}(\mathbf{T}_{c\bar{o}})$, forcing block $(1, 2)$ of $\hat{\mathbf{A}}$ to be $\mathbf{0}$.
-- **Invariance of $\mathcal{X}_{no}$:** Because $\mathbf{A}\mathcal{X}_{no} \subseteq \mathcal{X}_{no}$ ($\mathcal{X}_{no} = \mathcal{X}_{c\bar{o}} \oplus \mathcal{X}_{\bar{c}\bar{o}}$), multiplying $\mathbf{A}$ by $\mathbf{T}_{\bar{c}\bar{o}}$ produces a vector purely inside $\operatorname{span}(\mathbf{T}_{c\bar{o}}, \mathbf{T}_{\bar{c}\bar{o}})$, with zero component along $\mathbf{T}_{co}$ or $\mathbf{T}_{\bar{c}o}$. This forces blocks $(1, 4)$ and $(3, 4)$ of $\hat{\mathbf{A}}$ to be $\mathbf{0}$.
-- **Input and Output Containment:** Because $\operatorname{Im}(\mathbf{B}) \subseteq \mathcal{X}_c = \operatorname{span}(\mathbf{T}_{co}, \mathbf{T}_{c\bar{o}})$, the bottom two blocks of $\hat{\mathbf{B}}$ vanish ($\mathbf{B}_{\bar{c}o} = \mathbf{0}, \mathbf{B}_{\bar{c}\bar{o}} = \mathbf{0}$). Because $\mathcal{X}_{no} = \operatorname{span}(\mathbf{T}_{c\bar{o}}, \mathbf{T}_{\bar{c}\bar{o}}) \subseteq \ker(\mathbf{C})$, columns 2 and 4 of $\hat{\mathbf{C}}$ vanish ($\mathbf{C}\mathbf{T}_{c\bar{o}} = \mathbf{0}, \mathbf{C}\mathbf{T}_{\bar{c}\bar{o}} = \mathbf{0}$).
-
-Putting these structural zeros together yields the **Kalman Canonical Decomposition Theorem**:
+Applying the similarity transformation $\hat{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$, $\hat{\mathbf{B}} = \mathbf{T}^{-1}\mathbf{B}$, $\hat{\mathbf{C}} = \mathbf{C}\mathbf{T}$ ([Chapter 2](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/)) enforces structural zero blocks from $\mathbf{A}$-invariance of $\mathcal{X}_c$, $\mathcal{X}_{c\bar{o}}$, and $\mathcal{X}_{no}$ together with input/output containment ($\operatorname{Im}(\mathbf{B}) \subseteq \mathcal{X}_c$ and $\mathcal{X}_{no} \subseteq \ker(\mathbf{C})$), yielding the **Kalman Canonical Decomposition Theorem**:
 
 $$
 \hat{\mathbf{A}} = \begin{bmatrix}
@@ -162,7 +157,30 @@ $$
 \det(s\mathbf{I} - \mathbf{A}) = \det(s\mathbf{I} - \hat{\mathbf{A}}) = \det(s\mathbf{I} - \mathbf{A}_{co}) \det(s\mathbf{I} - \mathbf{A}_{c\bar{o}}) \det(s\mathbf{I} - \mathbf{A}_{\bar{c}o}) \det(s\mathbf{I} - \mathbf{A}_{\bar{c}\bar{o}})
 $$
 
-Let us now prove rigorously why **only** the controllable-observable block $(\mathbf{A}_{co}, \mathbf{B}_{co}, \mathbf{C}_{co})$ survives in the input-output transfer function matrix $W(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D}$. Recall from [Chapter 7](/dynamic-courses/systems-theory/02-laplace-resolvent/04-transfer-function-matrix-invariants/) that similarity transformations leave the transfer function strictly invariant: $W(s) = \hat{\mathbf{C}}(s\mathbf{I} - \hat{\mathbf{A}})^{-1}\hat{\mathbf{B}} + \mathbf{D}$. Partition $s\mathbf{I} - \hat{\mathbf{A}}$ into $2 \times 2$ super-blocks separating the controllable states $(\mathbf{z}_{co}, \mathbf{z}_{c\bar{o}})$ from the uncontrollable states $(\mathbf{z}_{\bar{c}o}, \mathbf{z}_{\bar{c}\bar{o}})$:
+<ProofModal client:load title="Block-Zero Structure from Subspace Invariance">
+
+Applying the basis change $\hat{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$, $\hat{\mathbf{B}} = \mathbf{T}^{-1}\mathbf{B}$, $\hat{\mathbf{C}} = \mathbf{C}\mathbf{T}$ forces specific block entries to vanish identically because of subspace invariance and containment:
+
+- **Invariance of $\mathcal{X}_c$:** Because $\mathbf{A}\mathcal{X}_c \subseteq \mathcal{X}_c$ ($\mathcal{X}_c = \mathcal{X}_{co} \oplus \mathcal{X}_{c\bar{o}}$), multiplying $\mathbf{A}$ by any column in $\mathbf{T}_{co}$ or $\mathbf{T}_{c\bar{o}}$ produces a vector purely inside $\operatorname{span}(\mathbf{T}_{co}, \mathbf{T}_{c\bar{o}})$, with **zero** component along $\mathbf{T}_{\bar{c}o}$ or $\mathbf{T}_{\bar{c}\bar{o}}$. This forces the bottom-left $2 \times 2$ blocks (rows 3–4, columns 1–2) of $\hat{\mathbf{A}}$ to be $\mathbf{0}$.
+- **Invariance of $\mathcal{X}_{c\bar{o}}$:** Because $\mathbf{A}\mathcal{X}_{c\bar{o}} \subseteq \mathcal{X}_{c\bar{o}}$ ($\mathcal{X}_{c\bar{o}} = \mathcal{X}_c \cap \mathcal{X}_{no}$), multiplying $\mathbf{A}$ by $\mathbf{T}_{c\bar{o}}$ produces a vector purely inside $\operatorname{span}(\mathbf{T}_{c\bar{o}})$, forcing block $(1, 2)$ of $\hat{\mathbf{A}}$ to be $\mathbf{0}$.
+- **Invariance of $\mathcal{X}_{no}$:** Because $\mathbf{A}\mathcal{X}_{no} \subseteq \mathcal{X}_{no}$ ($\mathcal{X}_{no} = \mathcal{X}_{c\bar{o}} \oplus \mathcal{X}_{\bar{c}\bar{o}}$), multiplying $\mathbf{A}$ by $\mathbf{T}_{\bar{c}\bar{o}}$ produces a vector purely inside $\operatorname{span}(\mathbf{T}_{c\bar{o}}, \mathbf{T}_{\bar{c}\bar{o}})$, with zero component along $\mathbf{T}_{co}$ or $\mathbf{T}_{\bar{c}o}$. This forces blocks $(1, 4)$ and $(3, 4)$ of $\hat{\mathbf{A}}$ to be $\mathbf{0}$.
+- **Input and Output Containment:** Because $\operatorname{Im}(\mathbf{B}) \subseteq \mathcal{X}_c = \operatorname{span}(\mathbf{T}_{co}, \mathbf{T}_{c\bar{o}})$, the bottom two blocks of $\hat{\mathbf{B}}$ vanish ($\mathbf{B}_{\bar{c}o} = \mathbf{0}, \mathbf{B}_{\bar{c}\bar{o}} = \mathbf{0}$). Because $\mathcal{X}_{no} = \operatorname{span}(\mathbf{T}_{c\bar{o}}, \mathbf{T}_{\bar{c}\bar{o}}) \subseteq \ker(\mathbf{C})$, columns 2 and 4 of $\hat{\mathbf{C}}$ vanish ($\mathbf{C}\mathbf{T}_{c\bar{o}} = \mathbf{0}, \mathbf{C}\mathbf{T}_{\bar{c}\bar{o}} = \mathbf{0}$).
+
+Because the $2 \times 2$ super-block partitioning separating $(\mathbf{z}_{co}, \mathbf{z}_{c\bar{o}})$ from $(\mathbf{z}_{\bar{c}o}, \mathbf{z}_{\bar{c}\bar{o}})$ is block upper-triangular and each diagonal super-block is itself block lower- or upper-triangular, the determinant $\det(s\mathbf{I} - \hat{\mathbf{A}})$ factors directly into the product of the four diagonal block determinants.
+
+</ProofModal>
+
+Because similarity transformations leave the input-output transfer function strictly invariant ($W(s) = \hat{\mathbf{C}}(s\mathbf{I} - \hat{\mathbf{A}})^{-1}\hat{\mathbf{B}} + \mathbf{D}$ from [Chapter 7](/dynamic-courses/systems-theory/02-laplace-resolvent/04-transfer-function-matrix-invariants/)), the structural zeros in $(\hat{\mathbf{A}}, \hat{\mathbf{B}}, \hat{\mathbf{C}})$ isolate the external input-output behavior **exclusively** to the controllable and observable subsystem $(\mathbf{A}_{co}, \mathbf{B}_{co}, \mathbf{C}_{co}, \mathbf{D})$:
+
+$$
+\boxed{W(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D} = \mathbf{C}_{co}(s\mathbf{I} - \mathbf{A}_{co})^{-1}\mathbf{B}_{co} + \mathbf{D}}
+$$
+
+All eigenvalues of $\mathbf{A}_{c\bar{o}}$, $\mathbf{A}_{\bar{c}o}$, and $\mathbf{A}_{\bar{c}\bar{o}}$ cancel out algebraically between $\operatorname{adj}(s\mathbf{I} - \mathbf{A})$ and $\det(s\mathbf{I} - \mathbf{A})$, leaving $W(s)$ completely blind to those hidden modes. Consequently, a state-space realization $(\mathbf{A}, \mathbf{B}, \mathbf{C}, \mathbf{D})$ is **minimal** (achieving the smallest possible state dimension $n = n_{co}$, called the **McMillan degree** of $W(s)$) if and only if it is both **completely controllable** and **completely observable**.
+
+<ProofModal client:load title="Transfer Function Isolation and Minimality">
+
+Partition $s\mathbf{I} - \hat{\mathbf{A}}$ into $2 \times 2$ super-blocks separating the controllable states $(\mathbf{z}_{co}, \mathbf{z}_{c\bar{o}})$ from the uncontrollable states $(\mathbf{z}_{\bar{c}o}, \mathbf{z}_{\bar{c}\bar{o}})$:
 
 $$
 s\mathbf{I} - \hat{\mathbf{A}} = \begin{bmatrix}
@@ -192,13 +210,9 @@ $$
 \hat{\mathbf{C}}(s\mathbf{I} - \hat{\mathbf{A}})^{-1}\hat{\mathbf{B}} = \begin{bmatrix} \mathbf{C}_{co} & \mathbf{0} & \mathbf{C}_{\bar{c}o} & \mathbf{0} \end{bmatrix} \begin{bmatrix} (s\mathbf{I} - \mathbf{A}_{co})^{-1}\mathbf{B}_{co} \\ \mathbf{\star} \\ \mathbf{0} \\ \mathbf{0} \end{bmatrix} = \mathbf{C}_{co}(s\mathbf{I} - \mathbf{A}_{co})^{-1}\mathbf{B}_{co}
 $$
 
-The zero in the second block of $\hat{\mathbf{C}}$ annihilates $\mathbf{\star}$, while the zeros in the bottom two blocks of $(s\mathbf{I} - \hat{\mathbf{A}})^{-1}\hat{\mathbf{B}}$ annihilate $\mathbf{C}_{\bar{c}o}$! We obtain Kalman's fundamental transfer function reduction:
+The zero in the second block of $\hat{\mathbf{C}}$ annihilates $\mathbf{\star}$, while the zeros in the bottom two blocks of $(s\mathbf{I} - \hat{\mathbf{A}})^{-1}\hat{\mathbf{B}}$ annihilate $\mathbf{C}_{\bar{c}o}$, leaving $W(s) = \mathbf{C}_{co}(s\mathbf{I} - \mathbf{A}_{co})^{-1}\mathbf{B}_{co} + \mathbf{D}$. Because removing any state outside $\mathcal{X}_{co}$ leaves $W(s)$ unchanged while $(\mathbf{A}_{co}, \mathbf{B}_{co}, \mathbf{C}_{co})$ cannot be reduced further without losing rank in $\mathcal{R}_{co}$ or $\mathcal{O}_{co}$, $n$ is minimal if and only if $n = n_{co}$.
 
-$$
-\boxed{W(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D} = \mathbf{C}_{co}(s\mathbf{I} - \mathbf{A}_{co})^{-1}\mathbf{B}_{co} + \mathbf{D}}
-$$
-
-The transfer function $W(s)$ depends **exclusively** on the controllable and observable subsystem $(\mathbf{A}_{co}, \mathbf{B}_{co}, \mathbf{C}_{co}, \mathbf{D})$. All eigenvalues of $\mathbf{A}_{c\bar{o}}$, $\mathbf{A}_{\bar{c}o}$, and $\mathbf{A}_{\bar{c}\bar{o}}$ cancel out algebraically between $\operatorname{adj}(s\mathbf{I} - \mathbf{A})$ and $\det(s\mathbf{I} - \mathbf{A})$. Consequently, a state-space realization $(\mathbf{A}, \mathbf{B}, \mathbf{C}, \mathbf{D})$ is **minimal** (achieving the smallest possible state dimension $n = n_{co}$, called the **McMillan degree** of $W(s)$) if and only if it is both **completely controllable** and **completely observable**.
+</ProofModal>
 
 ### Controllability Decomposition Algorithm
 
@@ -261,11 +275,6 @@ In collaborative robotic manipulators (such as Universal Robots arms), joint gea
 
 1. **Controllability Decomposition:** Take $r_c$ independent columns of $\mathcal{R}$ ($r_c < n$) as $\mathbf{T}_c$ on the **left**, complete $\mathbf{T} = [\mathbf{T}_c \; \mathbf{T}_{\bar{c}}]$ with $\det(\mathbf{T}) \neq 0$, and compute $\hat{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$, $\hat{\mathbf{B}} = \mathbf{T}^{-1}\mathbf{B}$. Verify $\hat{\mathbf{A}}_{21} = \mathbf{0}$ and $\hat{\mathbf{B}}_2 = \mathbf{0}$.
 2. **Observability Decomposition:** Solve $\mathcal{O}\mathbf{v} = \mathbf{0}$ for $\mathbf{T}_{\bar{o}}$ ($r_o < n$), place $\mathbf{T}_{\bar{o}}$ on the **right** in $\mathbf{T} = [\mathbf{T}_o \; \mathbf{T}_{\bar{o}}]$ with $\det(\mathbf{T}) \neq 0$, and compute $\hat{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$, $\hat{\mathbf{C}} = \mathbf{C}\mathbf{T}$. Verify $\hat{\mathbf{A}}_{12} = \mathbf{0}$ and $\hat{\mathbf{C}}_2 = \mathbf{0}$.
-
-### Key Proofs
-
-- **Transfer Function Invariance:** Block triangularity of $\hat{\mathbf{A}}$ alongside zero rows in $\hat{\mathbf{B}}$ and zero columns in $\hat{\mathbf{C}}$ guarantees $(s\mathbf{I} - \hat{\mathbf{A}})^{-1}$ transmits input to output strictly through $(s\mathbf{I} - \mathbf{A}_{co})^{-1}$.
-- **Minimality Criterion:** Eliminating any state outside $\mathcal{X}_{co}$ leaves $W(s)$ unchanged, so $n$ cannot be reduced further if and only if $\mathcal{X}_{co} = \mathbb{R}^n$ ($\operatorname{rank}(\mathcal{R}) = \operatorname{rank}(\mathcal{O}) = n$).
 
 <Callout type="warning" title="Common Mistakes">
 1. **Reversing Basis Column Order:** Put $\mathbf{T}_c = \operatorname{Im}(\mathcal{R})$ on the **left** ($\mathbf{T} = [\mathbf{T}_c \; \mathbf{T}_{\bar{c}}]$) for controllability, but put $\mathbf{T}_{\bar{o}} = \ker(\mathcal{O})$ on the **right** ($\mathbf{T} = [\mathbf{T}_o \; \mathbf{T}_{\bar{o}}]$) for observability.

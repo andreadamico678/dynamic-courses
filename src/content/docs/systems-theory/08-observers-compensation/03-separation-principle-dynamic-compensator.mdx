@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -75,7 +76,7 @@ Notice that the internal pole of the standalone compensator $C(s)$ sits at $s = 
 
 <Divider label="2 · Theory" />
 
-Interconnecting a state-feedback controller $\mathbf{K}$ with a Luenberger observer $\mathbf{L}$ creates a $2n$-dimensional output-feedback system whose spectral structure appears coupled at first glance. This section forms the composite $(\mathbf{x}, \hat{\mathbf{x}})$ equations, applies the error-coordinate similarity transformation to prove the Separation Principle, and derives the standalone dynamic compensator transfer function $C(s)$.
+Interconnecting a state-feedback controller $\mathbf{K}$ with a Luenberger observer $\mathbf{L}$ creates a $2n$-dimensional output-feedback system whose spectral structure appears coupled at first glance. This section forms the composite $(\mathbf{x}, \hat{\mathbf{x}})$ equations, states the Separation Principle in error coordinates (with similarity and cancellation proofs tucked into the modal), and derives the standalone dynamic compensator transfer function $C(s)$.
 
 ### Interconnected State Equations
 
@@ -111,30 +112,19 @@ In these $(\mathbf{x}, \hat{\mathbf{x}})$ coordinates, the $2n \times 2n$ closed
 
 ### The Separation Principle
 
-To uncover the true spectral structure of $\overline{\mathbf{A}}$, apply an invertible [similarity transformation](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/) that replaces the observer state $\hat{\mathbf{x}}(t)$ with the observer estimation error $\mathbf{e}(t) = \mathbf{x}(t) - \hat{\mathbf{x}}(t)$:
+To uncover the true spectral structure of $\overline{\mathbf{A}}$, apply the involutory [similarity transformation](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/) $\mathbf{T}_{\text{sep}}$ that replaces the observer state $\hat{\mathbf{x}}(t)$ with the estimation error $\mathbf{e}(t) = \mathbf{x}(t) - \hat{\mathbf{x}}(t)$:
 
 $$
-\begin{bmatrix} \mathbf{x}(t) \\ \mathbf{e}(t) \end{bmatrix} = \underbrace{\begin{bmatrix} \mathbf{I}_n & \mathbf{0} \\ \mathbf{I}_n & -\mathbf{I}_n \end{bmatrix}}_{\mathbf{T}_{\text{sep}}} \begin{bmatrix} \mathbf{x}(t) \\ \hat{\mathbf{x}}(t) \end{bmatrix}
+\begin{bmatrix} \mathbf{x}(t) \\ \mathbf{e}(t) \end{bmatrix} = \underbrace{\begin{bmatrix} \mathbf{I}_n & \mathbf{0} \\ \mathbf{I}_n & -\mathbf{I}_n \end{bmatrix}}_{\mathbf{T}_{\text{sep}}} \begin{bmatrix} \mathbf{x}(t) \\ \hat{\mathbf{x}}(t) \end{bmatrix}, \qquad (\mathbf{T}_{\text{sep}}^{-1} = \mathbf{T}_{\text{sep}})
 $$
 
-Notice that multiplying $\mathbf{T}_{\text{sep}}$ by itself gives $\mathbf{T}_{\text{sep}}^2 = \begin{bmatrix} \mathbf{I}_n & \mathbf{0} \\ \mathbf{0} & \mathbf{I}_n \end{bmatrix} = \mathbf{I}_{2n}$, so $\mathbf{T}_{\text{sep}}$ is involutory ($\mathbf{T}_{\text{sep}}^{-1} = \mathbf{T}_{\text{sep}}$, equivalently $\hat{\mathbf{x}}(t) = \mathbf{x}(t) - \mathbf{e}(t)$). Let us compute the transformed dynamics in $(\mathbf{x}, \mathbf{e})$ coordinates both via differential equations and via direct block-matrix multiplication:
-
-1. **Plant Error Coupling:** Substituting $\hat{\mathbf{x}}(t) = \mathbf{x}(t) - \mathbf{e}(t)$ into the control law $\mathbf{u}(t) = -\mathbf{K}(\mathbf{x}(t) - \mathbf{e}(t)) + \mathbf{v}(t)$ rewrites $\dot{\mathbf{x}}(t)$ as the ideal full-state feedback dynamics plus a transient error injection $\mathbf{B}\mathbf{K}\mathbf{e}(t)$:
-   $$
-   \dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) - \mathbf{B}\mathbf{K}\left(\mathbf{x}(t) - \mathbf{e}(t)\right) + \mathbf{B}\mathbf{v}(t) = (\mathbf{A} - \mathbf{B}\mathbf{K})\mathbf{x}(t) + \mathbf{B}\mathbf{K}\mathbf{e}(t) + \mathbf{B}\mathbf{v}(t)
-   $$
-2. **Autonomous Error Dynamics:** Subtracting $\dot{\hat{\mathbf{x}}}(t)$ from $\dot{\mathbf{x}}(t)$ cancels both $-\mathbf{B}\mathbf{K}\hat{\mathbf{x}}(t)$ and $+\mathbf{B}\mathbf{v}(t)$ identically:
-   $$
-   \dot{\mathbf{e}}(t) = \dot{\mathbf{x}}(t) - \dot{\hat{\mathbf{x}}}(t) = (\mathbf{A} - \mathbf{L}\mathbf{C})\left(\mathbf{x}(t) - \hat{\mathbf{x}}(t)\right) = (\mathbf{A} - \mathbf{L}\mathbf{C})\mathbf{e}(t)
-   $$
-
-Stacking these two vector equations (or computing $\mathbf{A}_{\text{total}} = \mathbf{T}_{\text{sep}}\overline{\mathbf{A}}\mathbf{T}_{\text{sep}}^{-1}$ and $\mathbf{B}_{\text{total}} = \mathbf{T}_{\text{sep}}\begin{bmatrix} \mathbf{B} \\ \mathbf{B} \end{bmatrix}$) produces the **block upper-triangular** closed-loop system:
+In $(\mathbf{x}, \mathbf{e})$ coordinates, $\mathbf{B}\mathbf{u}(t)$ cancels out of $\dot{\mathbf{e}}(t)$ and the composite closed-loop system becomes **block upper-triangular**:
 
 $$
 \boxed{\begin{bmatrix} \dot{\mathbf{x}}(t) \\ \dot{\mathbf{e}}(t) \end{bmatrix} = \underbrace{\begin{bmatrix} \mathbf{A} - \mathbf{B}\mathbf{K} & \mathbf{B}\mathbf{K} \\ \mathbf{0} & \mathbf{A} - \mathbf{L}\mathbf{C} \end{bmatrix}}_{\mathbf{A}_{\text{total}}} \begin{bmatrix} \mathbf{x}(t) \\ \mathbf{e}(t) \end{bmatrix} + \underbrace{\begin{bmatrix} \mathbf{B} \\ \mathbf{0} \end{bmatrix}}_{\mathbf{B}_{\text{total}}} \mathbf{v}(t), \qquad \mathbf{y}(t) = \begin{bmatrix} \mathbf{C} & \mathbf{0} \end{bmatrix} \begin{bmatrix} \mathbf{x}(t) \\ \mathbf{e}(t) \end{bmatrix}}
 $$
 
-Because $\mathbf{A}_{\text{total}} = \mathbf{T}_{\text{sep}}\overline{\mathbf{A}}\mathbf{T}_{\text{sep}}^{-1}$ is a similarity transformation of $\overline{\mathbf{A}}$ and its lower-left $n \times n$ block is identically $\mathbf{0}$, the determinant of $s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}$ factors cleanly into the product of its two $n \times n$ diagonal block determinants:
+Because $\mathbf{A}_{\text{total}}$ is block upper-triangular and related to $\overline{\mathbf{A}}$ by a similarity transformation, its characteristic polynomial factors into the product of the controller and observer polynomials:
 
 $$
 \boxed{\det(s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}) = \det\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})\right) \cdot \det\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C})\right) = p_c^*(s) \cdot p_o^*(s)}
@@ -143,16 +133,60 @@ $$
 This factorization establishes three foundational results known collectively as the **Separation Principle**:
 
 1. **Complete Eigenvalue Decoupling:** The $2n$ eigenvalues of the interconnected closed-loop system are the exact union of the $n$ state-feedback controller eigenvalues and the $n$ Luenberger observer eigenvalues:
+
    $$
    \sigma(\mathbf{A}_{\text{total}}) = \sigma(\mathbf{A} - \mathbf{B}\mathbf{K}) \cup \sigma(\mathbf{A} - \mathbf{L}\mathbf{C})
    $$
+
    Inserting the observer into the state-feedback loop does *not* move a single controller eigenvalue, and closing the controller loop does *not* move a single observer eigenvalue. You can synthesize $\mathbf{K}$ (via Chapter 25) and $\mathbf{L}$ (via Chapter 28) completely independently.
-2. **Reference-to-Output Transfer Function Invariance:** Look at the input and output matrices in $(\mathbf{x}, \mathbf{e})$ coordinates: $\mathbf{B}_{\text{total}} = \begin{bmatrix} \mathbf{B} \\ \mathbf{0} \end{bmatrix}$ has zero entry into the error dynamics $\dot{\mathbf{e}}$, and $\mathbf{C}_{\text{total}} = \begin{bmatrix} \mathbf{C} & \mathbf{0} \end{bmatrix}$ reads only $\mathbf{x}$. By [Kalman Canonical Decomposition](/dynamic-courses/systems-theory/06-kalman-structure/03-kalman-canonical-subspace-decomposition/), the $n$ estimation error modes $\mathbf{e}(t)$ are completely **uncontrollable** from the reference command $\mathbf{v}(t)$! Consequently, all $n$ observer poles $p_o^*(s)$ cancel identically in the closed-loop transfer function matrix from $\mathbf{V}(s)$ to $\mathbf{Y}(s)$:
+2. **Reference-to-Output Transfer Function Invariance:** In $(\mathbf{x}, \mathbf{e})$ coordinates, $\mathbf{B}_{\text{total}} = \begin{bmatrix} \mathbf{B} \\ \mathbf{0} \end{bmatrix}$ has zero entry into the error dynamics $\dot{\mathbf{e}}$, and $\mathbf{C}_{\text{total}} = \begin{bmatrix} \mathbf{C} & \mathbf{0} \end{bmatrix}$ reads only $\mathbf{x}$. By [Kalman Canonical Decomposition](/dynamic-courses/systems-theory/06-kalman-structure/03-kalman-canonical-subspace-decomposition/), the $n$ estimation error modes $\mathbf{e}(t)$ are completely **uncontrollable** from the reference command $\mathbf{v}(t)$, so all $n$ observer poles cancel identically in the closed-loop transfer function matrix from $\mathbf{V}(s)$ to $\mathbf{Y}(s)$:
+
    $$
    \mathbf{W}_{\text{CL}}(s) = \mathbf{C}_{\text{total}}(s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}})^{-1}\mathbf{B}_{\text{total}} = \mathbf{C}\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})\right)^{-1}\mathbf{B}
    $$
+
    For zero initial estimation error $\mathbf{e}(0) = \mathbf{0}$, the forced response to any command $\mathbf{v}(t)$ is *100% identical* to ideal full-state feedback.
 3. **Transient Coupling via $\mathbf{B}\mathbf{K}\mathbf{e}(t)$:** Whenever $\mathbf{e}(0) = \mathbf{x}(0) - \hat{\mathbf{x}}(0) \neq \mathbf{0}$, the off-diagonal block $\mathbf{B}\mathbf{K}$ injects the decaying error $\mathbf{B}\mathbf{K}e^{(\mathbf{A}-\mathbf{L}\mathbf{C})t}\mathbf{e}(0)$ as a forcing disturbance into $\dot{\mathbf{x}}(t)$. Choosing observer poles $2\text{–}5\times$ faster than controller poles ensures that $\mathbf{e}(t)$ vanishes before it can noticeably deflect the physical trajectory $\mathbf{x}(t)$.
+
+<ProofModal client:load title="Block-Triangular Similarity and Transfer-Function Cancellation Proof">
+
+First verify that $\mathbf{T}_{\text{sep}}$ is its own inverse:
+
+$$
+\mathbf{T}_{\text{sep}}^2 = \begin{bmatrix} \mathbf{I}_n & \mathbf{0} \\ \mathbf{I}_n & -\mathbf{I}_n \end{bmatrix} \begin{bmatrix} \mathbf{I}_n & \mathbf{0} \\ \mathbf{I}_n & -\mathbf{I}_n \end{bmatrix} = \begin{bmatrix} \mathbf{I}_n & \mathbf{0} \\ \mathbf{I}_n - \mathbf{I}_n & \mathbf{I}_n \end{bmatrix} = \mathbf{I}_{2n} \implies \mathbf{T}_{\text{sep}}^{-1} = \mathbf{T}_{\text{sep}}
+$$
+
+Equivalently, $\hat{\mathbf{x}}(t) = \mathbf{x}(t) - \mathbf{e}(t)$. Substituting $\hat{\mathbf{x}} = \mathbf{x} - \mathbf{e}$ into $\dot{\mathbf{x}}$ and subtracting $\dot{\hat{\mathbf{x}}}$ from $\dot{\mathbf{x}}$ yields:
+
+$$
+\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) - \mathbf{B}\mathbf{K}\left(\mathbf{x}(t) - \mathbf{e}(t)\right) + \mathbf{B}\mathbf{v}(t) = (\mathbf{A} - \mathbf{B}\mathbf{K})\mathbf{x}(t) + \mathbf{B}\mathbf{K}\mathbf{e}(t) + \mathbf{B}\mathbf{v}(t)
+$$
+
+$$
+\dot{\mathbf{e}}(t) = \dot{\mathbf{x}}(t) - \dot{\hat{\mathbf{x}}}(t) = (\mathbf{A} - \mathbf{L}\mathbf{C})\left(\mathbf{x}(t) - \hat{\mathbf{x}}(t)\right) = (\mathbf{A} - \mathbf{L}\mathbf{C})\mathbf{e}(t)
+$$
+
+Equivalently, direct block multiplication gives $\mathbf{A}_{\text{total}} = \mathbf{T}_{\text{sep}}\overline{\mathbf{A}}\mathbf{T}_{\text{sep}}^{-1}$ and $\mathbf{B}_{\text{total}} = \mathbf{T}_{\text{sep}}\begin{bmatrix} \mathbf{B} \\ \mathbf{B} \end{bmatrix} = \begin{bmatrix} \mathbf{B} \\ \mathbf{0} \end{bmatrix}$. Because similarity transformations preserve characteristic polynomials and the lower-left $n \times n$ block of $s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}$ is identically $\mathbf{0}$, the determinant factors cleanly:
+
+$$
+\det(s\mathbf{I}_{2n} - \overline{\mathbf{A}}) = \det(s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}) = \det\begin{bmatrix} s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K}) & -\mathbf{B}\mathbf{K} \\ \mathbf{0} & s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C}) \end{bmatrix} = p_c^*(s) \cdot p_o^*(s)
+$$
+
+Finally, inverting the block upper-triangular matrix $s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}$ gives:
+
+$$
+(s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}})^{-1} = \begin{bmatrix} \left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})\right)^{-1} & \left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})\right)^{-1}\mathbf{B}\mathbf{K}\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C})\right)^{-1} \\ \mathbf{0} & \left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C})\right)^{-1} \end{bmatrix}
+$$
+
+Multiplying on the left by $\begin{bmatrix} \mathbf{C} & \mathbf{0} \end{bmatrix}$ and on the right by $\begin{bmatrix} \mathbf{B} \\ \mathbf{0} \end{bmatrix}$ isolates the $(1, 1)$ block exclusively:
+
+$$
+\mathbf{W}_{\text{CL}}(s) = \begin{bmatrix} \mathbf{C} & \mathbf{0} \end{bmatrix} (s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}})^{-1} \begin{bmatrix} \mathbf{B} \\ \mathbf{0} \end{bmatrix} = \mathbf{C}\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})\right)^{-1}\mathbf{B}
+$$
+
+proving that every observer pole cancels identically from the command-to-output transfer matrix.
+
+</ProofModal>
 
 ### Dynamic Compensator Transfer Function
 
@@ -217,11 +251,6 @@ Because the composite error matrix is block upper-triangular, an asymptotically 
 2. Design $\mathbf{K}$ independently to place $\sigma(\mathbf{A} - \mathbf{B}\mathbf{K})$ at desired controller poles.
 3. Design $\mathbf{L}$ independently to place $\sigma(\mathbf{A} - \mathbf{L}\mathbf{C})$ roughly $2\text{–}5\times$ faster than controller poles.
 4. Assemble $\mathbf{A}_{\text{comp}} = \mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C}$ and form $C(s) = \mathbf{K}(s\mathbf{I} - \mathbf{A}_{\text{comp}})^{-1}\mathbf{L}$.
-
-### Key Proofs
-
-- **Block-Triangular Similarity:** Transforming $\begin{bmatrix} \mathbf{x} \\ \hat{\mathbf{x}} \end{bmatrix} \mapsto \begin{bmatrix} \mathbf{x} \\ \mathbf{e} \end{bmatrix}$ eliminates $\mathbf{L}\mathbf{C}$ from the bottom-left block because $\mathbf{B}\mathbf{u}$ cancels in $\dot{\mathbf{x}} - \dot{\hat{\mathbf{x}}}$.
-- **Characteristic Factorization:** The determinant of any block upper-triangular matrix equals the product of its diagonal block determinants, giving $\det(s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}) = p_c^*(s) p_o^*(s)$.
 
 <Callout type="warning" title="Common Mistakes">
 1. **Compensator vs. Closed-Loop Poles:** The eigenvalues of $\mathbf{A}_{\text{comp}} = \mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C}$ are the *open-loop poles of $C(s)$* (which can even be unstable!), **not** the closed-loop poles $\sigma(\mathbf{A}-\mathbf{B}\mathbf{K}) \cup \sigma(\mathbf{A}-\mathbf{L}\mathbf{C})$.

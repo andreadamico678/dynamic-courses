@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -56,7 +57,7 @@ Consider two systems that show why internal Lyapunov stability and external **BI
 
 <Divider label="2 · Theory" />
 
-External stability asks whether every bounded input yields a bounded output from zero initial state, without inspecting internal modes directly. This section proves the $L_1$ impulse-response criterion, connects BIBO stability to reduced transfer poles, and establishes minimality as the bridge to internal asymptotic stability.
+External stability asks whether every bounded input yields a bounded output from zero initial state, without inspecting internal modes directly. This section states the $L_1$ impulse-response criterion, connects BIBO stability to reduced transfer poles, and establishes minimality as the bridge to internal asymptotic stability, with formal proofs tucked into the proof modals.
 
 ### External Boundedness Definition
 
@@ -68,27 +69,63 @@ for finite constants $M_u, M_y > 0$.
 
 ### Time-Domain and Frequency Criteria
 
-From the convolution integral $y(t) = \int_0^t w(\tau) u(t - \tau)\,d\tau$, applying the triangle inequality whenever $|u(t)| \le M_u$ gives:
-
-$$|y(t)| \le \int_0^t |w(\tau)|\,|u(t - \tau)|\,d\tau \le M_u \int_0^t |w(\tau)|\,d\tau \le M_u \int_0^\infty |w(\tau)|\,d\tau$$
-
-Thus **absolute integrability** of the impulse response ($L_1$ norm) is sufficient to guarantee $|y(t)| \le M_u \|w\|_1 < \infty$:
+In the time domain, a continuous-time LTI system is BIBO stable **if and only if** its impulse response $w(t)$ is **absolutely integrable** ($L_1$ integrable):
 
 $$\boxed{\|w\|_1 = \int_0^\infty |w(t)| \, dt < \infty}$$
 
-To prove necessity, suppose $\|w\|_1 = \infty$. For any chosen horizon $T > 0$, construct the unit-bounded adversarial input $u_T(t) = \operatorname{sgn}(w(T - t))$ for $0 \le t \le T$ (so $|u_T(t)| \le 1$). At time $t = T$, the output becomes $y(T) = \int_0^T w(\tau)\operatorname{sgn}(w(\tau))\,d\tau = \int_0^T |w(\tau)|\,d\tau$, which grows without bound as $T \to \infty$.
+Whenever $\|w\|_1 < \infty$, every bounded input $|u(t)| \le M_u$ produces a bounded output satisfying $|y(t)| \le M_u \|w\|_1 < \infty$ for all $t \ge 0$.
 
-In the Laplace domain, reduce a rational transfer function $W(s) = N(s)/D(s)$ to coprime form (canceling any common factors between numerator and denominator). Partial fraction expansion decomposes $w(t)$ into modes $t^k e^{p_k t}$ for each pole $p_k$. When $\operatorname{Re}(p_k) < 0$, exponential decay tames any polynomial factor ($\int_0^\infty t^k e^{-|\sigma_k|t}\,dt = \frac{k!}{|\sigma_k|^{k+1}} < \infty$). By contrast, any pole on the imaginary axis ($\operatorname{Re}(p_k) = 0$, such as $1(t)$ or $\cos(\omega_0 t)$) or in the RHP ($\operatorname{Re}(p_k) > 0$) has an infinite $L_1$ integral. Therefore, a rational LTI system is BIBO stable **if and only if** all poles of reduced $W(s)$ lie strictly in the open left-half plane:
+In the Laplace domain, reduce a rational transfer function $W(s) = N(s)/D(s)$ to coprime form by canceling any common factors between numerator and denominator. Because LHP modes $t^k e^{-|\sigma_k|t}$ decay exponentially while any pole on the imaginary axis ($\operatorname{Re}(p_k) = 0$) or in the RHP ($\operatorname{Re}(p_k) > 0$) fails absolute integrability, a rational LTI system is BIBO stable **if and only if** every pole of the reduced transfer function $W(s)$ lies strictly in the open left-half plane:
 
 $$\boxed{\operatorname{Re}(p_k) < 0 \quad \forall k}$$
 
+<ProofModal client:load title="Sufficiency and Necessity of the L1 Impulse Criterion">
+
+**1. Sufficiency ($\|w\|_1 < \infty \implies$ BIBO stable):** Starting from zero initial state, the forced output is $y(t) = \int_0^t w(\tau) u(t - \tau) \, d\tau$. For any input satisfying $\sup_{t \ge 0} |u(t)| \le M_u < \infty$, the triangle inequality gives:
+
+$$
+|y(t)| \le \int_0^t |w(\tau)|\,|u(t - \tau)|\,d\tau \le M_u \int_0^t |w(\tau)|\,d\tau \le M_u \int_0^\infty |w(\tau)|\,d\tau = M_u \|w\|_1 < \infty
+$$
+
+**2. Necessity (BIBO stable $\implies \|w\|_1 < \infty$):** Assume by contradiction that $\|w\|_1 = \int_0^\infty |w(\tau)|\,d\tau = \infty$. For any chosen horizon $T > 0$, construct the bounded test input $u_T(t) = \operatorname{sgn}(w(T - t))$ for $0 \le t \le T$ (and $0$ otherwise), which satisfies $|u_T(t)| \le 1$ everywhere. Evaluating the output at $t = T$ yields:
+
+$$
+y(T) = \int_0^T w(\tau)\,\operatorname{sgn}(w(\tau))\,d\tau = \int_0^T |w(\tau)|\,d\tau
+$$
+
+As $T \to \infty$, $y(T) \to \|w\|_1 = \infty$ despite $|u_T(t)| \le 1$, proving the system cannot be BIBO stable.
+
+**3. Rational Transfer Poles:** Partial fraction expansion of reduced $W(s)$ decomposes $w(t)$ into a finite sum of modes $t^k e^{p_k t}$. For every pole with $\sigma_k = \operatorname{Re}(p_k) < 0$, repeated integration by parts gives:
+
+$$
+\int_0^\infty \left|t^k e^{p_k t}\right| dt = \int_0^\infty t^k e^{-|\sigma_k|t}\,dt = \frac{k!}{|\sigma_k|^{k+1}} < \infty
+$$
+
+Conversely, any pole with $\operatorname{Re}(p_k) \ge 0$ yields a mode whose magnitude does not decay exponentially ($\ge t^k$ or $|\cos(\omega_0 t)|$), causing $\int_0^\infty |w(t)|\,dt = \infty$.
+
+</ProofModal>
+
 ### Internal vs. BIBO Equivalence
 
-Because $W(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D} = \frac{\mathbf{C}\operatorname{adj}(s\mathbf{I} - \mathbf{A})\mathbf{B}}{\det(s\mathbf{I} - \mathbf{A})} + \mathbf{D}$, every pole of $W(s)$ must be a root of $\det(s\mathbf{I} - \mathbf{A}) = 0$, unless a factor cancels with the numerator. Hence the poles of $W(s)$ are always a **subset** of the eigenvalues of $\mathbf{A}$:
+Because $W(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D}$, every pole of $W(s)$ is an eigenvalue of $\mathbf{A}$ unless a pole-zero cancellation removes it. Consequently, $\operatorname{poles}(W(s)) \subseteq \sigma(\mathbf{A})$, giving three structural rules:
 
 1. **Internal Implies BIBO:** If every eigenvalue of $\mathbf{A}$ satisfies $\operatorname{Re}(\lambda_i) < 0$, then every pole of $W(s)$—being a subset of $\sigma(\mathbf{A})$—must also satisfy $\operatorname{Re}(p_k) < 0$.
 2. **BIBO Without Internal Stability:** An unstable eigenvalue ($\operatorname{Re}(\lambda_i) \ge 0$) can cancel out of $W(s)$ if that mode is either **uncontrollable** (cannot be excited by $\mathbf{B}$) or **unobservable** (cannot be seen by $\mathbf{C}$), leaving $W(s)$ BIBO stable while internal states diverge.
 3. **Minimality Equivalence:** Internal asymptotic stability is equivalent to BIBO stability **if and only if** the state-space realization $(\mathbf{A}, \mathbf{B}, \mathbf{C})$ is **minimal** (both completely controllable and completely observable), because minimality guarantees zero pole-zero cancellations.
+
+<ProofModal client:load title="Resolvent Pole Inclusion and Minimality Equivalence">
+
+Expanding the matrix inverse in $W(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D}$ via the adjugate formula $(s\mathbf{I} - \mathbf{A})^{-1} = \frac{\operatorname{adj}(s\mathbf{I} - \mathbf{A})}{\det(s\mathbf{I} - \mathbf{A})}$ expresses the transfer matrix as:
+
+$$
+W(s) = \frac{\mathbf{C}\operatorname{adj}(s\mathbf{I} - \mathbf{A})\mathbf{B} + \mathbf{D}\det(s\mathbf{I} - \mathbf{A})}{\det(s\mathbf{I} - \mathbf{A})}
+$$
+
+Because every entry of the numerator is a polynomial in $s$, every pole of reduced $W(s)$ must be a root of the denominator $\det(s\mathbf{I} - \mathbf{A}) = 0$, proving $\operatorname{poles}(W(s)) \subseteq \sigma(\mathbf{A})$. Therefore, internal asymptotic stability ($\operatorname{Re}(\lambda_i) < 0$ for all $\lambda_i \in \sigma(\mathbf{A})$) always guarantees $\operatorname{Re}(p_k) < 0$ for every pole of $W(s)$ and hence BIBO stability.
+
+Conversely, an eigenvalue $\lambda_i \in \sigma(\mathbf{A})$ disappears from the reduced poles of $W(s)$ if and only if $(s - \lambda_i)$ cancels with the numerator—which occurs precisely when the mode $\lambda_i$ is uncontrollable or unobservable. When $(\mathbf{A}, \mathbf{B}, \mathbf{C})$ is **minimal** (completely controllable and completely observable), no such cancellation occurs, so $\operatorname{poles}(W(s)) = \sigma(\mathbf{A})$ and BIBO stability becomes equivalent to internal asymptotic stability.
+
+</ProofModal>
 
 <StepCheck
   client:load
@@ -122,11 +159,6 @@ A DC-motor velocity loop $G_v(s) = \frac{K_m}{\tau_m s + 1}$ ($\tau_m > 0$) has 
 1. **From $w(t)$:** Evaluate $\|w\|_1 = \int_0^\infty |w(t)|\,dt$; finite implies BIBO stable, infinite implies BIBO unstable.
 2. **From $W(s)$:** Reduce $W(s) = N(s)/D(s)$ to coprime form and verify all poles satisfy $\operatorname{Re}(p_k) < 0$ (no $j\omega$-axis or RHP poles).
 3. **From $(\mathbf{A}, \mathbf{B}, \mathbf{C})$:** Compare $\sigma(\mathbf{A})$ against the poles of $W(s) = \mathbf{C}(s\mathbf{I}-\mathbf{A})^{-1}\mathbf{B} + \mathbf{D}$; any missing eigenvalue is an uncontrollable or unobservable hidden mode.
-
-### Key Proofs
-
-- **$L_1$ Impulse Criterion:** $|y(t)| \le M_u \|w\|_1$ proves sufficiency, while $u(t) = \operatorname{sgn}(w(T - t))$ yields $y(T) = \int_0^T |w(\tau)|\,d\tau \to \infty$ when $\|w\|_1 = \infty$.
-- **Poles vs. Eigenvalues:** $\operatorname{poles}(W(s)) \subseteq \sigma(\mathbf{A})$, with equality holding across all modes when $(\mathbf{A}, \mathbf{B}, \mathbf{C})$ is minimal.
 
 <Callout type="warning" title="Common Mistakes">
 

@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -76,7 +77,7 @@ Because $\mathbf{A}_{\text{cl}}$ is lower triangular, its eigenvalues sit on the
 
 <Divider label="2 · Theory" />
 
-Ackermann's formula computes the unique single-input pole-placement gain row vector $\mathbf{K}$ directly in original physical coordinates without constructing canonical transformations or open-loop polynomial coefficients. This section derives the formula via Cayley-Hamilton from the canonical gain mapping and provides left-multiplication rules for fast hand computation.
+Ackermann's formula computes the unique single-input pole-placement gain row vector $\mathbf{K}$ directly in original physical coordinates without constructing canonical transformations or open-loop polynomial coefficients. This section states the closed-form formula, explains its Cayley-Hamilton mechanism (with full proofs tucked into the modal), and provides left-multiplication rules for fast hand computation.
 
 ### Ackermann Gain Formula
 
@@ -100,13 +101,15 @@ $$
 p^*(\mathbf{A}) = \mathbf{A}^n + \alpha_{n-1}\mathbf{A}^{n-1} + \dots + \alpha_1 \mathbf{A} + \alpha_0 \mathbf{I}_n
 $$
 
-Notice the role of each factor: $\mathbf{t}_n^T = \mathbf{e}_n^T \mathcal{R}^{-1}$ extracts the $1 \times n$ canonical generator row vector that isolates the top of the integrator chain, while $p^*(\mathbf{A})$ evaluates how far the open-loop matrix $\mathbf{A}$ sits from satisfying the desired characteristic equation.
+Notice the role of each factor: $\mathbf{t}_n^T = \mathbf{e}_n^T \mathcal{R}^{-1}$ extracts the $1 \times n$ canonical generator row vector that isolates the top of the integrator chain, while $p^*(\mathbf{A})$ evaluates how far the open-loop matrix $\mathbf{A}$ sits from satisfying the desired characteristic equation. By the [Cayley-Hamilton theorem](/dynamic-courses/systems-theory/03-time-response/01-matrix-exponential-state-transition/), $p(\mathbf{A}) = \mathbf{0}$, so $p^*(\mathbf{A}) = p^*(\mathbf{A}) - p(\mathbf{A})$ automatically encodes all coefficient differences $(\alpha_i - a_i)$ inside $\mathbf{K} = \mathbf{K}_c \mathbf{T}^{-1}$ without ever computing the open-loop coefficients $a_i$.
 
-### Cayley-Hamilton Derivation
+<ProofModal client:load title="Cayley-Hamilton Proofs of Ackermann's Formula">
 
-There are two complementary ways to prove Ackermann's formula, both resting on the [Cayley-Hamilton theorem](/dynamic-courses/systems-theory/03-time-response/01-matrix-exponential-state-transition/) (which states that every square matrix satisfies its own characteristic equation).
+There are two complementary ways to prove Ackermann's formula, both resting on the Cayley-Hamilton theorem ($p(\mathbf{A}) = \mathbf{0}$ for the characteristic polynomial of any square matrix $\mathbf{A}$).
 
-First, we can derive Ackermann's formula directly from the canonical synthesis formula $\mathbf{K} = \mathbf{K}_c \mathbf{T}^{-1}$ proved in [Chapter 24](/dynamic-courses/systems-theory/07-state-feedback/01-pole-placement-controllable-canonical-form/). Recall that $\mathbf{K}_c = \begin{bmatrix} \alpha_0 - a_0 & \alpha_1 - a_1 & \dots & \alpha_{n-1} - a_{n-1} \end{bmatrix}$ and the rows of $\mathbf{T}^{-1}$ are $\mathbf{t}_n^T, \mathbf{t}_n^T \mathbf{A}, \dots, \mathbf{t}_n^T \mathbf{A}^{n-1}$. Writing out the matrix product $\mathbf{K} = \mathbf{K}_c \mathbf{T}^{-1}$ as a sum over rows gives:
+**Proof 1 — From Canonical Synthesis ($\mathbf{K} = \mathbf{K}_c \mathbf{T}^{-1}$):**
+
+Recall from [Chapter 24](/dynamic-courses/systems-theory/07-state-feedback/01-pole-placement-controllable-canonical-form/) that $\mathbf{K}_c = \begin{bmatrix} \alpha_0 - a_0 & \alpha_1 - a_1 & \dots & \alpha_{n-1} - a_{n-1} \end{bmatrix}$ and the rows of $\mathbf{T}^{-1}$ are $\mathbf{t}_n^T, \mathbf{t}_n^T \mathbf{A}, \dots, \mathbf{t}_n^T \mathbf{A}^{n-1}$. Writing out the matrix product $\mathbf{K} = \mathbf{K}_c \mathbf{T}^{-1}$ as a sum over rows gives:
 
 $$
 \mathbf{K} = \begin{bmatrix} \alpha_0 - a_0 & \alpha_1 - a_1 & \dots & \alpha_{n-1} - a_{n-1} \end{bmatrix} \begin{bmatrix} \mathbf{t}_n^T \\ \mathbf{t}_n^T \mathbf{A} \\ \vdots \\ \mathbf{t}_n^T \mathbf{A}^{n-1} \end{bmatrix} = \sum_{i=0}^{n-1} (\alpha_i - a_i)\mathbf{t}_n^T \mathbf{A}^i
@@ -118,7 +121,7 @@ $$
 \mathbf{K} = \mathbf{t}_n^T \left( \sum_{i=0}^{n-1} \alpha_i \mathbf{A}^i - \sum_{i=0}^{n-1} a_i \mathbf{A}^i \right)
 $$
 
-Now invoke the Cayley-Hamilton theorem on the open-loop matrix $\mathbf{A}$: since $p(s) = s^n + \sum_{i=0}^{n-1} a_i s^i$ is the characteristic polynomial of $\mathbf{A}$, evaluating it at $\mathbf{A}$ gives $p(\mathbf{A}) = \mathbf{A}^n + \sum_{i=0}^{n-1} a_i \mathbf{A}^i = \mathbf{0}$, which rearranges immediately to:
+Invoking the Cayley-Hamilton theorem on the open-loop matrix $\mathbf{A}$, since $p(s) = s^n + \sum_{i=0}^{n-1} a_i s^i$ is the characteristic polynomial of $\mathbf{A}$, evaluating it at $\mathbf{A}$ gives $p(\mathbf{A}) = \mathbf{A}^n + \sum_{i=0}^{n-1} a_i \mathbf{A}^i = \mathbf{0}$, which rearranges to:
 
 $$
 -\sum_{i=0}^{n-1} a_i \mathbf{A}^i = \mathbf{A}^n
@@ -130,7 +133,9 @@ $$
 \mathbf{K} = \mathbf{t}_n^T \left( \mathbf{A}^n + \alpha_{n-1}\mathbf{A}^{n-1} + \dots + \alpha_1\mathbf{A} + \alpha_0\mathbf{I}_n \right) = \mathbf{t}_n^T p^*(\mathbf{A})
 $$
 
-Second, we can verify the formula directly on the closed-loop matrix $\mathbf{A}_{\text{cl}} = \mathbf{A} - \mathbf{B}\mathbf{K}$ without mentioning canonical coordinates. By definition of $\mathbf{t}_n^T \mathcal{R} = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}$, the row vector $\mathbf{t}_n^T$ satisfies the $n$ orthogonality relations:
+**Proof 2 — Direct Closed-Loop Verification:**
+
+By definition of $\mathbf{t}_n^T \mathcal{R} = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}$, the row vector $\mathbf{t}_n^T$ satisfies the $n$ orthogonality relations:
 
 $$
 \mathbf{t}_n^T \mathbf{B} = 0, \quad \mathbf{t}_n^T \mathbf{A}\mathbf{B} = 0, \quad \dots, \quad \mathbf{t}_n^T \mathbf{A}^{n-2}\mathbf{B} = 0, \quad \mathbf{t}_n^T \mathbf{A}^{n-1}\mathbf{B} = 1
@@ -148,19 +153,21 @@ $$
 \mathbf{t}_n^T \mathbf{A}_{\text{cl}}^k = \mathbf{t}_n^T \mathbf{A}^k \qquad (k = 0, 1, \dots, n - 1)
 $$
 
-At the $n$-th power $k = n$, however, the product encounters $\mathbf{t}_n^T \mathbf{A}^{n-1}\mathbf{B} = 1$, which leaves $-\mathbf{K}$ intact:
+At the $n$-th power $k = n$, the product encounters $\mathbf{t}_n^T \mathbf{A}^{n-1}\mathbf{B} = 1$, leaving $-\mathbf{K}$ intact:
 
 $$
 \mathbf{t}_n^T \mathbf{A}_{\text{cl}}^n = \mathbf{t}_n^T \mathbf{A}_{\text{cl}}^{n-1}(\mathbf{A} - \mathbf{B}\mathbf{K}) = \mathbf{t}_n^T \mathbf{A}^{n-1}(\mathbf{A} - \mathbf{B}\mathbf{K}) = \mathbf{t}_n^T \mathbf{A}^n - (\mathbf{t}_n^T \mathbf{A}^{n-1}\mathbf{B})\mathbf{K} = \mathbf{t}_n^T \mathbf{A}^n - \mathbf{K}
 $$
 
-Taking the linear combination $\mathbf{t}_n^T p^*(\mathbf{A}_{\text{cl}}) = \mathbf{t}_n^T (\mathbf{A}_{\text{cl}}^n + \alpha_{n-1}\mathbf{A}_{\text{cl}}^{n-1} + \dots + \alpha_0 \mathbf{I}_n)$ and substituting the expressions above yields:
+Taking the linear combination $\mathbf{t}_n^T p^*(\mathbf{A}_{\text{cl}}) = \mathbf{t}_n^T (\mathbf{A}_{\text{cl}}^n + \alpha_{n-1}\mathbf{A}_{\text{cl}}^{n-1} + \dots + \alpha_0 \mathbf{I}_n)$ yields:
 
 $$
 \mathbf{t}_n^T p^*(\mathbf{A}_{\text{cl}}) = (\mathbf{t}_n^T \mathbf{A}^n - \mathbf{K}) + \alpha_{n-1}\mathbf{t}_n^T \mathbf{A}^{n-1} + \dots + \alpha_0 \mathbf{t}_n^T = \mathbf{t}_n^T p^*(\mathbf{A}) - \mathbf{K}
 $$
 
-Because $p^*(s)$ is the characteristic polynomial of $\mathbf{A}_{\text{cl}}$, the Cayley-Hamilton theorem forces $p^*(\mathbf{A}_{\text{cl}}) = \mathbf{0}$, so the left-hand side is zero and $\mathbf{K} = \mathbf{t}_n^T p^*(\mathbf{A}) = \mathbf{e}_n^T \mathcal{R}^{-1} p^*(\mathbf{A})$.
+Because $p^*(s)$ is the characteristic polynomial of $\mathbf{A}_{\text{cl}}$, the Cayley-Hamilton theorem forces $p^*(\mathbf{A}_{\text{cl}}) = \mathbf{0}$, so the left-hand side vanishes and $\mathbf{K} = \mathbf{t}_n^T p^*(\mathbf{A}) = \mathbf{e}_n^T \mathcal{R}^{-1} p^*(\mathbf{A})$.
+
+</ProofModal>
 
 ### Efficient Numerical Execution
 
@@ -206,11 +213,6 @@ In dynamic UAV flight (such as PX4 transitions from vertical hover to forward cr
 | **3. Target Polynomial** | $p^*(s) = \prod_{i=1}^n (s - \mu_i) = s^n + \sum_{i=0}^{n-1} \alpha_i s^i$ | Encodes desired eigenvalues |
 | **4. Matrix Evaluation** | $p^*(\mathbf{A}) = \mathbf{A}^n + \alpha_{n-1}\mathbf{A}^{n-1} + \dots + \alpha_0\mathbf{I}_n$ | Evaluates polynomial on $\mathbf{A}$ |
 | **5. Gain Output** | $\mathbf{K} = \mathbf{t}_n^T p^*(\mathbf{A})$ | Yields state feedback row vector |
-
-### Key Proofs
-
-- **Elimination of $\mathbf{T}$:** Expanding $\mathbf{K} = \mathbf{K}_c \mathbf{T}^{-1} = \mathbf{t}_n^T \sum_{i=0}^{n-1}(\alpha_i - a_i)\mathbf{A}^i$ and substituting Cayley-Hamilton $-\sum_{i=0}^{n-1} a_i \mathbf{A}^i = \mathbf{A}^n$ yields $\mathbf{K} = \mathbf{e}_n^T \mathcal{R}^{-1} p^*(\mathbf{A})$.
-- **Row-Vector Shortcut:** Multiplying $\mathbf{t}_n^T$ sequentially from the left ($\mathbf{t}_n^T \mathbf{A}$, $\mathbf{t}_n^T \mathbf{A}^2$, ...) avoids forming full $n \times n$ matrix powers by hand.
 
 <Callout type="warning" title="Common Mistakes">
 1. **Missing Identity Matrix:** Always write $\alpha_0 \mathbf{I}_n$ inside $p^*(\mathbf{A})$, never add a scalar $\alpha_0$ to off-diagonal matrix entries.

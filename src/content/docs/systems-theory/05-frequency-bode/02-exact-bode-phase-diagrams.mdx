@@ -10,6 +10,7 @@ import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
 import BodeExplorer from "@components/BodeExplorer.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -65,7 +66,7 @@ Vary $\omega_p$ and $\omega_z$ in the interactive plot below to watch how moving
 
 <Divider label="2 · Theory" />
 
-Because complex angles of products and quotients combine additively, Bode phase diagrams sum each canonical factor's exact arctangent contribution across frequency. This section formalizes the phase addition rule, constructs the three-segment linear phase ramp, quantifies complex-pole steepness, and extracts phase and gain margins.
+Because complex angles of products and quotients combine additively, Bode phase diagrams sum each canonical factor's exact arctangent contribution across frequency. This section formalizes the phase addition rule, constructs the three-segment linear phase ramp, quantifies complex-pole steepness, and extracts phase and gain margins, with formal derivations tucked into the proof modals.
 
 ### Phase Addition Principle
 
@@ -101,6 +102,22 @@ To draw this smooth S-curve with a ruler on semi-log paper, Bode replaced $-\arc
 
 The maximum discrepancy between the 3-segment ramp and the exact $-\arctan(\omega/\omega_c)$ curve occurs right at the two ramp endpoints $0.1\omega_c$ and $10\omega_c$, where it equals $\arctan(0.1) \approx 5.71^\circ$. For a stable real LHP zero $(1 + s/\omega_c)$, the exact curve $+\arctan(\omega/\omega_c)$ and the 3-segment ramp simply flip sign to **$+45^\circ/\text{decade}$** across $[0.1\omega_c, 10\omega_c]$, rising from $0^\circ$ to $+90^\circ$.
 
+<ProofModal client:load title="Three-Segment Phase Ramp Accuracy">
+
+Let $v = \omega/\omega_c > 0$. The exact first-order pole phase is $\varphi_p(v) = -\arctan(v)$, while the three-segment ramp $\varphi_{\text{ramp}}(v)$ equals $0^\circ$ for $v \le 0.1$, $-45^\circ(1 + \log_{10} v)$ for $0.1 \le v \le 10$, and $-90^\circ$ for $v \ge 10$.
+
+1. **Exact Match at the Corner ($v = 1$):** At $\omega = \omega_c$, $\varphi_p(1) = -\arctan(1) = -45^\circ$ and $\varphi_{\text{ramp}}(1) = -45^\circ(1 + 0) = -45^\circ$, giving zero error.
+2. **Outer Bands ($v \le 0.1$ and $v \ge 10$):** Since $\arctan(v)$ is strictly increasing, for $0 < v \le 0.1$ the error magnitude $|\varphi_p(v) - 0^\circ| = \arctan(v)$ peaks at $v = 0.1$ with value $\arctan(0.1) \approx 5.71^\circ$. Symmetrically, for $v \ge 10$, $|\varphi_p(v) - (-90^\circ)| = 90^\circ - \arctan(v) = \arctan(1/v)$ peaks at $v = 10$ with value $\arctan(0.1) \approx 5.71^\circ$.
+3. **Interior Ramp Band ($0.1 \le v \le 10$):** Writing the error in radians as $e(v) = -\arctan(v) + \frac{\pi}{4}(1 + \frac{\ln v}{\ln 10})$ and differentiating with respect to $\ln v$ gives:
+
+$$
+\frac{de}{d(\ln v)} = -\frac{v}{1 + v^2} + \frac{\pi}{4\ln 10} = 0 \implies v + \frac{1}{v} = \frac{4\ln 10}{\pi} \approx 2.9317
+$$
+
+The interior critical points sit at $v \approx 0.394$ and $v \approx 2.536$, where $|e(v)| \approx 5.31^\circ < 5.71^\circ$. Hence the maximum discrepancy across all frequencies $\omega > 0$ is $\arctan(0.1) \approx 5.71^\circ$ at the ramp endpoints $0.1\omega_c$ and $10\omega_c$.
+
+</ProofModal>
+
 <figure id="fig-bode-phase" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/systems-theory/fig-bode-phase.svg" alt="Three-segment asymptotic phase approximation vs. exact -arctan(omega/omega_c) curve for a first-order stable real pole." />
   <figcaption>Three-segment asymptotic phase ramp vs. exact $-\arctan(\omega/\omega_c)$ for a stable real pole: exact at $(\omega_c, -45^\circ)$ and within $5.71^\circ$ at $0.1\omega_c$ and $10\omega_c$.</figcaption>
@@ -117,15 +134,33 @@ Using the four-quadrant arctangent $\operatorname{atan2}(y, x)$, the exact phase
 
 $$\varphi_{p2}(\omega) = -\operatorname{atan2}\!\left(2\zeta\frac{\omega}{\omega_n},\; 1 - \frac{\omega^2}{\omega_n^2}\right)$$
 
-On an asymptotic sketch, because two poles break at $\omega_n$, the 3-segment ramp spans $[0.1\omega_n, 10\omega_n]$ with twice the first-order slope: **$-90^\circ/\text{decade}$**, dropping from $0^\circ$ to $-180^\circ$ and passing through $(\omega_n, -90^\circ)$. However, the *true* steepness of the S-curve at $\omega = \omega_n$ depends on $\zeta$. Differentiating $\varphi_{p2}$ with respect to normalized frequency $v = \omega/\omega_n$ via $\frac{d}{dv}\arctan\!\left(\frac{2\zeta v}{1 - v^2}\right)$ gives:
+On an asymptotic sketch, because two poles break at $\omega_n$, the 3-segment ramp spans $[0.1\omega_n, 10\omega_n]$ with twice the first-order slope: **$-90^\circ/\text{decade}$**, dropping from $0^\circ$ to $-180^\circ$ and passing through $(\omega_n, -90^\circ)$. However, the *true* steepness of the S-curve at $\omega = \omega_n$ depends strongly on $\zeta$: evaluating the derivative with respect to normalized frequency $v = \omega/\omega_n$ right at the corner $\omega = \omega_n$ yields:
 
-$$\frac{d\varphi_{p2}}{dv} = -\frac{2\zeta(1 - v^2) - (2\zeta v)(-2v)}{(1 - v^2)^2 + (2\zeta v)^2} = -\frac{2\zeta(1 + v^2)}{(1 - v^2)^2 + 4\zeta^2 v^2}$$
+$$\boxed{\left.\frac{d\varphi_{p2}}{d(\omega/\omega_n)}\right|_{\omega = \omega_n} = -\frac{1}{\zeta}\;\text{rad}}$$
+
+As $\zeta \to 0^+$, the slope $-1/\zeta \to -\infty$: a lightly damped resonance flips almost discontinuously from $0^\circ$ to $-180^\circ$ right across $\omega_n$.
+
+<ProofModal client:load title="Second-Order Phase Slope at Natural Frequency">
+
+Using normalized frequency $v = \omega/\omega_n$ near the corner $v = 1$, express $\varphi_{p2}$ via $\operatorname{atan2}$ or equivalently via $\operatorname{arccot}$ (which stays smooth through $v = 1$ without a branch jump):
+
+$$
+\varphi_{p2}(v) = -\operatorname{atan2}\!\left(2\zeta v,\; 1 - v^2\right) = -\frac{\pi}{2} + \arctan\!\left(\frac{1 - v^2}{2\zeta v}\right)
+$$
+
+Differentiating with respect to $v$ using $\frac{d}{dv}\arctan u = \frac{u'}{1 + u^2}$ with $u(v) = \frac{1 - v^2}{2\zeta v} = \frac{1}{2\zeta}\left(v^{-1} - v\right)$ gives:
+
+$$
+\frac{d\varphi_{p2}}{dv} = \frac{1}{1 + \left(\frac{1 - v^2}{2\zeta v}\right)^2} \cdot \frac{1}{2\zeta}\left(-\frac{1}{v^2} - 1\right) = -\frac{2\zeta(1 + v^2)}{(1 - v^2)^2 + 4\zeta^2 v^2}
+$$
 
 Evaluating at the corner $v = 1$ ($\omega = \omega_n$) yields:
 
-$$\left.\frac{d\varphi_{p2}}{d(\omega/\omega_n)}\right|_{\omega = \omega_n} = -\frac{2\zeta(2)}{0 + 4\zeta^2} = -\frac{1}{\zeta}\;\text{rad}$$
+$$
+\left.\frac{d\varphi_{p2}}{d(\omega/\omega_n)}\right|_{\omega = \omega_n} = -\frac{2\zeta(2)}{0 + 4\zeta^2} = -\frac{1}{\zeta}\;\text{rad}
+$$
 
-As $\zeta \to 0^+$, the slope $-1/\zeta \to -\infty$: a lightly damped resonance flips almost discontinuously from $0^\circ$ to $-180^\circ$ right across $\omega_n$.
+</ProofModal>
 
 ### Asymptotic Phase Limits
 
@@ -182,11 +217,6 @@ In a unity negative-feedback loop $W_{\text{CL}}(s) = \frac{L(s)}{1 + L(s)}$ whe
 3. **Trace Ramps:** Sum exact $\arctan$ contributions at key frequencies or walk ramp breakpoints $0.1\omega_{c,k}$ and $10\omega_{c,k}$ via:
    $$\boxed{\varphi(\omega_{m+1}) = \varphi(\omega_m) + S_{\varphi,\text{current}}\log_{10}\!\left(\frac{\omega_{m+1}}{\omega_m}\right)}$$
 4. **Verify High-Frequency Margins:** Confirm the plot ends at $\varphi(\infty) = \arg(K_B) - (n - m)\cdot 90^\circ$, then read $\varphi_m = 180^\circ + \arg L(j\omega_{gc})$ and $K_{m,\text{dB}} = -|L(j\omega_\pi)|_{\text{dB}}$.
-
-### Key Proofs
-
-- **3-segment ramp accuracy:** Show that $-\arctan(\omega/\omega_c)$ equals $-45^\circ$ at $\omega = \omega_c$ (zero error) and differs from the $[0.1\omega_c, 10\omega_c]$ linear ramp by at most $\arctan(0.1) \approx 5.71^\circ$ at the endpoints.
-- **Second-order corner slope:** Differentiate $-\arctan\!\left(\frac{2\zeta v}{1-v^2}\right)$ with respect to $v = \omega/\omega_n$ at $v = 1$ to show $\left.\frac{d\varphi}{dv}\right|_{v=1} = -\frac{1}{\zeta}$.
 
 <Callout type="warning" title="Common Mistakes">
 1. **Missing Integrator Offset:** When $g = 1$, the entire phase curve starts at $-90^\circ$, not $0^\circ$.

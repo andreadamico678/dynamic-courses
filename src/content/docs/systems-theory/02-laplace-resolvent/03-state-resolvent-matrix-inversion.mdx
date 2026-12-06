@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -94,31 +95,45 @@ Dividing this adjugate matrix by $p(s) = s^3 + 5s^2 + 8s + 6$ yields the state r
 
 <Divider label="2 · Theory" />
 
-Solving an $n$-dimensional LTI state equation in the $s$-domain hinges on inverting $(s\mathbf{I} - \mathbf{A})$. This section defines the state resolvent operator via the adjugate and characteristic polynomial, verifies strict properness, and establishes explicit $2 \times 2$ and $3 \times 3$ templates.
+Solving an $n$-dimensional LTI state equation in the $s$-domain hinges on inverting $(s\mathbf{I} - \mathbf{A})$. This section defines the state resolvent operator via the adjugate and characteristic polynomial, states strict properness, and establishes explicit $2 \times 2$ and $3 \times 3$ templates, with the operator and degree proofs tucked into the proof modals.
 
 ### Resolvent Operator Definition
 
-When we apply the Unilateral Laplace Transform from [Unilateral Laplace Transform](/dynamic-courses/systems-theory/02-laplace-resolvent/01-unilateral-laplace-transformation-primitives/) to an $n$-dimensional state-space system, we need an operator that solves all $n$ coupled first-order differential equations simultaneously in vector form.
+When we apply the Unilateral Laplace Transform from [Unilateral Laplace Transform](/dynamic-courses/systems-theory/02-laplace-resolvent/01-unilateral-laplace-transformation-primitives/) to an $n$-dimensional state-space system $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) + \mathbf{B}\mathbf{u}(t)$ starting from $\mathbf{x}(0^-) = \mathbf{x}_0 \in \mathbb{R}^n$, all $n$ coupled first-order differential equations reduce simultaneously to a single matrix algebraic equation:
 
-Consider the unforced (homogeneous) continuous-time state differential equation $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t)$ starting from an arbitrary initial state vector $\mathbf{x}(0^-) = \mathbf{x}_0 \in \mathbb{R}^n$. Taking the Laplace transform of every component of $\dot{\mathbf{x}}(t)$ applies the derivative rule $\mathcal{L}\{\dot{x}_i(t)\} = s X_i(s) - x_i(0^-)$ across the entire vector:
+$$\mathbf{X}(s) = (s\mathbf{I} - \mathbf{A})^{-1} \mathbf{x}_0 + (s\mathbf{I} - \mathbf{A})^{-1} \mathbf{B} \mathbf{U}(s)$$
 
-$$s \mathbf{X}(s) - \mathbf{x}(0^-) = \mathbf{A} \mathbf{X}(s)$$
-
-To collect the two $\mathbf{X}(s)$ terms on the left-hand side, note that we cannot write $(s - \mathbf{A})\mathbf{X}(s)$ because $s$ is a scalar whereas $\mathbf{A}$ is an $n \times n$ matrix. Instead, we write $s\mathbf{X}(s) = s\mathbf{I}\mathbf{X}(s)$ using the $n \times n$ identity matrix $\mathbf{I}$, move $\mathbf{A}\mathbf{X}(s)$ to the left, and factor out $\mathbf{X}(s)$ on the right:
-
-$$s\mathbf{I}\mathbf{X}(s) - \mathbf{A}\mathbf{X}(s) = \mathbf{x}_0 \iff (s\mathbf{I} - \mathbf{A}) \mathbf{X}(s) = \mathbf{x}_0$$
-
-For every complex frequency $s \in \mathbb{C}$ that is not an eigenvalue of $\mathbf{A}$ ($\det(s\mathbf{I} - \mathbf{A}) \neq 0$), the characteristic matrix $(s\mathbf{I} - \mathbf{A})$ is invertible. Premultiplying both sides by its inverse isolates the Laplace-domain state trajectory:
-
-$$\mathbf{X}(s) = (s\mathbf{I} - \mathbf{A})^{-1} \mathbf{x}_0 = \mathbf{\Phi}(s) \mathbf{x}_0$$
-
-The $n \times n$ complex rational matrix $\mathbf{\Phi}(s) \triangleq (s\mathbf{I} - \mathbf{A})^{-1}$ is called the **State Resolvent Matrix**. Because the unique time-domain solution to $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t)$ from initial state $\mathbf{x}_0$ is $\mathbf{x}(t) = \mathbf{\Phi}(t)\mathbf{x}_0 = e^{\mathbf{A}t}\mathbf{x}_0$, comparing $\mathbf{X}(s) = \mathbf{\Phi}(s)\mathbf{x}_0$ against $\mathcal{L}\{\mathbf{x}(t)\} = \mathcal{L}\{e^{\mathbf{A}t}\}\mathbf{x}_0$ for arbitrary $\mathbf{x}_0$ proves that the state resolvent is the exact Laplace transform of the matrix exponential:
+For every complex frequency $s \in \mathbb{C}$ that is not an eigenvalue of $\mathbf{A}$ ($\det(s\mathbf{I} - \mathbf{A}) \neq 0$), the $n \times n$ complex rational matrix $\mathbf{\Phi}(s) \triangleq (s\mathbf{I} - \mathbf{A})^{-1}$ is called the **State Resolvent Matrix**. Setting $\mathbf{u}(t) \equiv \mathbf{0}$ and matching the free Laplace trajectory $\mathbf{X}(s) = \mathbf{\Phi}(s)\mathbf{x}_0$ against the time-domain solution $\mathbf{x}(t) = e^{\mathbf{A}t}\mathbf{x}_0$ establishes the fundamental transform pair:
 
 $$\mathbf{\Phi}(s) = (s\mathbf{I} - \mathbf{A})^{-1} = \mathcal{L}\left\{ e^{\mathbf{A}t} \right\} \iff e^{\mathbf{A}t} = \mathcal{L}^{-1}\left\{ (s\mathbf{I} - \mathbf{A})^{-1} \right\}$$
 
-Physically, column $j$ of $\mathbf{\Phi}(s)$ shows the Laplace spectrum induced across all $n$ state variables when unit initial energy is injected into state $j$ ($x_j(0^-) = 1$) while all other initial states are zero. Moreover, under a coordinate similarity transformation $\mathbf{x} = \mathbf{T}\mathbf{z}$ ($\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$) from [Coordinate Basis Similarity Transformations](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/), the resolvent transforms by similarity:
+Physically, column $j$ of $\mathbf{\Phi}(s)$ shows the Laplace spectrum induced across all $n$ state variables when unit initial energy is injected into state $j$ ($x_j(0^-) = 1$) while all other initial states and inputs are zero. Moreover, under a coordinate similarity transformation $\mathbf{x} = \mathbf{T}\mathbf{z}$ ($\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$) from [Coordinate Basis Similarity Transformations](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/), the resolvent transforms by similarity:
 
-$$\tilde{\mathbf{\Phi}}(s) = (s\mathbf{I} - \mathbf{T}^{-1}\mathbf{A}\mathbf{T})^{-1} = \mathbf{T}^{-1}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{T} = \mathbf{T}^{-1}\mathbf{\Phi}(s)\mathbf{T}$$
+$$\tilde{\mathbf{\Phi}}(s) = \mathbf{T}^{-1}\mathbf{\Phi}(s)\mathbf{T}$$
+
+<ProofModal client:load title="Resolvent Identity and Similarity Transformation">
+
+Take the Unilateral Laplace Transform component-by-component on $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) + \mathbf{B}\mathbf{u}(t)$ with initial state $\mathbf{x}(0^-) = \mathbf{x}_0$:
+
+$$
+s\mathbf{X}(s) - \mathbf{x}_0 = \mathbf{A}\mathbf{X}(s) + \mathbf{B}\mathbf{U}(s)
+$$
+
+Because $s$ is a scalar while $\mathbf{A}$ is an $n \times n$ matrix, write $s\mathbf{X}(s) = s\mathbf{I}\mathbf{X}(s)$ before factoring $\mathbf{X}(s)$ on the right:
+
+$$
+(s\mathbf{I} - \mathbf{A})\mathbf{X}(s) = \mathbf{x}_0 + \mathbf{B}\mathbf{U}(s)
+$$
+
+Whenever $s \notin \sigma(\mathbf{A})$, $\det(s\mathbf{I} - \mathbf{A}) \neq 0$, so premultiplying by $(s\mathbf{I} - \mathbf{A})^{-1}$ yields $\mathbf{X}(s) = (s\mathbf{I} - \mathbf{A})^{-1}\mathbf{x}_0 + (s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B}\mathbf{U}(s)$. Setting $\mathbf{U}(s) = \mathbf{0}$ and equating $\mathcal{L}\{e^{\mathbf{A}t}\}\mathbf{x}_0 = (s\mathbf{I} - \mathbf{A})^{-1}\mathbf{x}_0$ for arbitrary $\mathbf{x}_0 \in \mathbb{R}^n$ proves $(s\mathbf{I} - \mathbf{A})^{-1} = \mathcal{L}\{e^{\mathbf{A}t}\}$.
+
+Under a similarity change of basis $\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$, factor $\mathbf{T}^{-1}$ and $\mathbf{T}$ out of $(s\mathbf{I} - \tilde{\mathbf{A}})$ and apply $(\mathbf{M}_1\mathbf{M}_2\mathbf{M}_3)^{-1} = \mathbf{M}_3^{-1}\mathbf{M}_2^{-1}\mathbf{M}_1^{-1}$:
+
+$$
+\tilde{\mathbf{\Phi}}(s) = (s\mathbf{I} - \mathbf{T}^{-1}\mathbf{A}\mathbf{T})^{-1} = \left[\mathbf{T}^{-1}(s\mathbf{I} - \mathbf{A})\mathbf{T}\right]^{-1} = \mathbf{T}^{-1}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{T} = \mathbf{T}^{-1}\mathbf{\Phi}(s)\mathbf{T}
+$$
+
+</ProofModal>
 
 ### Classical Adjugate Inversion
 
@@ -131,11 +146,30 @@ In this expression:
 2. The **cofactor** $C_{ij}(s) = (-1)^{i+j} M_{ij}(s)$ is the signed determinant of the $(n - 1) \times (n - 1)$ submatrix obtained by deleting row $i$ and column $j$ from $(s\mathbf{I} - \mathbf{A})$.
 3. The **adjugate matrix** $\operatorname{adj}(s\mathbf{I} - \mathbf{A}) = \mathbf{C}_{\text{cof}}^T(s\mathbf{I} - \mathbf{A})$ is the **transpose** of the cofactor matrix, placing cofactor $C_{ji}(s)$ in row $i$, column $j$.
 
-Because deleting row $j$ and column $i$ from $(s\mathbf{I} - \mathbf{A})$ removes at least one diagonal $(s - a_{kk})$ entry (and removes two diagonal entries whenever $i \neq j$), every diagonal cofactor $C_{ii}(s)$ is a monic polynomial of degree $n - 1$, while every off-diagonal cofactor $C_{ji}(s)$ ($i \neq j$) has degree at most $n - 2$. Dividing by $p(s)$ of degree $n$ ensures **strictly proper resolvent entries**:
+Every entry of $(s\mathbf{I} - \mathbf{A})^{-1}$ is guaranteed to be **strictly proper**:
 
 $$\left[ (s\mathbf{I} - \mathbf{A})^{-1} \right]_{ij} = \frac{C_{ji}(s)}{p(s)}, \qquad \deg\big(C_{ii}(s)\big) = n - 1 < n, \quad \deg\big(C_{ji}(s)\big) \le n - 2 < n \;\;(i \neq j)$$
 
-Because $\deg(C_{ii}) = n - 1$ with leading term $s^{n-1}/s^n$, applying the Initial Value Theorem $\lim_{s\to\infty} s\mathbf{\Phi}(s) = \mathbf{I}$ confirms that $\left.e^{\mathbf{A}t}\right|_{t=0^+} = \mathbf{I}$—at $t = 0^+$, every state starts at its own initial value ($1$ on the diagonal, $0$ off the diagonal) with zero impulsive jump.
+Because each diagonal entry rolls off as $s^{n-1}/s^n = 1/s$ while off-diagonal entries decay at least as fast as $1/s^2$, the Initial Value Theorem gives $\lim_{s\to\infty} s\mathbf{\Phi}(s) = \mathbf{I}$, confirming that $\left.e^{\mathbf{A}t}\right|_{t=0^+} = \mathbf{I}$—at $t = 0^+$, every state starts at its own initial value ($1$ on the diagonal, $0$ off the diagonal) with zero impulsive jump.
+
+<ProofModal client:load title="Strict Properness and Initial-Time Identity">
+
+Write $s\mathbf{I} - \mathbf{A}$ with diagonal entries $(s - a_{kk})$ and constant off-diagonal entries $-a_{kl}$. In the Leibniz determinant expansion of $p(s) = \det(s\mathbf{I} - \mathbf{A})$, the sole product containing all $n$ diagonal entries $(s - a_{11})\cdots(s - a_{nn})$ yields the monic leading term $s^n$, while every other permutation omits at least two diagonal entries and has degree $\le n - 2$; hence $\deg p(s) = n$ and $p(s)$ is monic.
+
+When computing entry $(i, j)$ of $\operatorname{adj}(s\mathbf{I} - \mathbf{A})$, we delete row $j$ and column $i$ to form the $(n - 1) \times (n - 1)$ cofactor $C_{ji}(s)$:
+
+- For a diagonal entry ($i = j$), deleting row $i$ and column $i$ removes the single diagonal term $(s - a_{ii})$, leaving the $(n-1)\times(n-1)$ principal minor of $(s\mathbf{I} - \mathbf{A})$, which is monic of degree $n - 1$.
+- For an off-diagonal entry ($i \neq j$), deleting row $j$ and column $i$ removes **two** diagonal terms ($(s - a_{jj})$ and $(s - a_{ii})$), leaving only $n - 2$ entries that depend on $s$. Every term in the minor determinant therefore has degree at most $n - 2$.
+
+Dividing $C_{ji}(s)$ by the monic degree-$n$ polynomial $p(s)$ gives strict properness ($\deg < n$) for every entry and determines the high-frequency limit entry by entry:
+
+$$
+\lim_{s \to \infty} s \left[\mathbf{\Phi}(s)\right]_{ii} = \lim_{s \to \infty} \frac{s^n + \dots}{s^n + \dots} = 1, \qquad \lim_{s \to \infty} s \left[\mathbf{\Phi}(s)\right]_{ij} = \lim_{s \to \infty} \frac{O(s^{n-1})}{s^n + \dots} = 0 \;\;(i \neq j)
+$$
+
+Thus $\lim_{s \to \infty} s\mathbf{\Phi}(s) = \mathbf{I}$, which by the Initial Value Theorem gives $\left.e^{\mathbf{A}t}\right|_{t=0^+} = \mathbf{I}$.
+
+</ProofModal>
 
 ### Second-Order Closed Form
 
@@ -240,11 +274,6 @@ Inverting $\mathbf{\Phi}(s) = (s\mathbf{I} - \mathbf{A})^{-1}$ analytically yiel
 2. **Find $p(s)$:** Compute $\det(s\mathbf{I} - \mathbf{A})$ and factor its roots (system eigenvalues).
 3. **Compute Transposed Cofactors:** Evaluate $C_{ji}(s) = (-1)^{i+j}M_{ji}(s)$ and check $(s\mathbf{I}-\mathbf{A})\operatorname{adj}(s\mathbf{I}-\mathbf{A}) = p(s)\mathbf{I}$ on one row.
 4. **Invert Element-Wise (Optional):** Apply partial fractions to each $\frac{C_{ji}(s)}{p(s)}$ to recover $e^{\mathbf{A}t} = \mathcal{L}^{-1}\{\mathbf{\Phi}(s)\}$.
-
-### Key Proofs
-
-- **Resolvent Identity:** Taking $\mathcal{L}\{\dot{\mathbf{x}} = \mathbf{A}\mathbf{x}\}$ gives $(s\mathbf{I}-\mathbf{A})\mathbf{X}(s) = \mathbf{x}_0$, so $\mathbf{X}(s) = (s\mathbf{I}-\mathbf{A})^{-1}\mathbf{x}_0$ and $(s\mathbf{I}-\mathbf{A})^{-1} = \mathcal{L}\{e^{\mathbf{A}t}\}$.
-- **Strict Properness:** Every $(n-1)\times(n-1)$ minor of $(s\mathbf{I}-\mathbf{A})$ has degree at most $n-1 < n = \deg p(s)$.
 
 <Callout type="warning" title="Common Mistakes">
 

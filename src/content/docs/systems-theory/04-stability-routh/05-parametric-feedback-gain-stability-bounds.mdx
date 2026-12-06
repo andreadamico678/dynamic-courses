@@ -10,6 +10,7 @@ import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
 import RouthExplorer from "@components/RouthExplorer.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -64,7 +65,7 @@ Drag the gain slider $K$ from $-12$ to $115$ (or click the preset buttons) to wa
 
 <Divider label="2 · Theory" />
 
-Parameterizing the characteristic polynomial in a feedback gain turns Routh's first column into algebraic design inequalities. This section derives stabilizing gain intervals from Column 1 pivots and solves the row-$s^2$ auxiliary equation for sustained crossover frequencies.
+Parameterizing the characteristic polynomial in a feedback gain turns Routh's first column into algebraic design inequalities. This section derives stabilizing gain intervals from Column 1 pivots and solves the row-$s^2$ auxiliary equation for sustained crossover frequencies, with the algebraic justifications tucked into the proof modal.
 
 ### Parameterized Characteristic Polynomial
 
@@ -80,19 +81,33 @@ Notice that varying $K$ moves the closed-loop poles continuously through the com
 
 ### Critical Gain and Oscillation Frequency
 
-By [Routh-Hurwitz Stability Criterion](/dynamic-courses/systems-theory/04-stability-routh/03-routh-hurwitz-tabular-array-construction/), $p(s, K)$ is strictly Hurwitz if and only if every first-column entry $c_{k,1}(K)$ is strictly positive. Whenever a first-column entry is a rational expression $f(K)/g(K)$, its denominator $g(K)$ is the pivot of the row immediately above—which is already required to be strictly positive ($g(K) > 0$) by its own Column 1 inequality. Consequently, $f(K)/g(K) > 0$ simplifies directly to $f(K) > 0$. Intersecting all resulting inequalities yields the stabilizing gain interval $K \in (K_{\min}, K_{\max})$.
+By [Routh-Hurwitz Stability Criterion](/dynamic-courses/systems-theory/04-stability-routh/03-routh-hurwitz-tabular-array-construction/), $p(s, K)$ is strictly Hurwitz if and only if every first-column entry $c_{k,1}(K)$ is strictly positive. Whenever a first-column entry is a rational expression $f(K)/g(K)$, prior Column 1 inequalities already enforce $g(K) > 0$, so the condition $f(K)/g(K) > 0$ simplifies directly to $f(K) > 0$. Intersecting all resulting inequalities yields the stabilizing gain interval $K \in (K_{\min}, K_{\max})$.
 
 As $K$ reaches a boundary $K_{\text{crit}}$, closed-loop poles can cross the imaginary axis in two distinct ways:
 1. **Real Pole at Origin:** When the constant term $a_0(K) = 0$, $s = 0$ becomes a root of $p(s, K) = 0$, marking a static stability boundary.
-2. **Complex Conjugate Crossing:** When a complex conjugate pair crosses the $j\omega$-axis ($\pm j\omega_{\text{osc}}$), row $s^1$ vanishes identically while row $s^2$ remains non-zero (Singular Case 2 from [Singular Routh Tables](/dynamic-courses/systems-theory/04-stability-routh/04-singular-routh-table-zero-elements/)). Denoting row $s^2$ evaluated at $K = K_{\text{crit}}$ explicitly as $[\alpha_1(K_{\text{crit}}),\; \alpha_2(K_{\text{crit}})]$ (kept distinct from row $s^{n-2}$ entries $b_1, b_2$ so the notation holds for any polynomial degree $n \ge 3$), the quadratic auxiliary polynomial is:
+2. **Complex Conjugate Crossing:** When a complex conjugate pair crosses the $j\omega$-axis ($\pm j\omega_{\text{osc}}$), row $s^1$ vanishes identically while row $s^2$ remains non-zero (Singular Case 2 from [Singular Routh Tables](/dynamic-courses/systems-theory/04-stability-routh/04-singular-routh-table-zero-elements/)). Denoting row $s^2$ evaluated at $K = K_{\text{crit}}$ explicitly as $[\alpha_1(K_{\text{crit}}),\; \alpha_2(K_{\text{crit}})]$ (kept distinct from row $s^{n-2}$ entries $b_1, b_2$ so the notation holds for any polynomial degree $n \ge 3$), the quadratic auxiliary polynomial $A(s) = \alpha_1(K_{\text{crit}}) s^2 + \alpha_2(K_{\text{crit}}) = 0$ yields the exact **sustained oscillation frequency**:
 
-$$A(s) = \alpha_1(K_{\text{crit}}) s^2 + \alpha_2(K_{\text{crit}}) = 0$$
-
-Substituting $s = j\omega_{\text{osc}}$ gives $(j\omega_{\text{osc}})^2 = -\omega_{\text{osc}}^2$, which yields the exact **sustained oscillation frequency**:
-
-$$-\alpha_1(K_{\text{crit}})\omega_{\text{osc}}^2 + \alpha_2(K_{\text{crit}}) = 0 \implies \boxed{\omega_{\text{osc}} = \sqrt{\frac{\alpha_2(K_{\text{crit}})}{\alpha_1(K_{\text{crit}})}}}$$
+$$\boxed{\omega_{\text{osc}} = \sqrt{\frac{\alpha_2(K_{\text{crit}})}{\alpha_1(K_{\text{crit}})}}}$$
 
 Because a complex pair $\pm j\omega_{\text{osc}}$ is always a degree-2 factor, this auxiliary equation always lives in row $s^2$ right above the vanishing $s^1$ row, regardless of the total order $n$ of the plant.
+
+<ProofModal client:load title="Denominator Positivity and Crossover Frequency Derivation">
+
+**1. Denominator Sign Simplification:** When building the symbolic Routh array row by row, every entry in row $s^{n-k}$ ($k \ge 2$) is formed as $\frac{p_{n-k+1}(K) \cdot (\cdot) - (\cdot)}{p_{n-k+1}(K)}$, where $p_{n-k+1}(K)$ is the leading pivot of the row immediately above. Because strict Hurwitz stability requires every preceding Column 1 pivot to be strictly positive ($p_{n-k+1}(K) > 0$), multiplying the rational inequality $\frac{f(K)}{g(K)} > 0$ through by $g(K) > 0$ never flips the inequality sign and reduces it equivalently to $f(K) > 0$.
+
+**2. Auxiliary Frequency Formula:** Suppose a single complex conjugate pair $\pm j\omega_{\text{osc}}$ crosses the imaginary axis at $K = K_{\text{crit}}$. Then $A(s) = s^2 + \omega_{\text{osc}}^2$ is an even degree-2 factor dividing $p(s, K_{\text{crit}}) = A(s)Q(s)$, which forces row $s^1$ to vanish identically and places a scalar multiple of $A(s)$ in row $s^2 = [\alpha_1(K_{\text{crit}}), \; \alpha_2(K_{\text{crit}})]$:
+
+$$
+A(s) = \alpha_1(K_{\text{crit}}) s^2 + \alpha_2(K_{\text{crit}}) = 0
+$$
+
+Substituting $s = j\omega_{\text{osc}}$ uses $(j\omega_{\text{osc}})^2 = -\omega_{\text{osc}}^2$:
+
+$$
+-\alpha_1(K_{\text{crit}})\omega_{\text{osc}}^2 + \alpha_2(K_{\text{crit}}) = 0 \implies \omega_{\text{osc}} = \sqrt{\frac{\alpha_2(K_{\text{crit}})}{\alpha_1(K_{\text{crit}})}}
+$$
+
+</ProofModal>
 
 <StepCheck
   client:load
@@ -128,11 +143,6 @@ In industrial PID tuning (Ziegler-Nichols), $K_{\text{crit}}$ is the **ultimate 
 3. Build the symbolic Routh table down to row $s^0$ as functions of $K$.
 4. Solve $c_{k,1}(K) > 0$ for every row and intersect the intervals to obtain $(K_{\min}, K_{\max})$.
 5. At $K = K_{\text{crit}}$, substitute $K_{\text{crit}}$ into row $s^2$ ($[\alpha_1, \alpha_2]$) to compute $\omega_{\text{osc}} = \sqrt{\alpha_2 / \alpha_1}$.
-
-### Key Proofs
-
-- **Auxiliary Frequency Formula:** Setting $A(j\omega_{\text{osc}}) = \alpha_1(K_{\text{crit}})(j\omega_{\text{osc}})^2 + \alpha_2(K_{\text{crit}}) = 0$ yields $\omega_{\text{osc}} = \sqrt{\alpha_2 / \alpha_1}$.
-- **Denominator Sign Simplification:** Each pivot denominator $g(K)$ appears in an earlier Column 1 inequality $g(K) > 0$, keeping fraction positivity equivalent to numerator positivity $f(K) > 0$.
 
 <Callout type="warning" title="Common Mistakes">
 

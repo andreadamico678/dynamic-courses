@@ -12,9 +12,27 @@ The outputs of the $n$ scalar integrator blocks ($\int dt$), since each stores c
 
 ---
 
-In the LTI state-space model $\dot{\mathbf{x}} = \mathbf{A}\mathbf{x} + \mathbf{B}\mathbf{u}$, $\mathbf{y} = \mathbf{C}\mathbf{x} + \mathbf{D}\mathbf{u}$, what are the dimensions of $\mathbf{A}, \mathbf{B}, \mathbf{C}, \mathbf{D}$ for $n$ states, $m$ inputs, and $p$ outputs?
+In an LTI state-space model with $n$ states, $m$ inputs, and $p$ outputs, what is the dimension of the dynamic matrix $\mathbf{A}$?
 ?
-$\mathbf{A} \in \mathbb{R}^{n \times n}$, $\mathbf{B} \in \mathbb{R}^{n \times m}$, $\mathbf{C} \in \mathbb{R}^{p \times n}$, and $\mathbf{D} \in \mathbb{R}^{p \times m}$.
+$\mathbf{A} \in \mathbb{R}^{n \times n}$.
+
+---
+
+In an LTI state-space model with $n$ states, $m$ inputs, and $p$ outputs, what is the dimension of the input matrix $\mathbf{B}$?
+?
+$\mathbf{B} \in \mathbb{R}^{n \times m}$.
+
+---
+
+In an LTI state-space model with $n$ states, $m$ inputs, and $p$ outputs, what is the dimension of the output matrix $\mathbf{C}$?
+?
+$\mathbf{C} \in \mathbb{R}^{p \times n}$.
+
+---
+
+In an LTI state-space model with $n$ states, $m$ inputs, and $p$ outputs, what is the dimension of the direct feedthrough matrix $\mathbf{D}$?
+?
+$\mathbf{D} \in \mathbb{R}^{p \times m}$.
 
 ---
 
@@ -54,9 +72,9 @@ $x_1 = y, \; x_2 = \dot{y}, \; \dots, \; x_n = y^{(n-1)}$.
 
 ---
 
-In Frobenius companion form, where do the ODE coefficients appear in $\mathbf{A}$ and with what signs and ordering?
+In Frobenius companion form for $y^{(n)} + a_{n-1}y^{(n-1)} + \dots + a_0 y = b_0 u$, what is the bottom row of $\mathbf{A}$?
 ?
-Along the bottom row in ascending derivative order and negated: $\begin{bmatrix} -a_0 & -a_1 & \dots & -a_{n-1} \end{bmatrix}$.
+$\begin{bmatrix} -a_0 & -a_1 & \dots & -a_{n-1} \end{bmatrix}$ (negated coefficients in ascending derivative order).
 
 ---
 
@@ -66,12 +84,24 @@ Divide the entire equation by $c_n$ so the leading $y^{(n)}$ coefficient is $1$.
 
 ---
 
-If a scalar differential equation has non-zero coefficient $b_0$ on $u(t)$ in Frobenius companion form, what are $\mathbf{B}$ and $\mathbf{C}$?
+In Frobenius companion form for $y^{(n)} + a_{n-1}y^{(n-1)} + \dots + a_0 y = b_0 u$, what is the input matrix $\mathbf{B}$?
 ?
-$\mathbf{B} = \begin{bmatrix} 0 & \dots & 0 & b_0 \end{bmatrix}^T$ and $\mathbf{C} = \begin{bmatrix} 1 & 0 & \dots & 0 \end{bmatrix}$.
+$\mathbf{B} = \begin{bmatrix} 0 & \dots & 0 & b_0 \end{bmatrix}^T$.
 
 ---
 
-In a two-cart mechanical chain with coupling spring $k$ between $p_1$ and $p_2$, what sign does the spring force $k(p_2 - p_1)$ take on cart 1 versus cart 2?
+In Frobenius companion form for $y^{(n)} + a_{n-1}y^{(n-1)} + \dots + a_0 y = b_0 u$, what is the output matrix $\mathbf{C}$?
 ?
-$+k(p_2 - p_1)$ accelerates cart 1 forward, whereas $-k(p_2 - p_1)$ pulls cart 2 backward.
+$\mathbf{C} = \begin{bmatrix} 1 & 0 & \dots & 0 \end{bmatrix}$.
+
+---
+
+In a two-cart mechanical chain with coupling spring $k$ between $p_1$ and $p_2$, what force does the spring exert on cart 1?
+?
+$+k(p_2 - p_1)$ (accelerating cart 1 toward cart 2).
+
+---
+
+In a two-cart mechanical chain with coupling spring $k$ between $p_1$ and $p_2$, what force does the spring exert on cart 2?
+?
+$-k(p_2 - p_1)$ (equal and opposite reaction pulling cart 2 toward cart 1).

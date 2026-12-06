@@ -9,6 +9,7 @@ import Divider from "@components/Divider.astro";
 import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
@@ -75,7 +76,7 @@ After just one dominant time constant $t = 1/\sigma = 0.25\text{ s}$—well befo
 
 <Divider label="2 · Theory" />
 
-Selecting $n$ closed-loop eigenvalues for a higher-order state-feedback design requires mapping physical transient specifications into the complex plane without causing excessive gains. This section relates overshoot and settling time to the second-order prototype $(\zeta, \omega_n)$, justifies the Rule of Five for auxiliary poles, and balances bandwidth against actuator saturation and sensor noise.
+Selecting $n$ closed-loop eigenvalues for a higher-order state-feedback design requires mapping physical transient specifications into the complex plane without causing excessive gains. This section relates overshoot and settling time to the second-order prototype $(\zeta, \omega_n)$, states the Rule of Five for auxiliary poles (with step-response and residue derivations tucked into the proof modals), and balances bandwidth against actuator saturation and sensor noise.
 
 ### Second-Order Dynamic Specifications
 
@@ -95,13 +96,39 @@ $$
 
 In this expression, $\sigma = \zeta\omega_n > 0$ is the exponential decay rate (real-part magnitude) and $\omega_d = \omega_n\sqrt{1 - \zeta^2}$ is the damped oscillation frequency (imaginary-part magnitude). Geometrically on the complex $s$-plane, the radial distance from the origin to each pole is $\sqrt{\sigma^2 + \omega_d^2} = \omega_n$, and the angle $\theta$ measured from the negative real axis satisfies $\cos\theta = \sigma/\omega_n = \zeta$ and $\tan\theta = \omega_d/\sigma = \sqrt{1 - \zeta^2}/\zeta$.
 
-To derive the exact time-domain step-response specifications from $(\sigma, \omega_d)$, apply a unit-step input $U(s) = 1/s$ and expand $Y(s) = W_2(s)/s$ by [partial fractions](/dynamic-courses/systems-theory/02-laplace-resolvent/02-partial-fraction-expansion-heaviside-residues/):
+Evaluating the unit-step response $y(t) = \mathcal{L}^{-1}\{W_2(s)/s\}$ and locating its first peak yields the three fundamental step-response design formulas:
+
+1. **Peak Time ($T_p$):** The response reaches its very first and highest overshoot peak at half of a damped oscillation period:
+
+   $$
+   \boxed{T_p = \frac{\pi}{\omega_d} = \frac{\pi}{\omega_n\sqrt{1 - \zeta^2}}}
+   $$
+
+   Increasing the imaginary part $\omega_d$ directly shortens the time required to reach the first peak.
+2. **Maximum Fractional Overshoot ($\hat{s}$):** Fractional overshoot depends *exclusively* on the damping ratio $\zeta$:
+
+   $$
+   \boxed{\hat{s} = \frac{y(T_p) - y_{\text{ss}}}{y_{\text{ss}}} = e^{-\frac{\pi\sigma}{\omega_d}} = e^{-\frac{\pi\zeta}{\sqrt{1 - \zeta^2}}} \iff \zeta = \frac{|\ln \hat{s}|}{\sqrt{\pi^2 + \ln^2 \hat{s}}}}
+   $$
+
+   Higher damping $\zeta$ tilts the pole rays closer to the negative real axis and suppresses overshoot ($\hat{s} \le 10\% \implies \zeta \ge 0.591$, $\hat{s} \le 5\% \implies \zeta \ge 0.690$, and $\hat{s} = 0$ for $\zeta \ge 1$).
+3. **Settling Time ($T_s$):** The oscillatory step error $|y(t) - 1|$ is bounded by the decaying exponential envelope $e^{-\sigma t}$, giving the $\pm 5\%$ and $\pm 2\%$ settling-time approximations:
+
+   $$
+   \boxed{T_{s,5\%} \approx \frac{3}{\sigma} = \frac{3}{\zeta\omega_n}, \qquad T_{s,2\%} \approx \frac{4}{\sigma} = \frac{4}{\zeta\omega_n}}
+   $$
+
+   Faster settling therefore requires shifting the vertical line $\operatorname{Re}(s) = -\sigma$ further into the left-half plane.
+
+<ProofModal client:load title="Step-Response Derivation of Peak Time, Overshoot, and Settling Time">
+
+Apply a unit-step input $U(s) = 1/s$ to $W_2(s)$ and expand $Y(s) = W_2(s)/s$ by [partial fractions](/dynamic-courses/systems-theory/02-laplace-resolvent/02-partial-fraction-expansion-heaviside-residues/):
 
 $$
 Y(s) = \frac{\omega_n^2}{s\left((s + \sigma)^2 + \omega_d^2\right)} = \frac{1}{s} - \frac{s + \sigma}{(s + \sigma)^2 + \omega_d^2} - \frac{\sigma}{\omega_d}\frac{\omega_d}{(s + \sigma)^2 + \omega_d^2}
 $$
 
-Inverting term-by-term back to the time domain for $t \ge 0$ yields the unit-step response:
+Inverting term by term back to the time domain for $t \ge 0$ yields the unit-step response:
 
 $$
 y(t) = 1 - e^{-\sigma t}\left(\cos(\omega_d t) + \frac{\sigma}{\omega_d}\sin(\omega_d t)\right) = 1 - \frac{e^{-\sigma t}}{\sqrt{1 - \zeta^2}}\sin(\omega_d t + \theta)
@@ -113,23 +140,17 @@ $$
 \dot{y}(t) = e^{-\sigma t}\left(\sigma + \frac{\sigma^2}{\omega_d^2}\omega_d + \omega_d\right)\sin(\omega_d t) = \frac{\omega_n^2}{\omega_d}e^{-\sigma t}\sin(\omega_d t) = 0
 $$
 
-Because $e^{-\sigma t} > 0$, the derivative $\dot{y}(t)$ vanishes whenever $\omega_d t = k\pi$ ($k = 0, 1, 2, \dots$). This yields the three fundamental step-response design formulas:
+Because $e^{-\sigma t} > 0$, $\dot{y}(t)$ vanishes whenever $\omega_d t = k\pi$ ($k = 0, 1, 2, \dots$). The very first positive extremum occurs at $k = 1$, giving $T_p = \pi / \omega_d$. Evaluating $y(t)$ at $t = T_p = \pi/\omega_d$ (where $\cos(\pi) = -1$ and $\sin(\pi) = 0$) yields:
 
-1. **Peak Time ($T_p$):** The response reaches its very first and highest overshoot peak at the first nonzero stationary point $k = 1$ ($\omega_d T_p = \pi$), which is half of a damped oscillation period:
-   $$
-   \boxed{T_p = \frac{\pi}{\omega_d} = \frac{\pi}{\omega_n\sqrt{1 - \zeta^2}}}
-   $$
-   Increasing the imaginary part $\omega_d$ directly shortens the time required to reach the first peak.
-2. **Maximum Fractional Overshoot ($\hat{s}$):** Evaluating $y(t)$ at $t = T_p = \pi/\omega_d$ (where $\cos(\pi) = -1$ and $\sin(\pi) = 0$) gives $y(T_p) = 1 + e^{-\sigma\pi/\omega_d}$. Subtracting the unit steady-state value $y_{\text{ss}} = 1$ shows that fractional overshoot depends *exclusively* on the damping ratio $\zeta$:
-   $$
-   \boxed{\hat{s} = \frac{y(T_p) - y_{\text{ss}}}{y_{\text{ss}}} = e^{-\frac{\pi\sigma}{\omega_d}} = e^{-\frac{\pi\zeta}{\sqrt{1 - \zeta^2}}} \iff \zeta = \frac{|\ln \hat{s}|}{\sqrt{\pi^2 + \ln^2 \hat{s}}}}
-   $$
-   To invert the exponential for $\zeta$, take the natural logarithm $\ln\hat{s} = -\pi\zeta/\sqrt{1-\zeta^2}$, square both sides to get $\ln^2\hat{s}\,(1 - \zeta^2) = \pi^2\zeta^2$, and solve for $\zeta > 0$. Higher damping $\zeta$ tilts the pole rays closer to the negative real axis and suppresses overshoot ($\hat{s} \le 10\% \implies \zeta \ge 0.591$, $\hat{s} \le 5\% \implies \zeta \ge 0.690$, and $\hat{s} = 0$ for $\zeta \ge 1$).
-3. **Settling Time ($T_s$):** The oscillatory step error $|y(t) - 1|$ is bounded by the decaying exponential envelope $e^{-\sigma t}$. Defining $T_{s,5\%}$ as the time when the envelope enters and remains inside the $\pm 5\%$ tolerance band ($e^{-\sigma T_{s,5\%}} = 0.05 \implies \sigma T_{s,5\%} = \ln(20) \approx 2.996 \approx 3$) and $T_{s,2\%}$ for the $\pm 2\%$ tolerance band ($e^{-\sigma T_{s,2\%}} = 0.02 \implies \sigma T_{s,2\%} = \ln(50) \approx 3.912 \approx 4$) gives:
-   $$
-   \boxed{T_{s,5\%} \approx \frac{3}{\sigma} = \frac{3}{\zeta\omega_n}, \qquad T_{s,2\%} \approx \frac{4}{\sigma} = \frac{4}{\zeta\omega_n}}
-   $$
-   Faster settling therefore requires shifting the vertical line $\operatorname{Re}(s) = -\sigma$ further into the left-half plane.
+$$
+y(T_p) = 1 + e^{-\frac{\pi\sigma}{\omega_d}} \implies \hat{s} = \frac{y(T_p) - 1}{1} = e^{-\frac{\pi\sigma}{\omega_d}} = e^{-\frac{\pi\zeta}{\sqrt{1 - \zeta^2}}}
+$$
+
+Taking the natural logarithm gives $\ln\hat{s} = -\pi\zeta/\sqrt{1-\zeta^2}$; squaring both sides yields $\ln^2\hat{s}\,(1 - \zeta^2) = \pi^2\zeta^2$, which solves for $\zeta > 0$ as $\zeta = |\ln\hat{s}|/\sqrt{\pi^2 + \ln^2\hat{s}}$.
+
+Finally, bounding the exponential decay envelope gives $e^{-\sigma T_{s,5\%}} = 0.05 \implies \sigma T_{s,5\%} = \ln(20) \approx 2.996 \approx 3$ for the $\pm 5\%$ band and $e^{-\sigma T_{s,2\%}} = 0.02 \implies \sigma T_{s,2\%} = \ln(50) \approx 3.912 \approx 4$ for the $\pm 2\%$ band.
+
+</ProofModal>
 
 ### The Rule of Five
 
@@ -139,7 +160,15 @@ $$
 \boxed{\operatorname{Re}(\mu_k) \le -5\sigma = -5\zeta\omega_n \qquad (k = 3, \dots, n)}
 $$
 
-To understand both the time-constant attenuation and the partial-fraction residue attenuation behind this factor of $5$, compare the second-order prototype $W_2(s)$ against a unit-DC-gain third-order system with an auxiliary real pole at $s = -\gamma\sigma$ ($\gamma \ge 5$):
+When $\mu_3 = -5\sigma$, the auxiliary mode is suppressed by two simultaneous physical effects:
+1. **Small Initial Amplitude:** Pushing the real pole five times further from the imaginary axis reduces its partial-fraction residue amplitude in the unit-step response well below that of the dominant pair.
+2. **Rapid Exponential Decay:** The auxiliary time constant $\tau_3 = 1/(5\sigma) = \tau_{\text{dom}}/5$ is five times shorter than the dominant time constant $\tau_{\text{dom}} = 1/\sigma$. After just one dominant time constant $t = 1/\sigma$, the dominant envelope is still at $e^{-1} \approx 36.8\%$, whereas the auxiliary exponential factor has already dropped to $e^{-5} \approx 0.0067$ (less than $0.7\%$).
+
+Because the auxiliary mode starts with a small residue and vanishes long before the dominant peak time $T_p$, the closed-loop transient tracks the ideal second-order specifications closely.
+
+<ProofModal client:load title="Residue and Decay Attenuation Under the Rule of Five">
+
+Compare the second-order prototype $W_2(s)$ against a unit-DC-gain third-order system with an auxiliary real pole at $s = -\gamma\sigma$ ($\gamma \ge 5$):
 
 $$
 W_3(s) = \frac{\gamma\sigma\,\omega_n^2}{(s + \gamma\sigma)(s^2 + 2\sigma s + \omega_n^2)}
@@ -151,11 +180,21 @@ $$
 y(t) = 1 + c_{\text{dom}} e^{-\sigma t} \cos(\omega_d t + \phi) + c_3 e^{-\gamma\sigma t}
 $$
 
-When $\gamma = 5$ ($\mu_3 = -5\sigma$), the auxiliary mode is suppressed by two simultaneous effects:
-1. **Small Initial Amplitude:** By Heaviside's residue formula at $s = -5\sigma$, the initial amplitude of the fast mode is $c_3 = \frac{-\omega_n^2}{(5\sigma)^2 - 10\sigma^2 + \omega_n^2} = \frac{-(1 + \tan^2\theta)}{16 + \tan^2\theta}$, which for $\zeta \approx 0.707$ ($\tan\theta = 1$) is only $|c_3| = 2/17 \approx 0.118$ compared to the unit step size.
-2. **Rapid Exponential Decay:** The auxiliary time constant $\tau_3 = 1/(5\sigma) = \tau_{\text{dom}}/5$ is five times shorter than the dominant time constant $\tau_{\text{dom}} = 1/\sigma$. After just one dominant time constant $t = 1/\sigma$, the dominant envelope is still at $e^{-1} \approx 36.8\%$, whereas the auxiliary exponential factor has already dropped to $e^{-5} \approx 0.0067$ (less than $0.7\%$).
+By Heaviside's residue formula evaluated at the auxiliary pole $s = -\gamma\sigma$:
 
-Because the auxiliary mode starts with a small residue and vanishes long before the dominant peak time $T_p$, the closed-loop transient tracks the ideal second-order specifications closely.
+$$
+c_3 = \left. \frac{\gamma\sigma\,\omega_n^2}{s(s^2 + 2\sigma s + \omega_n^2)} \right|_{s = -\gamma\sigma} = \frac{-\omega_n^2}{(\gamma\sigma)^2 - 2\gamma\sigma^2 + \omega_n^2}
+$$
+
+For $\gamma = 5$ ($\mu_3 = -5\sigma$), using $\omega_n^2 = \sigma^2(1 + \tan^2\theta)$ gives:
+
+$$
+c_3 = \frac{-(1 + \tan^2\theta)}{25 - 10 + 1 + \tan^2\theta} = \frac{-(1 + \tan^2\theta)}{16 + \tan^2\theta}
+$$
+
+For a standard damping ratio $\zeta = 1/\sqrt{2}$ ($\tan\theta = 1$), the initial amplitude is only $|c_3| = 2/17 \approx 0.118$ compared to the unit step size, while the exponential factor $e^{-5\sigma t}$ drops to $e^{-5} \approx 0.0067$ by $t = 1/\sigma$.
+
+</ProofModal>
 
 ### Excessive Separation Trade-Offs
 
@@ -213,11 +252,6 @@ where $\tau_m \approx 30\text{ ms}$ is the ESC motor time constant and $\tau_e$ 
 2. Convert settling time $T_s$ into $\sigma = 3/T_{s,5\%}$ (or $4/T_{s,2\%}$), then compute $\omega_n = \sigma/\zeta$ and $\omega_d = \omega_n\sqrt{1-\zeta^2}$.
 3. Place the remaining $n - 2$ real poles in $[-6\sigma, -3\sigma]$ (typically $-5\sigma$).
 4. Multiply $(s^2 + 2\sigma s + \omega_n^2)\prod_{k=3}^n (s - \mu_k)$ to obtain $p^*(s)$ for pole placement.
-
-### Key Proofs
-
-- **Overshoot and Peak Time:** Differentiating $y(t) = 1 - \frac{e^{-\sigma t}}{\sqrt{1-\zeta^2}}\sin(\omega_d t + \theta)$ gives $\dot{y}(t) \propto e^{-\sigma t}\sin(\omega_d t) = 0$, placing the first peak at $T_p = \pi/\omega_d$ with overshoot $\hat{s} = e^{-\pi\sigma/\omega_d} = e^{-\pi\zeta/\sqrt{1-\zeta^2}}$.
-- **Settling Time Bounds:** Solving $e^{-\sigma T_s} = 0.05$ yields $\sigma T_s = \ln(20) \approx 3$ (or $\ln(50) \approx 4$ for $2\%$); setting $\mu_k = -5\sigma$ forces $e^{\mu_k t} = e^{-5} < 0.007$ at $t = 1/\sigma$.
 
 <Callout type="warning" title="Common Mistakes">
 1. **Percent vs. Decimal Overshoot:** Always convert $\hat{s} = 5\%$ to decimal $\hat{s} = 0.05$ before evaluating $\ln(\hat{s})$.

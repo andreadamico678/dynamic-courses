@@ -24,9 +24,9 @@ The denominator sign flips from plus to minus: $W(s) = \frac{G(s)}{1 - G(s)H(s)}
 
 ---
 
-In the canonical feedback loop, how do the forward-path transfer function $G(s)$ and loop transfer function $L(s)$ differ?
+In the canonical feedback loop with forward path $G(s)$ and return path $H(s)$, how is the loop transfer function $L(s)$ defined?
 ?
-$L(s) \triangleq G(s)H(s)$ is the full open-loop product entering the denominator $1 \pm L(s)$, whereas only $G(s)$ appears in the numerator.
+$L(s) \triangleq G(s)H(s)$ (the product of all blocks around the open loop, entering $1 \pm L(s)$).
 
 ---
 
@@ -62,4 +62,16 @@ Insert $G(s)$ on the tapped branch so the tapped output stays equal to $G(s)U(s)
 
 Can an adjacent summing junction and takeoff point be swapped directly without adding compensating blocks?
 ?
-No; summing junctions commute with other summing junctions, and takeoff points commute with other takeoff points, but a summer and a takeoff point do not commute.
+No; a summing junction and a takeoff point do not commute.
+
+---
+
+Can two adjacent summing junctions be swapped directly without altering the output?
+?
+Yes; adjacent summing junctions commute.
+
+---
+
+Can two adjacent takeoff points be swapped directly without altering the tapped signals?
+?
+Yes; adjacent takeoff points commute.
