@@ -12,20 +12,22 @@ import StepCheck from "@components/StepCheck.tsx";
 
 ## Where Blocks Go in Cache
 
-Main memory is divided into fixed-size chunks of $B$ bytes called **blocks**, while the cache has room for only $NB = C / B$ blocks—far fewer than main memory. Whenever a miss fetches a missing memory block $j$ from DRAM, the hardware needs a deterministic rule that answers two questions: **which slot(s) in the cache are allowed to hold block $j$**, and **if those slots are already full, which existing block gets evicted**?
+Main memory is huge, while a cache is small. To manage transfers cleanly, memory is split into fixed-size **blocks**, and a cache has a fixed number of **slots**—far fewer than main memory has blocks.
 
-The placement rule ranges across three organizations determined by **associativity** $N$ (how many slots share one group, called a **set**):
-- **Direct-Mapped ($N = 1$):** Each memory block has exactly one legal slot.
-- **$N$-Way Set-Associative ($1 < N < NB$):** Each memory block maps to one specific set of $N$ slots and can sit in any of those $N$ ways.
-- **Fully Associative ($N = NB$):** All slots form a single set, so a block can sit anywhere in the cache.
+Whenever a miss brings a block in from DRAM, the cache hardware needs two rules: **which slot(s) in the cache are allowed to hold that block**, and **which existing block gets evicted if those slots are already full**.
+
+Hardware chooses from three placement designs:
+- **Direct-Mapped:** Each memory block has **one fixed slot** in the cache.
+- **Set-Associative:** Cache slots are grouped into **sets**, where each set holds a few slots (called **ways**). Each memory block maps to **one specific set**, and can sit in any way inside that set.
+- **Fully Associative:** There are no restricted sets—a memory block can sit in **any slot** in the cache.
 
 <Divider label="1 · Example" />
 
 ### Mapping Byte Address 28,812 Across Associativities
 
-Consider our shared data cache (`L1D`) with data capacity $C = 16\text{ KiB} = 16{,}384\text{ bytes}$ and block size $B = 64\text{ bytes}$. Because every block holds $64$ bytes, the cache contains:
+Consider our shared data cache (`L1D`) with total data capacity **$C = 16\text{ KiB} = 16{,}384\text{ bytes}$** and block size **$B = 64\text{ bytes}$**. Dividing total capacity by block size gives the total number of block slots in the cache (**$NB$**):
 
-$$NB = \frac{16{,}384}{64} = 256\text{ blocks} \quad (\text{slots numbered } 0\text{ through } 255)$$
+$$NB = \frac{C}{B} = \frac{16{,}384}{64} = 256\text{ blocks} \quad (\text{slots numbered } 0\text{ through } 255)$$
 
 Suppose the CPU executes `lw` at **byte address $28{,}812$**. Because main memory is partitioned into $64$-byte blocks starting at byte $0$ (`Block 0`: bytes $0\text{--}63$, `Block 1`: bytes $64\text{--}127$, etc.), integer-dividing by $B = 64$ tells us which main memory block $j$ contains that byte:
 
