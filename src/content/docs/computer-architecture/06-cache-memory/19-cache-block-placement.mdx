@@ -12,14 +12,12 @@ import StepCheck from "@components/StepCheck.tsx";
 
 ## Where Blocks Go in Cache
 
-Main memory is huge, while a cache is small. To manage transfers cleanly, memory is split into fixed-size **blocks**, and a cache has a fixed number of **slots**—far fewer than main memory has blocks.
+Main memory is divided into fixed-size **blocks**, while a cache holds only a small number of block **slots**. When a miss brings a block in from DRAM, hardware needs a rule for **which slot(s) can hold that block** and **which block gets evicted if those slots are full**.
 
-Whenever a miss brings a block in from DRAM, the cache hardware needs two rules: **which slot(s) in the cache are allowed to hold that block**, and **which existing block gets evicted if those slots are already full**.
-
-Hardware chooses from three placement designs:
-- **Direct-Mapped:** Each memory block has **one fixed slot** in the cache.
-- **Set-Associative:** Cache slots are grouped into **sets**, where each set holds a few slots (called **ways**). Each memory block maps to **one specific set**, and can sit in any way inside that set.
-- **Fully Associative:** There are no restricted sets—a memory block can sit in **any slot** in the cache.
+Placement spans three designs, from strictest to most flexible:
+- **Direct-Mapped:** Each memory block maps to **one fixed slot**.
+- **Set-Associative:** Slots are grouped into **sets**; each memory block maps to **one set** and can sit in any slot inside it.
+- **Fully Associative:** A memory block can sit in **any slot** in the cache.
 
 <Divider label="1 · Example" />
 
@@ -66,7 +64,7 @@ Where can main memory block $j = 450$ be placed inside our $256$-block cache?
 
 Below, we derive how byte addresses map to main memory blocks, analyze the three placement organizations from Direct-Mapped to Fully Associative along with their hardware trade-offs, and finish with the replacement policies used when a set runs out of free ways.
 
-### Block Addressing and Cache Capacity
+### Block Addressing and Associativity
 
 Main memory is treated as a sequence of non-overlapping **cache blocks** of size $B$ bytes, where $B = 2^m$ is a power of two (typically $16\text{--}128\text{ bytes}$). A cache whose data array holds $C$ bytes contains:
 
@@ -77,6 +75,12 @@ Because blocks start at multiples of $B$, any CPU byte address belongs to main m
 $$j = \left\lfloor \frac{\text{Byte Address}}{B} \right\rfloor$$
 
 which spans contiguous byte addresses $[j \cdot B,\; (j + 1) \cdot B - 1]$. Fetching the entire $B$-byte block on a miss converts **spatial locality** (such as stepping sequentially through instructions at `PC + 4` or traversing an integer array) into hits on all remaining words inside the block, while keeping recently used blocks in SRAM captures **temporal locality**.
+
+To decide where block $j$ may sit, the cache's $NB$ slots are divided into $NS$ equal groups called **sets**. **Associativity ($N$)** is the number of slots (**ways**) inside each set:
+
+$$NS = \frac{NB}{N}$$
+
+Higher associativity gives block $j$ more candidate slots within its assigned set ($N = 1$ gives $1$ choice; $N = NB$ gives all $NB$ slots). Below are the three placement designs produced by varying $N$.
 
 ### Direct-Mapped Organization
 
