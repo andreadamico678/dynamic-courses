@@ -10,20 +10,24 @@ import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
 
-## Memory Latency and Execution Time
+## Measuring Memory Speed
 
-Every architectural adjustment in Chapters 19–22 pulls cache parameters in opposite directions: raising capacity $C$, associativity $N$, or block size $B$ lowers miss rate $\text{MR}$ at the cost of slower hit time $t_{\text{hit}}$ or larger miss penalty $\text{MP}$. To arbitrate those trade-offs quantitatively—and plug real memory behavior back into [CPU Performance Equation](/dynamic-courses/computer-architecture/02-computer-performance/06-cpu-performance-equation/) and [Pipeline Performance](/dynamic-courses/computer-architecture/05-pipelined-processor/18-pipeline-performance/)—we evaluate **Average Memory Access Time** ($\text{AMAT}$) and **memory-stall $\text{CPI}$**.
+Chapters 19–22 revealed a constant hardware trade-off: making block size $B$, capacity $C$, or associativity $N$ larger lowers the **miss rate** ($\text{MR}$), but tends to slow down **hit time** ($t_{\text{hit}}$) or increase **miss penalty** ($\text{MP}$). Having a lower miss rate alone does not guarantee a faster computer—what matters is the net effect on total wait time.
+
+To settle those trade-offs with hard numbers, we use two performance metrics:
+1. **Average Memory Access Time ($\text{AMAT}$):** The average time (in nanoseconds or clock cycles) the CPU spends per memory lookup. Lower $\text{AMAT}$ means faster memory.
+2. **Effective Processor $\text{CPI}$:** Plugging instruction-cache and data-cache stall cycles back into [CPU Performance Equation](/dynamic-courses/computer-architecture/02-computer-performance/06-cpu-performance-equation/) and [Pipeline Performance](/dynamic-courses/computer-architecture/05-pipelined-processor/18-pipeline-performance/) to compute whole-program execution time $T_{\text{exec}} = \text{IC} \cdot \text{CPI} \cdot T_{\text{clk}}$.
 
 <Divider label="1 · Example" />
 
-### Ranking Caches and Adding L2
+### Comparing Three Caches and Adding an L2 Cache
 
-Suppose we benchmark three $16\text{ KiB}$ `L1` candidates for our RV32IM processor:
+Suppose we are choosing between three $16\text{ KiB}$ `L1` cache designs for our processor:
 - **Cache A** (Direct-Mapped): $t_{\text{hit}} = 1.00\text{ ns}$, $\text{MR} = 5.0\%$ ($0.050$), $\text{MP} = 40\text{ ns}$.
 - **Cache B** (2-Way, larger block): $t_{\text{hit}} = 1.05\text{ ns}$, $\text{MR} = 4.7\%$ ($0.047$), $\text{MP} = 42\text{ ns}$.
 - **Cache C** (4-Way, larger block): $t_{\text{hit}} = 1.10\text{ ns}$, $\text{MR} = 4.5\%$ ($0.045$), $\text{MP} = 42\text{ ns}$.
 
-Evaluating $\text{AMAT} = t_{\text{hit}} + \text{MR} \cdot \text{MP}$ for each design:
+Every access pays $t_{\text{hit}}$ to check the cache, and the fraction $\text{MR}$ that misses pays an extra $\text{MP}$ to fetch the block from DRAM:
 
 $$
 \begin{aligned}
@@ -33,12 +37,16 @@ $$
 \end{aligned}
 $$
 
-Because $\text{AMAT}$ is a **latency** metric, smaller $\text{AMAT}$ means **higher performance**:
-1. **1st: Cache C** ($2.990\text{ ns}$) — its $0.5\%$ miss-rate drop saves enough DRAM stalls to outweigh its $+0.10\text{ ns}$ hit-time tax.
-2. **2nd: Cache A** ($3.000\text{ ns}$) — beats Cache B because B's higher $t_{\text{hit}}$ and $\text{MP}$ cost more than a modest $0.3\%$ miss reduction saves.
-3. **3rd: Cache B** ($3.024\text{ ns}$).
+Because $\text{AMAT}$ is an **average latency**, **smaller is faster**:
+1. **1st: Cache C ($2.990\text{ ns}$)** — its $0.5\%$ lower miss rate saves enough DRAM waits to outweigh its $+0.10\text{ ns}$ slower hit time.
+2. **2nd: Cache A ($3.000\text{ ns}$)** — beats Cache B because B's slower hit time and larger miss penalty cost more than a $0.3\%$ miss reduction saves.
+3. **3rd: Cache B ($3.024\text{ ns}$)**.
 
-Now insert a unified `L2` cache ($t_{\text{hit},L2} = 5.0\text{ ns}$, local miss rate $\text{MR}_{L2} = 10\%$, DRAM penalty $\text{MP}_{L2} = 40\text{ ns}$) beneath Cache A, as shown in [the two-level hierarchy ladder](#fig-memory-hierarchy-ladder). Cache A's miss penalty drops from $40\text{ ns}$ to $\text{AMAT}_{L2} = 5.0 + (0.10 \times 40) = 9.0\text{ ns}$, slashing overall latency to $\text{AMAT} = 1.00 + (0.050 \times 9.0) = 1.450\text{ ns}$—more than twice as fast!
+Now suppose we keep Cache A as `L1` and place a larger, slightly slower **`L2` cache** ($t_{\text{hit},L2} = 5.0\text{ ns}$, local miss rate $\text{MR}_{L2} = 10\%$, DRAM penalty $\text{MP}_{L2} = 40\text{ ns}$) between `L1` and DRAM, as shown in [the two-level hierarchy ladder](#fig-memory-hierarchy-ladder). When `L1` misses, it asks `L2` instead of going straight to DRAM—so `L1`'s effective miss penalty becomes `L2`'s average access time ($\text{AMAT}_{L2} = 5.0 + 0.10 \times 40 = 9.0\text{ ns}$). That drops total `L1` access time from $3.000\text{ ns}$ down to:
+
+$$\text{AMAT} = 1.00 + (0.050 \times 9.0) = 1.450\text{ ns}$$
+
+Adding `L2` makes memory accesses more than twice as fast on average.
 
 <figure id="fig-memory-hierarchy-ladder" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/computer-architecture/fig-memory-hierarchy-ladder.svg" alt="Two-level memory hierarchy latency ladder. A hit in L1 satisfies requests in about 1 ns; a miss in L1 traverses to L2 (about 5 ns); a miss in L2 incurs the main memory DRAM access penalty (50 to 100 ns)." />
@@ -56,69 +64,75 @@ Now insert a unified `L2` cache ($t_{\text{hit},L2} = 5.0\text{ ns}$, local miss
 
 <Divider label="2 · Theory" />
 
-We start with single-level $\text{AMAT}$ and its break-even design inequalities, extend the latency model to nested two-level (`L1` + `L2`) hierarchies, and finally integrate instruction and data cache stalls into effective processor $\text{CPI}$ and execution time $T_{\text{exec}}$.
+Below, we derive single-level $\text{AMAT}$ and break-even design inequalities, extend $\text{AMAT}$ to two-level (`L1` + `L2`) hierarchies while separating local from global miss rates, and integrate instruction and data cache stalls into effective processor $\text{CPI}$.
 
-### Single-Level AMAT and Threshold Inequalities
+### Single-Level AMAT and Break-Even Bounds
 
-For a single-level cache, every memory reference pays the hit lookup time $t_{\text{hit}}$, and the fraction $\text{MR}$ that misses pays an additional miss penalty $\text{MP}$ (written $M$ and $P$ in some exam sheets; both conventions denote the exact same quantities):
+In a single-level cache, **every** memory access spends $t_{\text{hit}}$ looking up the cache. If it hits, it finishes right there; if it misses (which happens on fraction $\text{MR}$ of accesses), it must pay an extra $\text{MP}$ (sometimes written $M$ and $P$ on exam sheets) to bring the block from DRAM:
 
 $$\text{AMAT} = t_{\text{hit}} + \text{MR} \cdot \text{MP}$$
 
-Notice the asymmetric sensitivity: $t_{\text{hit}}$ is multiplied by $1.0$ (paid on $100\%$ of accesses), whereas $\text{MP}$ is scaled down by $\text{MR} \ll 1$ (typically $0.01\text{--}0.05$). Consequently, a seemingly tiny $+0.1\text{ ns}$ increase in $t_{\text{hit}}$ impacts $\text{AMAT}$ as much as a $+2\text{ ns}$ increase in $\text{MP}$ at $\text{MR} = 5\%$.
+Notice the weights: $t_{\text{hit}}$ is multiplied by $1.0$ (paid on **$100\%$ of accesses**), whereas $\text{MP}$ is scaled by $\text{MR}$ (usually $0.01\text{--}0.05$). That means a tiny $+0.1\text{ ns}$ slowdown on $t_{\text{hit}}$ hurts $\text{AMAT}$ just as much as a $+2\text{ ns}$ jump in $\text{MP}$ when $\text{MR} = 5\%$.
 
-When designing a candidate **Cache B** to perform no worse than reference **Cache A**, enforce the latency non-inferiority inequality:
+When an exam asks what parameter limit lets a new **Cache B** perform *at least as well as* a reference **Cache A**, write the non-inferiority inequality ("lower or equal average latency"):
 
 $$\text{AMAT}_B \le \text{AMAT}_A \iff t_{\text{hit},B} + \text{MR}_B \cdot \text{MP}_B \le t_{\text{hit},A} + \text{MR}_A \cdot \text{MP}_A$$
 
-Solving for whichever target parameter is left free yields the two exact design bounds:
+Isolating whichever variable is unknown gives the two exact design ceilings:
 
-1. **Max Hit Time** ($t_{\text{hit},B,\max}$):
+1. **Maximum Allowable Hit Time ($t_{\text{hit},B,\max}$):**
    $$t_{\text{hit},B} \le \text{AMAT}_A - \text{MR}_B \cdot \text{MP}_B$$
-   For instance, against $\text{AMAT}_A = 1.0 + 0.04 \times 40 = 2.60\text{ ns}$, a candidate with $\text{MR}_C = 3.5\%$ and $\text{MP}_C = 44\text{ ns}$ satisfies $t_{\text{hit},C} \le 2.60 - (0.035 \times 44) = 2.60 - 1.540 = 1.060\text{ ns}$.
-2. **Max Miss Rate** ($\text{MR}_{B,\max}$):
+   For example, against $\text{AMAT}_A = 1.0 + 0.04 \times 40 = 2.60\text{ ns}$, a candidate with $\text{MR}_B = 3.5\%$ and $\text{MP}_B = 44\text{ ns}$ must keep $t_{\text{hit},B} \le 2.60 - (0.035 \times 44) = 2.60 - 1.540 = 1.060\text{ ns}$.
+2. **Maximum Allowable Miss Rate ($\text{MR}_{B,\max}$):**
    $$\text{MR}_B \le \frac{\text{AMAT}_A - t_{\text{hit},B}}{\text{MP}_B}$$
-   For instance, against $\text{AMAT}_A = 1.1 + 0.03 \times 40 = 2.30\text{ ns}$, a candidate with $t_{\text{hit},B} = 1.12\text{ ns}$ and $\text{MP}_B = 42\text{ ns}$ must achieve $\text{MR}_B \le \frac{2.30 - 1.12}{42} = \frac{1.18}{42} \approx 0.0281 = 2.81\%$. (If $t_{\text{hit},B} > \text{AMAT}_A$, the numerator is negative—meaning even $\text{MR}_B = 0\%$ could never match Cache A!)
+   For example, against $\text{AMAT}_A = 1.1 + 0.03 \times 40 = 2.30\text{ ns}$, a candidate with $t_{\text{hit},B} = 1.12\text{ ns}$ and $\text{MP}_B = 42\text{ ns}$ needs $\text{MR}_B \le \frac{2.30 - 1.12}{42} = \frac{1.18}{42} \approx 0.0281 = 2.81\%$. (If $t_{\text{hit},B} > \text{AMAT}_A$, the right side becomes negative—meaning Cache B can *never* beat Cache A, even with zero misses!)
 
 ### Nested Two-Level AMAT
 
-In a two-level hierarchy (`L1` backed by `L2`, backed by DRAM), a miss in `L1` does not go straight to DRAM—its effective penalty $\text{MP}_{L1}$ equals the average access time of `L2`:
+When `L1` is backed by an `L2` cache before reaching DRAM, an `L1` miss sends its request to `L2`. Therefore, the average miss penalty of `L1` equals the average access time of `L2`:
 
 $$\text{MP}_{L1} = \text{AMAT}_{L2} = t_{\text{hit},L2} + \text{MR}_{L2} \cdot \text{MP}_{L2}$$
 
-Substituting $\text{MP}_{L1}$ into the single-level equation produces the **nested two-level AMAT formula**:
+Substituting that into the `L1` formula gives the **nested two-level AMAT equation**:
 
 $$\text{AMAT} = t_{\text{hit},L1} + \text{MR}_{L1}\big(t_{\text{hit},L2} + \text{MR}_{L2} \cdot \text{MP}_{L2}\big)$$
 
-Be careful to distinguish the two ways `L2` miss rates are reported:
+Be careful not to mix up the two different miss rates defined for `L2`:
 
-- **Local Miss Rate ($\text{MR}_{L2}$):** $\frac{\text{Misses}_{L2}}{\text{Accesses}_{L2}} = \frac{\text{Misses}_{L2}}{\text{Misses}_{L1}}$—the fraction of `L1` misses that *also* miss in `L2`. Because `L1` already filters out easy hits, local $\text{MR}_{L2}$ often looks numerically high ($10\%\text{--}50\%$). Always use **local $\text{MR}_{L2}$** inside the nested $\text{AMAT}$ formula above.
-- **Global Miss Rate ($\text{MR}_{L2,\text{global}}$):** $\frac{\text{Misses}_{L2}}{\text{Total CPU References}} = \text{MR}_{L1} \cdot \text{MR}_{L2}$—the fraction of all CPU accesses that miss in *both* caches and reach DRAM. Expanding the nested formula confirms $\text{AMAT} = t_{\text{hit},L1} + \text{MR}_{L1} t_{\text{hit},L2} + \text{MR}_{L2,\text{global}} \cdot \text{MP}_{L2}$. When a problem reports absolute miss counts over $N$ instructions (e.g., $40$ `L1` misses and $20$ `L2` misses per $1{,}000$ instructions, as in the course slides), compute $\text{MR}_{L1} = 40/1000 = 4\%$ and local $\text{MR}_{L2} = 20/40 = 50\%$ (so $\text{MR}_{L2,\text{global}} = 20/1000 = 2\%$).
+- **Local Miss Rate ($\text{MR}_{L2}$):**
+  $$\text{MR}_{L2,\text{local}} = \frac{\text{Misses}_{L2}}{\text{Accesses}_{L2}} = \frac{\text{Misses}_{L2}}{\text{Misses}_{L1}}$$
+  This is the fraction of requests *reaching `L2`* (i.e., `L1` misses) that also miss in `L2`. Because `L1` already filtered out all the easy hits, local $\text{MR}_{L2}$ is often fairly high ($10\%\text{--}50\%$). **Always use local $\text{MR}_{L2}$ inside the nested formula above.**
+- **Global Miss Rate ($\text{MR}_{L2,\text{global}}$):**
+  $$\text{MR}_{L2,\text{global}} = \frac{\text{Misses}_{L2}}{\text{Total CPU References}} = \text{MR}_{L1} \cdot \text{MR}_{L2,\text{local}}$$
+  This is the fraction of *all* CPU memory references that miss in *both* `L1` and `L2` and end up going to DRAM. Expanding the nested formula shows how both fit together:
+  $$\text{AMAT} = t_{\text{hit},L1} + \text{MR}_{L1}\, t_{\text{hit},L2} + \text{MR}_{L2,\text{global}} \cdot \text{MP}_{L2}$$
+  For instance, if $1{,}000$ CPU accesses cause $40$ `L1` misses and $20$ `L2` misses, then $\text{MR}_{L1} = 40 / 1{,}000 = 4\%$, **local** $\text{MR}_{L2} = 20 / 40 = 50\%$, and **global** $\text{MR}_{L2,\text{global}} = 20 / 1{,}000 = 2\%$.
 
 ### Processor CPI with Memory Stalls
 
-While $\text{AMAT}$ evaluates the memory hierarchy in isolation, whole-program runtime $T_{\text{exec}} = \text{IC} \cdot \text{CPI} \cdot T_{\text{clk}}$ requires adding instruction and data cache miss stalls (measured in clock cycles $P_I \equiv \text{MP}_I$ and $P_D \equiv \text{MP}_D$) onto the ideal-memory execution $\text{CPI}_{\text{exe}}$ of a Harvard split-cache pipeline ([Structural Hazards](/dynamic-courses/computer-architecture/05-pipelined-processor/15-structural-hazards/)):
+$\text{AMAT}$ measures memory latency on its own, whereas whole-program execution time $T_{\text{exec}} = \text{IC} \cdot \text{CPI} \cdot T_{\text{clk}}$ needs the processor's effective $\text{CPI}$. Starting from a pipeline's ideal-memory $\text{CPI}_{\text{exe}}$ (the baseline CPI assuming caches always hit, from [18. Pipeline Performance](/dynamic-courses/computer-architecture/05-pipelined-processor/18-pipeline-performance/)), we add instruction-cache and data-cache miss stalls (with miss penalties $P_I$ and $P_D$ measured in **CPU clock cycles**):
 
 $$\text{CPI} = \text{CPI}_{\text{exe}} + \text{Stalls}_{I} + \text{Stalls}_{D}$$
 
-1. **Instruction Cache Stalls** ($\text{Stalls}_I$): Every dynamic instruction ($100\%$ frequency) requires $1$ instruction fetch from `L1I`:
-   $$\text{Stalls}_I = 1.0 \cdot \text{MR}_I P_I$$
-2. **Data Stalls** (Percentage Form): Only Load ($f_{\text{load}}$) and Store ($f_{\text{store}}$) instructions access `L1D`. When unified data miss rate $\text{MR}_D$ applies to both loads and stores:
+1. **Instruction Cache Stalls ($\text{Stalls}_I$):** *Every* dynamic instruction ($100\%$ of $\text{IC}$) must be fetched from `L1I` in stage `IF`, so the weight is always $1.0$:
+   $$\text{Stalls}_I = 1.0 \cdot \text{MR}_I \cdot P_I$$
+2. **Data Cache Stalls ($\text{Stalls}_D$, Percentage Form):** Only `Load` ($f_{\text{load}}$) and `Store` ($f_{\text{store}}$) instructions access `L1D` in stage `MEM`—`ALU` and `Branch` instructions never touch `L1D`. When both loads and stores share one data miss rate $\text{MR}_D$:
    $$\text{CPI} = \text{CPI}_{\text{exe}} + \text{MR}_I P_I + (f_{\text{load}} + f_{\text{store}})\,\text{MR}_D P_D$$
-   (If separate $\text{MR}_{\text{load}}$ and $\text{MR}_{\text{store}}$ rates are given, expand the data term as $f_{\text{load}}\,\text{MR}_{\text{load}} P_D + f_{\text{store}}\,\text{MR}_{\text{store}} P_D$.)
-3. **Data Stalls** (Hybrid Absolute-Miss Form): When a problem specifies total dynamic instructions $\text{IC}$ alongside an **absolute integer miss count** for one data operation (loads *or* stores) and an **instruction percentage** $f_{\text{op}}$ with miss rate $\text{MR}_D$ for the other:
-   - Convert the percentage branch to an absolute miss count: $N_{\text{op}} = \text{IC} \cdot f_{\text{op}}$, then $\text{Misses}_{\text{op}} = N_{\text{op}} \cdot \text{MR}_D$.
-   - Sum all data cache misses and divide by $\text{IC}$ to obtain data misses per instruction:
+   (If separate $\text{MR}_{\text{load}}$ and $\text{MR}_{\text{store}}$ are given, write $f_{\text{load}}\,\text{MR}_{\text{load}} P_D + f_{\text{store}}\,\text{MR}_{\text{store}} P_D$.)
+3. **Data Cache Stalls ($\text{Stalls}_D$, Hybrid Absolute-Miss Form):** Sometimes a problem states total dynamic instructions $\text{IC}$ and gives an **absolute integer miss count** for one data operation (say, $15$ store misses) alongside an **instruction percentage** $f_{\text{load}}$ and miss rate $\text{MR}_D$ for the other:
+   - Compute the miss count for the percentage branch: $N_{\text{op}} = \text{IC} \cdot f_{\text{op}}$, then $\text{Misses}_{\text{op}} = N_{\text{op}} \cdot \text{MR}_D$.
+   - Add all data misses together and divide by $\text{IC}$ to get misses per instruction:
      $$\text{Stalls}_D = \frac{\text{Misses}_{\text{load}} + \text{Misses}_{\text{store}}}{\text{IC}} \cdot P_D$$
 
-Once effective $\text{CPI}$ is known, whole-program execution time follows directly from [CPU Performance Equation](/dynamic-courses/computer-architecture/02-computer-performance/06-cpu-performance-equation/):
+Once you have effective $\text{CPI}$, total program execution time follows directly from [CPU Performance Equation](/dynamic-courses/computer-architecture/02-computer-performance/06-cpu-performance-equation/):
 
 $$T_{\text{exec}} = \text{IC} \cdot \text{CPI} \cdot T_{\text{clk}} = \frac{\text{IC} \cdot \text{CPI}}{f_{\text{clk}}}$$
 
-Let us verify this hybrid workflow numerically for $\text{IC} = 2{,}000$, $\text{CPI}_{\text{exe}} = 1.5$, $f_{\text{load}} = 20\%$, absolute $\text{Store Misses} = 15$, $\text{MR}_I = 2.5\%$, $P_I = 45\text{ cycles}$, $\text{MR}_D = 4\%$, and $P_D = 45\text{ cycles}$:
+Let us check this hybrid method on concrete numbers: suppose $\text{IC} = 2{,}000$, $\text{CPI}_{\text{exe}} = 1.5$, $f_{\text{load}} = 20\%$, absolute $\text{Store Misses} = 15$, $\text{MR}_I = 2.5\%$, $P_I = 45\text{ cycles}$, $\text{MR}_D = 4\%$, and $P_D = 45\text{ cycles}$:
 - $\text{Stalls}_I = 1.0 \times 0.025 \times 45 = 1.125\text{ cycles/instr}$.
 - $N_{\text{load}} = 2{,}000 \times 0.20 = 400\text{ loads} \implies \text{Misses}_{\text{load}} = 400 \times 0.04 = 16\text{ misses}$.
 - Total `L1D` misses $= 16 + 15 = 31 \implies \text{Stalls}_D = \frac{31}{2{,}000} \times 45 = 0.6975\text{ cycles/instr}$.
-- Effective $\text{CPI} = 1.5 + 1.125 + 0.6975 = 3.3225\text{ cycles/instr}$ (more than double $\text{CPI}_{\text{exe}}$!).
+- Effective $\text{CPI} = 1.5 + 1.125 + 0.6975 = 3.3225\text{ cycles/instr}$—more than double $\text{CPI}_{\text{exe}}$ due to cache misses alone.
 
 <StepCheck
   client:load
@@ -131,7 +145,7 @@ Let us verify this hybrid workflow numerically for $\text{IC} = 2{,}000$, $\text
 
 <Callout type="bridge" title="Cache Stalls in Visual Odometry">
 
-On an embedded Cortex-A or RV64 vision processor running a $30\text{ Hz}$ visual-odometry loop ($33.3\text{ ms}$ deadline), memory stalls routinely account for $50\%+$ of total cycles when feature descriptors jump randomly across image pyramids. Tiling image patches so active descriptors stay inside `L2` ($\text{MP}_{L1} \approx 10\text{ cycles}$) instead of spilling to LPDDR4 ($\text{MP}_{L2} \approx 120\text{ cycles}$) routinely doubles FPS without touching a single ALU instruction.
+On an embedded robotics processor running a $30\text{ Hz}$ visual-odometry loop ($33.3\text{ ms}$ frame budget), memory stalls routinely exceed $50\%$ of total execution cycles when feature matching jumps randomly across large image pyramids. Keeping active feature patches inside `L2` ($\text{MP}_{L1} \approx 10\text{ cycles}$) instead of spilling out to off-chip DRAM ($\text{MP}_{L2} \approx 120\text{ cycles}$) can double frame rate without changing a single arithmetic instruction.
 
 </Callout>
 
@@ -156,10 +170,10 @@ On an embedded Cortex-A or RV64 vision processor running a $30\text{ Hz}$ visual
 
 <Callout type="warning" title="Common Mistakes">
 
-1. **Decimal Shift Error** ($5\% \neq 0.5$): Entering $4.5\%$ as $0.45$ inflates the miss penalty term by $10\times$ and flips every inequality.
-2. **Inverted Ranking Order:** Never crown the highest $\text{AMAT}$ as "highest performance"—lower latency ($\min \text{AMAT}$) is strictly superior.
+1. **Decimal Shift Error ($5\% \neq 0.5$):** Entering $4.5\%$ as $0.45$ inflates the miss penalty term by $10\times$ and flips every ranking or inequality.
+2. **Inverted Ranking Order:** Never crown the highest $\text{AMAT}$ as "highest performance"—lower latency ($\min \text{AMAT}$) is strictly faster.
 3. **Over-Weighting Data Stalls:** Arithmetic and branch instructions never touch `L1D`; omitting $(f_{\text{load}} + f_{\text{store}})$ overcounts $\text{MR}_D P_D$ by $2.5\times\text{--}4\times$.
-4. **Local vs. Global Mix-Up:** Never plug $\text{MR}_{L2,\text{global}}$ inside $\text{MR}_{L1}(\dots)$, which would multiply by $\text{MR}_{L1}$ twice!
+4. **Local vs. Global Mix-Up:** Never plug $\text{MR}_{L2,\text{global}}$ inside $\text{MR}_{L1}(\dots)$, which multiplies by $\text{MR}_{L1}$ twice!
 
 </Callout>
 

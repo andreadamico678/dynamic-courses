@@ -1,6 +1,6 @@
 ---
 title: "Part VI — Introduction: Cache Memory Systems"
-description: "Conceptual overview, locality principles, and shared RISC-V memory hierarchy model for Part VI of Computer Architecture."
+description: "Why processors need SRAM caches to bridge the DRAM speed gap, how locality makes small caches effective, and the shared memory system studied across Chapters 19–23."
 sidebar:
   label: "Introduction"
   order: 0
@@ -10,32 +10,44 @@ import Divider from "@components/Divider.astro";
 
 ## Introduction
 
-In [Five-Stage Pipeline](/dynamic-courses/computer-architecture/05-pipelined-processor/14-five-stage-pipeline/), every instruction fetch (`IF`) and every data load or store (`MEM`) assumed an ideal single-cycle memory. Real hardware confronts the **Memory Wall**: a modern processor pipeline cycles in $0.25\text{--}1.0\text{ ns}$, whereas an off-chip DRAM access requires $40\text{--}80\text{ ns}$—dozens of wasted clock cycles if the core accesses DRAM directly.
+In [Five-Stage Pipeline](/dynamic-courses/computer-architecture/05-pipelined-processor/14-five-stage-pipeline/), we split instruction execution into five stages (`IF`, `ID`, `EX`, `MEM`, `WB`) with stage delays on the order of $200\text{--}250\text{ ps}$ and a clock period of $280\text{ ps}$. To keep that pipeline moving at one instruction per cycle, we treated instruction memory (`IF`) and data memory (`MEM`) as if they could always answer inside **a single clock cycle**.
 
-Part VI bridges that latency gap using a **cache memory hierarchy**: small, fast on-chip SRAM arrays placed between the CPU pipeline and main DRAM. Caches work because real programs exhibit **temporal locality** (recently accessed instructions and variables are reused soon, such as loop bodies and stack frames) and **spatial locality** (nearby addresses are accessed sequentially, justifying the transfer of contiguous $B$-byte **cache blocks**).
+Real main memory (**DRAM**) cannot do that. Off-chip DRAM takes roughly **$40\text{--}80\text{ ns}$** per access—dozens to hundreds of pipeline clock cycles. If every instruction fetch or `lw`/`sw` had to wait directly on DRAM, the processor would spend most of its time stalled, undoing the throughput gains of pipelining.
 
-### Running Example
+Why not build all of main memory out of fast **SRAM**? Because SRAM takes far more chip area and power per bit than DRAM:
+- **SRAM** (on-chip) is **fast** (~1 clock cycle) and **small** (kilobytes to a few megabytes).
+- **DRAM** (off-chip) is **slow** (tens of nanoseconds) and **huge** (gigabytes).
 
-Across Chapters 19–23, we revisit a single concrete RV32IM **memory subsystem**:
+A **cache** resolves this trade-off by placing a small, fast SRAM memory between the CPU core and main DRAM to hold copies of actively used instructions and data. When the processor requests an address:
+- **Cache Hit:** The data is already in the cache, so the CPU gets it at SRAM speed.
+- **Cache Miss:** The data is not in the cache, so the CPU stalls while the cache fetches it from slower DRAM and stores a copy for future accesses.
 
-- **Address Bus:** Pipelined RV32IM core clocked at $2\text{ GHz}$ ($T_{\text{clk}} = 0.5\text{ ns}$) issuing 32-bit byte addresses ($4\text{ GiB}$ address space) to split Harvard L1 Instruction (`L1I`) and Data (`L1D`) caches.
-- **Primary Data Cache (`L1D`):** Data capacity $C = 16\text{ KiB}$ organized into $B = 64\text{-byte}$ blocks ($NB = C / B = 256\text{ blocks}$), evaluated from Direct-Mapped ($N = 1$) to $4$-Way Set-Associative ($N = 4$, $NS = 64\text{ sets}$).
-- **Lower Memory Hierarchy:** Optional unified $256\text{ KiB}$ `L2` cache ($t_{\text{hit},L2} = 5\text{ ns}$) backed by off-chip main DRAM ($\text{MP} = 40\text{--}45\text{ ns}$).
+### Why Small Caches Work: Locality
 
-Each chapter answers one concrete engineering question on this hardware: where a fetched $64\text{-byte}$ block is allowed to sit (`Ch. 19`), how the 32 address wires slice into `[Tag | Index | Offset]` (`Ch. 20`), how `sw` stores update DRAM without stalling the pipeline (`Ch. 21`), why misses happen (`Ch. 22`), and how miss rates translate into $\text{AMAT}$ and processor $\text{CPI}$ (`Ch. 23`).
+Even though a cache holds only a tiny fraction of DRAM, real programs achieve hit rates above $90\%$ because memory accesses follow two predictable patterns:
 
-### Practical Memory-Hierarchy Perspective
+1. **Temporal Locality (Locality in Time):** An address accessed once is likely to be accessed again soon—for example, instructions inside a loop body or a running accumulator variable. Keeping recently used items in SRAM turns repeat accesses into hits.
+2. **Spatial Locality (Locality in Space):** When an address is accessed, nearby addresses are likely to be accessed soon—for example, consecutive instructions (`PC`, `PC + 4`, `PC + 8`) or sequential elements of an array (`A[0]`, `A[1]`, `A[2]`). Because of spatial locality, a cache never fetches a single byte on a miss; it transfers an entire contiguous chunk of $B$ bytes called a **cache block** (or *cache line*), turning accesses to neighboring words into immediate hits.
 
-- **DMA Coherence:** On embedded robotics and drone SoCs, cameras and LiDARs write frames directly into DRAM via DMA. Understanding Write-Through vs. Write-Back dirty lines explains why firmware must flush or invalidate cache lines around DMA buffers.
-- **Set Conflicts:** Power-of-two matrix strides can map active rows onto the exact same cache set ($j \bmod NS$), collapsing throughput even when most of `L1D` sits idle.
-- **Latency Trade-Offs:** Adding capacity $C$ or associativity $N$ lowers miss rate $\text{MR}$ at the cost of slower hit time $t_{\text{hit}}$; $\text{AMAT}$ quantifies whether the net change speeds up or slows down the processor.
+### Running System
+
+Across Chapters 19–23, we trace one concrete 32-bit RISC-V memory subsystem step by step:
+
+- **Processor & Address Space:** A 32-bit RV32IM pipelined core issuing 32-bit byte addresses ($2^{32}\text{ bytes} = 4\text{ GiB}$), using separate Instruction (`L1I`) and Data (`L1D`) caches so `IF` and `MEM` do not collide ([15. Structural Hazards](/dynamic-courses/computer-architecture/05-pipelined-processor/15-structural-hazards/)).
+- **Data Cache (`L1D`):** $C = 16\text{ KiB}$ ($16{,}384\text{ bytes}$) of data storage partitioned into $B = 64\text{-byte}$ blocks ($NB = 256\text{ blocks}$ total).
+- **Main Memory:** Off-chip DRAM with an access latency of $40\text{--}80\text{ ns}$ (plus an optional on-chip second-level `L2` cache examined in Chapter 23).
+
+### Practical Perspective
+
+- **Real-Time Embedded Loops:** On flight controllers and robotics SoCs, tight control loops stay fast and predictable when their code and working arrays fit inside cache; unexpected misses to DRAM introduce sudden latency spikes.
+- **Memory Layout & Stride:** Stepping sequentially through contiguous arrays leverages spatial locality (`1` miss per block), whereas striding wildly across memory can waste fetched blocks or collide in the same cache slots.
 
 <Divider />
 
 ## Chapter Roadmap
 
-- [19. Cache Block Placement](/dynamic-courses/computer-architecture/06-cache-memory/19-cache-block-placement/) — Map main memory block $j$ into Direct-Mapped ($j \bmod NB$), $N$-Way Set-Associative ($j \bmod NS$ with $NS = NB / N$), and Fully Associative caches, and manage evictions with LRU, FIFO, and Random policies.
-- [20. Cache Address Partitioning](/dynamic-courses/computer-architecture/06-cache-memory/20-cache-address-partitioning/) — Decompose a 32-bit byte address into Offset ($m = \log_2 B$), Index ($n = \log_2 NS$), and Tag ($t = 32 - n - m$), and compute total physical SRAM bits including Valid and Dirty metadata.
-- [21. Cache Write Policies](/dynamic-courses/computer-architecture/06-cache-memory/21-cache-write-policies/) — Contrast Write-Through + Write Buffer (with No-Write-Allocate) against Write-Back + Dirty Bit (with Write-Allocate), and diagnose write-buffer saturation stalls.
-- [22. Cache Miss Taxonomy](/dynamic-courses/computer-architecture/06-cache-memory/22-cache-miss-taxonomy/) — Classify misses into Compulsory, Capacity, and Conflict categories, isolate each experimentally, and pair every hardware fix with its physical side-effect.
-- [23. Cache Memory Performance](/dynamic-courses/computer-architecture/06-cache-memory/23-cache-performance/) — Rank architectures via single-level and nested two-level $\text{AMAT}$, invert non-inferiority inequalities ($\text{AMAT}_B \le \text{AMAT}_A$), and compute processor $\text{CPI}$ with instruction and data cache stalls.
+- [19. Cache Block Placement](/dynamic-courses/computer-architecture/06-cache-memory/19-cache-block-placement/) — Decide which cache slot(s) a fetched memory block may occupy (Direct-Mapped, $N$-Way Set-Associative, Fully Associative) and which old block to evict when a set is full (`LRU`, `FIFO`, `Random`).
+- [20. Cache Address Partitioning](/dynamic-courses/computer-architecture/06-cache-memory/20-cache-address-partitioning/) — Split any 32-bit byte address into `[Tag | Index | Offset]` wire slices, verify hits using `Valid` and `Tag` bits, and track how associativity shifts bits between `Index` and `Tag`.
+- [21. Cache Write Policies](/dynamic-courses/computer-architecture/06-cache-memory/21-cache-write-policies/) — Handle store instructions (`sw`) safely via Write-Through (+ Write Buffer) versus Write-Back (+ Dirty bit), and pair each with No-Write-Allocate or Write-Allocate on misses.
+- [22. Cache Miss Taxonomy](/dynamic-courses/computer-architecture/06-cache-memory/22-cache-miss-taxonomy/) — Diagnose why misses occur using the 3 C's (Compulsory, Capacity, Conflict), weigh hardware fixes against their latency penalties, and eliminate misses in software via compiler loop optimizations.
+- [23. Cache Memory Performance](/dynamic-courses/computer-architecture/06-cache-memory/23-cache-performance/) — Quantify memory speed with single-level and two-level $\text{AMAT}$, solve break-even design inequalities, and compute effective processor $\text{CPI}$ and execution time with cache stalls.

@@ -10,30 +10,39 @@ import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
 
-## Block Placement Overview
+## Where Blocks Go in Cache
 
-To hide the $40\text{--}80\text{ ns}$ latency of off-chip DRAM, an SRAM cache exploits **temporal locality** by retaining recently referenced words and **spatial locality** by transferring contiguous $B$-byte chunks called **cache blocks** (or cache lines). Whenever the processor requests a missing main memory block $j$, the cache controller must determine which physical slot(s) inside the $NB$-block cache are permitted to hold block $j$.
+Main memory is divided into fixed-size chunks of $B$ bytes called **blocks**, while the cache has room for only $NB = C / B$ blocks—far fewer than main memory. Whenever a miss fetches a missing memory block $j$ from DRAM, the hardware needs a deterministic rule that answers two questions: **which slot(s) in the cache are allowed to hold block $j$**, and **if those slots are already full, which existing block gets evicted**?
+
+The placement rule ranges across three organizations determined by **associativity** $N$ (how many slots share one group, called a **set**):
+- **Direct-Mapped ($N = 1$):** Each memory block has exactly one legal slot.
+- **$N$-Way Set-Associative ($1 < N < NB$):** Each memory block maps to one specific set of $N$ slots and can sit in any of those $N$ ways.
+- **Fully Associative ($N = NB$):** All slots form a single set, so a block can sit anywhere in the cache.
 
 <Divider label="1 · Example" />
 
-### Mapping Block 450 Across Associativities
+### Mapping Byte Address 28,812 Across Associativities
 
-Consider our shared RV32IM data cache (`L1D`) with total data capacity $C = 16\text{ KiB} = 16{,}384\text{ bytes}$ and block size $B = 64\text{ bytes}$. Dividing capacity by block size yields $NB = 16{,}384 / 64 = 256\text{ blocks}$ (numbered $0$ through $255$). Suppose the CPU executes a load from byte address $28{,}812$, which belongs to main memory block:
+Consider our shared data cache (`L1D`) with data capacity $C = 16\text{ KiB} = 16{,}384\text{ bytes}$ and block size $B = 64\text{ bytes}$. Because every block holds $64$ bytes, the cache contains:
 
-$$j = \left\lfloor \frac{28{,}812}{64} \right\rfloor = 450 \quad (\text{spanning bytes } 28{,}800\text{ to }28{,}863)$$
+$$NB = \frac{16{,}384}{64} = 256\text{ blocks} \quad (\text{slots numbered } 0\text{ through } 255)$$
 
-Let us trace exactly where block $j = 450$ is allowed to reside under each placement policy:
+Suppose the CPU executes `lw` at **byte address $28{,}812$**. Because main memory is partitioned into $64$-byte blocks starting at byte $0$ (`Block 0`: bytes $0\text{--}63$, `Block 1`: bytes $64\text{--}127$, etc.), integer-dividing by $B = 64$ tells us which main memory block $j$ contains that byte:
 
-1. **Direct-Mapped ($N = 1$):** Every cache block forms its own single-slot set ($NS = 256$). Block $450$ maps to one unique slot via modulo arithmetic:
+$$j = \left\lfloor \frac{28{,}812}{64} \right\rfloor = 450 \quad (\text{spanning bytes } 28{,}800\text{ to } 28{,}863)$$
+
+Where can main memory block $j = 450$ be placed inside our $256$-block cache?
+
+1. **Direct-Mapped ($N = 1$):** Each slot is its own $1$-block set, so there are $NS = 256$ sets (numbered $0\text{--}255$). Remainder division maps block $450$ to one unique slot:
    $$\text{Block Index} = 450 \bmod 256 = 450 - (1 \times 256) = 194$$
-   Block $450$ can sit **only in Block 194**, verified by $1$ tag comparator.
-2. **2-Way Set-Associative ($N = 2$):** Pairing slots into $2$-block sets yields $NS = 256 / 2 = 128\text{ sets}$ (numbered $0$ through $127$):
+   Block $450$ can live **only in Block 194**. On a later lookup, hardware checks only that single slot.
+2. **2-Way Set-Associative ($N = 2$):** Pairing slots two per set halves the number of sets to $NS = 256 / 2 = 128$ (Sets $0\text{--}127$):
    $$\text{Set Index} = 450 \bmod 128 = 450 - (3 \times 128) = 450 - 384 = 66$$
-   Block $450$ maps to **Set 66** and may occupy **Way 0 or 1**, checked in parallel by $2$ tag comparators.
-3. **4-Way Set-Associative ($N = 4$):** Grouping $4$ blocks per set yields $NS = 256 / 4 = 64\text{ sets}$:
+   Block $450$ maps to **Set 66**, where it may sit in **either Way 0 or Way 1** (hardware checks both ways simultaneously).
+3. **4-Way Set-Associative ($N = 4$):** Grouping four slots per set gives $NS = 256 / 4 = 64$ sets (Sets $0\text{--}63$):
    $$\text{Set Index} = 450 \bmod 64 = 450 - (7 \times 64) = 450 - 448 = 2$$
-   Block $450$ maps to **Set 2** and may occupy **any of its 4 ways** (Ways $0\text{--}3$), checked by $4$ parallel comparators.
-4. **Fully Associative** ($N = 256$): All $256$ slots form a single set ($NS = 1$). Block $450$ may reside in **any cache slot**, requiring $256$ parallel tag comparators.
+   Block $450$ maps to **Set 2** and may sit in **any of Ways 0, 1, 2, or 3** (checked in parallel).
+4. **Fully Associative ($N = 256$):** All $256$ slots form $NS = 1$ single set. Block $450$ can sit in **any of the $256$ slots**, meaning hardware must check all $256$ slots in parallel on every lookup.
 
 [The placement diagram](#fig-cache-placement-taxonomy) illustrates the same geometric progression on a compact $8$-block cache ($NB = 8$) for main memory block $j = 12$: Direct-Mapped pins it to Block $12 \bmod 8 = 4$; $2$-Way ($NS = 4$) allows either way of Set $12 \bmod 4 = 0$; Fully Associative opens all $8$ slots.
 
@@ -53,56 +62,60 @@ Let us trace exactly where block $j = 450$ is allowed to reside under each place
 
 <Divider label="2 · Theory" />
 
-We begin by defining cache block addressing from total capacity $C$ and block size $B$, then trace the placement spectrum from Direct-Mapped ($N = 1$) through $N$-Way Set-Associative to Fully Associative ($N = NB$), and finish with the replacement policies that choose a victim when a set is full.
+Below, we derive how byte addresses map to main memory blocks, analyze the three placement organizations from Direct-Mapped to Fully Associative along with their hardware trade-offs, and finish with the replacement policies used when a set runs out of free ways.
 
-### Locality and Block Addressing
+### Block Addressing and Cache Capacity
 
-Main memory is partitioned into fixed-size blocks of $B$ bytes (where $B = 2^m$, typically $16\text{--}128\text{ bytes}$). A cache of data capacity $C$ bytes holds:
+Main memory is treated as a sequence of non-overlapping **cache blocks** of size $B$ bytes, where $B = 2^m$ is a power of two (typically $16\text{--}128\text{ bytes}$). A cache whose data array holds $C$ bytes contains:
 
 $$NB = \frac{C}{B} \text{ cache blocks}$$
 
-Any CPU byte address maps deterministically to main memory block number:
+Because blocks start at multiples of $B$, any CPU byte address belongs to main memory block number:
 
 $$j = \left\lfloor \frac{\text{Byte Address}}{B} \right\rfloor$$
 
-which spans contiguous byte addresses $[j \cdot B,\; (j + 1) \cdot B - 1]$. Fetching the entire $B$-byte block on a miss converts **spatial locality** (such as stepping sequentially through RISC-V instructions at `PC + 4` or scanning an integer array) into immediate cache hits on the remaining words of the block, while keeping recently used blocks in SRAM exploits **temporal locality**.
+which spans contiguous byte addresses $[j \cdot B,\; (j + 1) \cdot B - 1]$. Fetching the entire $B$-byte block on a miss converts **spatial locality** (such as stepping sequentially through instructions at `PC + 4` or traversing an integer array) into hits on all remaining words inside the block, while keeping recently used blocks in SRAM captures **temporal locality**.
 
 ### Direct-Mapped Organization
 
-In a **Direct-Mapped** cache ($N = 1$), every cache block constitutes a $1$-way set ($NS = NB$), requiring $n = \log_2(NB)$ index bits, and main memory block $j$ has **exactly one legal cache location**:
+In a **Direct-Mapped** cache ($N = 1$), every slot is its own $1$-block set ($NS = NB$). Main memory block $j$ has **only one legal slot**:
 
-$$\text{Block Index} = j \bmod NB, \qquad n = \log_2(NB)\text{ bits}$$
+$$\text{Block Index} = j \bmod NB, \qquad n = \log_2(NB)\text{ index bits}$$
 
-Because only one slot can ever hold block $j$, the hardware reads a single tag and needs **only $1$ comparator** and **no way-selection multiplexer**—delivering the fastest possible hit time $t_{\text{hit}}$ and lowest dynamic power. Its vulnerability is **ping-pong thrashing**: if a loop alternates between two active blocks $j_1$ and $j_2$ whose indices collide ($j_1 \equiv j_2 \pmod{NB}$, i.e., $|j_1 - j_2|$ is an integer multiple of $NB$, such as $j_1 = 18$ and $j_2 = 82$ in a $64$-block cache where $18 \bmod 64 = 82 \bmod 64 = 18$), the two blocks evict each other on every iteration even when the other $63$ blocks sit completely idle.
+Because a requested block can sit in only one place, the cache hardware reads a single slot and uses **only $1$ comparator** (and **no way-selection multiplexer**). That gives Direct-Mapped the **fastest hit time $t_{\text{hit}}$** and lowest lookup power.
+
+Its weakness is **ping-pong thrashing**: two different memory blocks $j_1 \neq j_2$ collide whenever $j_1 \bmod NB = j_2 \bmod NB$—that is, whenever $|j_1 - j_2|$ is an integer multiple of $NB$. For instance, if a loop alternates between blocks $j_1 = 18$ and $j_2 = 82$ in a $64$-block Direct-Mapped cache ($18 \bmod 64 = 82 \bmod 64 = 18$), both blocks fight over Slot $18$ and evict each other on every iteration, even while the other $63$ slots sit completely empty.
 
 ### Set-Associative Organization
 
-An **$N$-Way Set-Associative** cache partitions its $NB$ total blocks into $NS$ sets of $N$ parallel ways each, requiring $n = \log_2(NS)$ bits to address the target set:
+An **$N$-Way Set-Associative** cache solves ping-pong collisions by grouping its $NB$ blocks into $NS$ sets, each holding $N$ parallel slots called **ways**:
 
-$$NS = \frac{NB}{N}, \qquad \text{Set Index} = j \bmod NS = j \bmod \left(\frac{NB}{N}\right), \qquad n = \log_2(NS)\text{ bits}$$
+$$NS = \frac{NB}{N}, \qquad \text{Set Index} = j \bmod NS = j \bmod \left(\frac{NB}{N}\right), \qquad n = \log_2(NS)\text{ index bits}$$
 
-Main memory block $j$ maps to a single deterministic set ($j \bmod NS$), but may be placed in **any of the $N$ ways** inside that set:
+Block $j$ still maps to one deterministic set ($j \bmod NS$), but it may occupy **any of the $N$ ways** inside that set:
 
-1. **Set-Collision Rule:** Two distinct memory blocks $j_1 \neq j_2$ map to the same set if and only if $|j_1 - j_2|$ is an integer multiple of $NS$. Up to $N$ distinct colliding active blocks coexist simultaneously without evicting one another; holding $k$ colliding blocks without thrashing therefore requires $N \ge k$ ways. Revisiting $j_1 = 18$ and $j_2 = 82$ in an $NB = 64$, $2$-way cache ($NS = 32$): both map to Set $18$ ($18 \bmod 32 = 82 \bmod 32 = 18$) and occupy Way $0$ and Way $1$ with zero conflict evictions.
-2. **Hardware Cost:** Because the requested block could sit in any way of the indexed set, the cache must inspect all $N$ ways simultaneously using **$N$ tag comparators** and an **$N$-to-$1$ multiplexer** to route the matching data word, slightly increasing $t_{\text{hit}}$ compared to Direct-Mapped.
+1. **Collision Tolerance:** Two distinct blocks $j_1 \neq j_2$ map to the same set if and only if $|j_1 - j_2|$ is a multiple of $NS$. Because each set holds $N$ slots, up to **$N$ colliding active blocks** can coexist simultaneously with zero evictions; avoiding thrashing among $k$ colliding blocks requires $N \ge k$. Revisiting $j_1 = 18$ and $j_2 = 82$ in an $NB = 64$, $2$-way cache ($NS = 32$): both map to Set $18$ ($18 \bmod 32 = 82 \bmod 32 = 18$), so one sits in Way $0$ and the other in Way $1$ with zero conflict misses.
+2. **Hardware Cost:** Because block $j$ could sit in any of the $N$ ways of its set, the controller must check all $N$ ways in parallel using **$N$ comparators** and route the matching data through an **$N$-to-$1$ multiplexer**. That extra comparison and mux logic slightly increases hit time $t_{\text{hit}}$ and hardware power compared to Direct-Mapped.
 
 ### Fully Associative Organization
 
-Setting $N = NB$ collapses the cache into a **single set** ($NS = NB / NB = 1$):
+Push associativity all the way to $N = NB$, and the entire cache collapses into **$1$ single set**:
 
-$$NS = 1 \implies \text{no modulo index } (n = 0\text{ bits})$$
+$$NS = \frac{NB}{NB} = 1 \implies \text{no modulo index } (n = 0\text{ bits})$$
 
-Main memory block $j$ can occupy **any cache slot**, eliminating set-collision misses completely. However, checking all $NB$ slots in one cycle demands **$NB$ parallel comparators** (content-addressable memory), whose silicon area, wiring capacitance, and power restrict full associativity to small structures such as $16\text{--}64\text{-entry}$ Translation Lookaside Buffers (TLBs). Notice that Direct-Mapped ($N = 1$) and Fully Associative ($N = NB$) are simply the two endpoints of the general $N$-way formula $NS = NB / N$.
+Main memory block $j$ may sit in **any slot in the cache**, eliminating set collisions altogether. However, checking every slot in one cycle requires **$NB$ parallel comparators** plus an $NB$-to-$1$ multiplexer, whose area, wiring delay, and energy grow prohibitive beyond a few dozen entries. Consequently, full associativity is practical only for tiny, specialized caches (such as $16\text{--}64$-entry page-translation buffers), whereas `L1` and `L2` caches typically use $N = 1$ to $N = 8$.
+
+Notice that Direct-Mapped ($N = 1$) and Fully Associative ($N = NB$) are simply the two extremes of the single formula $NS = NB / N$.
 
 ### Block Replacement Policies
 
-Whenever a cache miss targets a set whose $N$ ways are all valid and occupied, the controller must pick a **victim way** to overwrite:
+When a miss occurs in an $N$-way set whose $N$ ways are all already occupied, the cache controller must select a **victim way** to overwrite:
 
-1. **Least Recently Used** (LRU): Evicts the way in the target set that has gone unreferenced (neither read nor written) for the longest time. LRU directly tracks temporal locality and achieves the lowest miss rate among practical policies, at the cost of maintaining age state bits per set (exact LRU is straightforward for $N = 2$ with $1$ status bit per set and $N = 4$, and approximated via Pseudo-LRU for $N \ge 8$).
-2. **First-In, First-Out** (FIFO): Evicts the way that was loaded into the set earliest, regardless of subsequent hits, using a simple modulo-$N$ counter per set.
-3. **Random:** Picks a victim way uniformly via a hardware pseudorandom counter, requiring zero per-set state bits while approaching LRU miss rates for larger $N$.
+1. **Least Recently Used (`LRU`):** Evicts the way in the target set that has gone the longest without being read or written. Because it tracks temporal locality directly, `LRU` usually achieves the lowest miss rate, at the cost of per-set age bits (trivial for $N = 2$ with $1$ status bit per set; more complex for $N \ge 4$, where hardware often uses approximations).
+2. **First-In, First-Out (`FIFO`):** Evicts whichever block entered the set earliest, ignoring subsequent hits, using a simple modulo-$N$ counter per set.
+3. **Random:** Chooses a victim way uniformly with a pseudorandom counter—zero per-set tracking bits, and surprisingly close to `LRU` miss rates for larger $N$.
 
-In a **Direct-Mapped** cache ($N = 1$), each set holds only one slot—the incoming block unconditionally overwrites that slot, so **zero replacement hardware** exists.
+In a **Direct-Mapped** cache ($N = 1$), each set has only one slot, so the incoming block unconditionally overwrites that slot and **no replacement policy or tracking bits exist**.
 
 <StepCheck
   client:load
@@ -119,7 +132,7 @@ In a **Direct-Mapped** cache ($N = 1$), each set holds only one slot—the incom
 
 <Callout type="bridge" title="Sensor Buffer Stride Padding">
 
-In embedded vision and LiDAR pipelines, allocating multiple $16\text{ KiB}$ or $32\text{ KiB}$ sensor buffers at exact power-of-two byte offsets causes corresponding pixels `frameA[i]` and `frameB[i]` to differ by an exact multiple of $NS \times B$, mapping every pair to the identical cache set. Padding buffer allocations by one extra $64\text{-byte}$ cache line shifts $j_B$ by $+1$, distributing accesses cleanly across sets without hardware changes.
+In embedded vision and LiDAR pipelines, allocating multiple $16\text{ KiB}$ or $32\text{ KiB}$ sensor buffers at exact power-of-two byte offsets causes corresponding elements `frameA[i]` and `frameB[i]` to differ by an exact multiple of $NS \times B$, mapping both buffers to the exact same cache set. Padding each buffer allocation by one extra $64\text{-byte}$ block shifts $j_B$ by $+1$, spreading accesses across distinct sets without changing hardware.
 
 </Callout>
 
@@ -131,22 +144,22 @@ In embedded vision and LiDAR pipelines, allocating multiple $16\text{ KiB}$ or $
 | **Placement Rule** | $\text{Block} = j \bmod NB$ | $\text{Set} = j \bmod NS$ | Any of the $NB$ slots |
 | **Index Width ($n$)** | $\log_2(NB)$ bits | $\log_2(NS)$ bits | $0$ bits |
 | **Parallel Comparators** | $1$ | $N$ | $NB$ |
-| **Hit Time ($t_{\text{hit}}$)** | Fastest (no way mux) | Slightly slower ($N$-way mux) | Slowest (wide associative fan-in) |
-| **Conflict Misses** | Highest | Low (sharp drop from $N=1 \to 4$) | Zero |
+| **Hit Time ($t_{\text{hit}}$)** | Fastest (no way mux) | Slightly slower ($N$-way mux) | Slowest (wide associative search) |
+| **Set Collisions** | Highest | Low (sharp drop from $N=1 \to 4$) | Zero |
 | **Replacement Policy** | None needed ($1$ slot) | LRU, FIFO, or Random | LRU, FIFO, or Random |
 
 ### Placement Calculation Procedure
 
 1. **Find Total Blocks:** If given capacity $C$ and block size $B$, compute $NB = C / B$.
-2. **Find Total Sets:** Divide by associativity $N$ to obtain $NS = NB / N$ (with $N = 1 \implies NS = NB$, and Fully Associative $\implies NS = 1$).
+2. **Find Total Sets:** Divide by associativity $N$ to obtain $NS = NB / N$ ($N = 1 \implies NS = NB$; Fully Associative $\implies NS = 1$).
 3. **Convert Byte Address:** If given a raw byte address instead of $j$, compute main memory block address $j = \lfloor \text{Byte Address} / B \rfloor$.
 4. **Apply Set Modulo:** Compute $\text{Set Index} = j \bmod NS = j - NS \cdot \lfloor j / NS \rfloor$. State both the target set index and the number of candidate ways ($N$).
 
 <Callout type="warning" title="Common Mistakes">
 
-1. **Using $NB$ Not $NS$:** In an $N$-way set-associative cache, always write $NS = NB / N$ *first* and take $j \bmod NS$. Taking $j \bmod NB$ computes a nonexistent set whenever $j \bmod NB \ge NS$.
-2. **Byte vs. Block Address:** Read carefully whether the problem gives block address $j$ directly or a raw byte address that must first be integer-divided by $B$.
-3. **Replacement in Direct-Mapped:** Never assign LRU or FIFO overhead to a Direct-Mapped cache; with $1$ slot per set, eviction is unconditional.
+1. **Using $NB$ Instead of $NS$:** In an $N$-way set-associative cache, always compute $NS = NB / N$ *first* and take $j \bmod NS$. Taking $j \bmod NB$ produces a nonexistent set whenever $j \bmod NB \ge NS$.
+2. **Byte vs. Block Address:** Check whether the problem gives block number $j$ directly or a raw byte address that must first be integer-divided by $B$.
+3. **Replacement in Direct-Mapped:** Never assign `LRU` or `FIFO` hardware to a Direct-Mapped cache; with $1$ slot per set, eviction is unconditional.
 
 </Callout>
 
@@ -192,7 +205,7 @@ Given $NB = 64\text{ blocks}$ and main memory block $j = 50$:
 
 3. **Fully Associative** ($N = 64$):
    $$NS = \frac{64}{64} = 1\text{ set} \quad (n = 0\text{ index bits})$$
-   Block $j = 50$ may be placed in **any 64-block slot** in the cache.
+   Block $j = 50$ may be placed in **any of the 64 cache slots**.
 
 </details>
 
