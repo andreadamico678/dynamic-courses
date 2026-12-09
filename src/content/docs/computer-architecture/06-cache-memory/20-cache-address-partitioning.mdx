@@ -13,7 +13,7 @@ import CacheAddressExplorer from "@components/CacheAddressExplorer.tsx";
 
 ## Slicing an Address in Hardware
 
-In [Cache Block Placement](/dynamic-courses/computer-architecture/06-cache-memory/19-cache-block-placement/), we found a block's cache set using two arithmetic steps: integer division ($j = \lfloor \text{Addr} / B \rfloor$) and modulo ($j \bmod NS$). Building divider circuits inside the cache would be far too slow, so hardware designers always pick the block size $B = 2^m$ and the number of sets $NS = 2^n$ to be **exact powers of two**. In binary, dividing by $2^m$ and taking modulo $2^n$ require **zero logic gates**—the cache simply splits the CPU's 32-bit byte address wires into three contiguous slices:
+In [Cache Block Placement](/dynamic-courses/computer-architecture/06-cache-memory/19-cache-block-placement/), we found a block's cache set using two arithmetic steps: integer division ($j = \lfloor \text{Addr} / B \rfloor$) and modulo ($j \bmod S_{\text{num}}$). Building divider circuits inside the cache would be far too slow, so hardware designers always pick the block size $B = 2^m$ and the number of sets $S_{\text{num}} = 2^n$ to be **exact powers of two**. In binary, dividing by $2^m$ and taking modulo $2^n$ require **zero logic gates**—the cache simply splits the CPU's 32-bit byte address wires into three contiguous slices:
 
 - **Byte Offset ($m$ bits):** Picks which byte (or word) inside the $B$-byte block the CPU asked for.
 - **Set Index ($n$ bits):** Picks which cache set to look inside.
@@ -25,12 +25,12 @@ In [Cache Block Placement](/dynamic-courses/computer-architecture/06-cache-memor
 
 Take our shared `L1D` data cache with capacity $C = 16\text{ KiB} = 16{,}384\text{ bytes}$, block size $B = 64\text{ bytes}$, and **4-Way Set-Associative** organization ($N = 4$). First compute the block and set counts:
 
-$$NB = \frac{16{,}384}{64} = 256\text{ blocks}, \qquad NS = \frac{256}{4} = 64\text{ sets}$$
+$$B_{\text{num}} = \frac{16{,}384}{64} = 256\text{ blocks}, \qquad S_{\text{num}} = \frac{256}{4} = 64\text{ sets}$$
 
 Now find the width of each of the three address fields (starting from the lowest bits on the right):
 
 1. **Byte Offset ($m$):** Selecting one of $B = 64 = 2^6$ bytes inside a block requires $m = \log_2(64) = 6\text{ bits}$ (`Addr[5:0]`).
-2. **Set Index ($n$):** Selecting one of $NS = 64 = 2^6$ sets requires $n = \log_2(64) = 6\text{ bits}$ (`Addr[11:6]`).
+2. **Set Index ($n$):** Selecting one of $S_{\text{num}} = 64 = 2^6$ sets requires $n = \log_2(64) = 6\text{ bits}$ (`Addr[11:6]`).
 3. **Tag ($t$):** Every remaining bit of the 32-bit address goes to the Tag:
    $$t = 32 - (6 + 6) = 20\text{ bits} \quad (\text{Addr}[31:12])$$
 
@@ -56,7 +56,7 @@ In the simulator below, keep `Capacity C = 16 KB` and `Block B = 64 B` fixed whi
   expected={18}
   tolerance={0}
   unit="bits"
-  explanation="With $N = 1$, $NS = NB = 256$ sets, so Index grows to $n = \log_2(256) = 8\text{ bits}$ while Offset stays $m = \log_2(64) = 6\text{ bits}$. Thus $t = 32 - 8 - 6 = 18\text{ bits}$."
+  explanation="With $N = 1$, $S_{\text{num}} = B_{\text{num}} = 256$ sets, so Index grows to $n = \log_2(256) = 8\text{ bits}$ while Offset stays $m = \log_2(64) = 6\text{ bits}$. Thus $t = 32 - 8 - 6 = 18\text{ bits}$."
 />
 
 <Divider label="2 · Theory" />
@@ -80,9 +80,9 @@ $$
 1. **Byte Offset ($m$ bits):** Every block contains $B = 2^m$ contiguous bytes, so identifying one specific byte inside that block takes:
    $$m = \log_2(B)$$
    When reading or writing aligned 32-bit RISC-V words (`lw`, `sw`, and instruction fetches), each word spans $4$ bytes. Therefore, the lowest $2$ bits (`Addr[1:0] = 00`) locate the byte within a $4$-byte word ($m_{\text{byte}} = \log_2 4 = 2$), while the remaining upper offset bits (`Addr[m-1:2]`) select which of the $B / 4$ words inside the block is wanted ($m_{\text{word}} = m - 2$).
-2. **Set Index ($n$ bits):** Dropping the lowest $m$ offset bits leaves the $32 - m$ upper bits `Addr[31:m]`, which *are* the main memory block number $j = \lfloor \text{Addr} / 2^m \rfloor$. Taking $j \bmod NS$ when $NS = 2^n$ simply reads the lowest $n$ bits of $j$:
-   $$n = \log_2(NS) = \log_2\!\left(\frac{NB}{N}\right) = \log_2\!\left(\frac{C}{B \cdot N}\right)$$
-   In a **Fully Associative** cache ($N = NB \implies NS = 1$), $n = \log_2(1) = 0\text{ bits}$—there is no Set Index field at all.
+2. **Set Index ($n$ bits):** Dropping the lowest $m$ offset bits leaves the $32 - m$ upper bits `Addr[31:m]`, which *are* the main memory block number $j = \lfloor \text{Addr} / 2^m \rfloor$. Taking $j \bmod S_{\text{num}}$ when $S_{\text{num}} = 2^n$ simply reads the lowest $n$ bits of $j$:
+   $$n = \log_2(S_{\text{num}}) = \log_2\!\left(\frac{B_{\text{num}}}{N}\right) = \log_2\!\left(\frac{C}{B \cdot N}\right)$$
+   In a **Fully Associative** cache ($N = B_{\text{num}} \implies S_{\text{num}} = 1$), $n = \log_2(1) = 0\text{ bits}$—there is no Set Index field at all.
 3. **Tag Field ($t$ bits):** Many different memory blocks share the same $n$-bit Set Index (specifically, $2^t$ distinct blocks per set). To remember which block actually occupies a slot right now, the cache stores the remaining upper address bits alongside each block's data:
    $$t = 32 - n - m$$
 
@@ -105,18 +105,18 @@ For any 32-bit address bus, the three field widths always sum to $32$:
 
 $$t + n + m = 32\text{ bits}$$
 
-Writing cache parameters as powers of two ($C = 2^c\text{ bytes}$, $B = 2^m\text{ bytes}$, $N = 2^k\text{ ways}$) gives $NB = 2^{c-m}$, $NS = 2^{c-m-k}$, $n = c - m - k$, and $t = 32 - c + k$. Varying associativity $N$ while holding capacity $C$ and block size $B$ constant obeys two strict invariants:
+Writing cache parameters as powers of two ($C = 2^c\text{ bytes}$, $B = 2^m\text{ bytes}$, $N = 2^k\text{ ways}$) gives $B_{\text{num}} = 2^{c-m}$, $S_{\text{num}} = 2^{c-m-k}$, $n = c - m - k$, and $t = 32 - c + k$. Varying associativity $N$ while holding capacity $C$ and block size $B$ constant obeys two strict invariants:
 
 - **Offset Stays Fixed:** Because $m = \log_2(B)$ depends only on block size, $m$ **never changes** across Direct-Mapped, $2$-Way, $4$-Way, or Fully Associative designs.
-- **Associativity Shifts Bits from Index to Tag:** Every time you double associativity ($N \to 2N$), the cache has half as many sets ($NS \to NS / 2$). Thus `Index` shrinks by **$1\text{ bit}$** ($n \to n - 1$) and `Tag` grows by **$1\text{ bit}$** ($t \to t + 1$). Moving from Direct-Mapped ($N = 1$) to $N$-Way shifts $\log_2(N)$ bits out of `Index` and into `Tag`—which makes intuitive sense, because fewer sets means more memory blocks compete for each set, so each block needs a longer label (`Tag`) to stay unique.
+- **Associativity Shifts Bits from Index to Tag:** Every time you double associativity ($N \to 2N$), the cache has half as many sets ($S_{\text{num}} \to S_{\text{num}} / 2$). Thus `Index` shrinks by **$1\text{ bit}$** ($n \to n - 1$) and `Tag` grows by **$1\text{ bit}$** ($t \to t + 1$). Moving from Direct-Mapped ($N = 1$) to $N$-Way shifts $\log_2(N)$ bits out of `Index` and into `Tag`—which makes intuitive sense, because fewer sets means more memory blocks compete for each set, so each block needs a longer label (`Tag`) to stay unique.
 
 <StepCheck
   client:load
-  prompt="A 32-bit CPU connects to a 2-way set-associative cache with $NB = 512$ blocks and block size $B = 32\text{ bytes}$. How many bits wide is the Tag field $t$?"
+  prompt="A 32-bit CPU connects to a 2-way set-associative cache with $B_{\text{num}} = 512$ blocks and block size $B = 32\text{ bytes}$. How many bits wide is the Tag field $t$?"
   expected={19}
   tolerance={0}
   unit="bits"
-  explanation="Here $m = \log_2(32) = 5\text{ bits}$ and $NS = 512 / 2 = 256 \implies n = \log_2(256) = 8\text{ bits}$, so $t = 32 - 8 - 5 = 19\text{ Tag bits}$."
+  explanation="Here $m = \log_2(32) = 5\text{ bits}$ and $S_{\text{num}} = 512 / 2 = 256 \implies n = \log_2(256) = 8\text{ bits}$, so $t = 32 - 8 - 5 = 19\text{ Tag bits}$."
 />
 
 <Callout type="bridge" title="DMA Scanline Alignment">
@@ -129,16 +129,16 @@ In embedded camera pipelines (such as $640 \times 480$ or $1024 \times 768$ fram
 
 | Quantity | Symbol | Exact Formula (32-Bit CPU) | Bit Slice / Notes |
 | :--- | :---: | :--- | :--- |
-| **Total Blocks** | $NB$ | $C / B$ | Constant across associativity $N$ |
-| **Total Sets** | $NS$ | $NB / N = C / (B \cdot N)$ | $NS = 1$ for Fully Associative |
+| **Total Blocks** | $B_{\text{num}}$ | $C / B$ | Constant across associativity $N$ |
+| **Total Sets** | $S_{\text{num}}$ | $B_{\text{num}} / N = C / (B \cdot N)$ | $S_{\text{num}} = 1$ for Fully Associative |
 | **Offset Width** | $m$ | $\log_2(B)$ | $\text{Addr}[m-1 : 0]$ |
-| **Index Width** | $n$ | $\log_2(NS)$ | $\text{Addr}[n+m-1 : m]$ ($0$ if $NS=1$) |
+| **Index Width** | $n$ | $\log_2(S_{\text{num}})$ | $\text{Addr}[n+m-1 : m]$ ($0$ if $S_{\text{num}}=1$) |
 | **Tag Width** | $t$ | $32 - n - m$ | $\text{Addr}[31 : n+m]$ |
 
 ### Address Partitioning Procedure
 
-1. **Convert Powers of Two:** If capacity $C$ is given in KiB, convert to bytes ($1\text{ KiB} = 1{,}024\text{ B}$, $32\text{ KiB} = 32{,}768\text{ B}$) and compute $NB = C / B$ and $NS = NB / N$.
-2. **Compute Field Widths:** Evaluate $m = \log_2(B)$, then $n = \log_2(NS)$, then $t = 32 - (n + m)$.
+1. **Convert Powers of Two:** If capacity $C$ is given in KiB, convert to bytes ($1\text{ KiB} = 1{,}024\text{ B}$, $32\text{ KiB} = 32{,}768\text{ B}$) and compute $B_{\text{num}} = C / B$ and $S_{\text{num}} = B_{\text{num}} / N$.
+2. **Compute Field Widths:** Evaluate $m = \log_2(B)$, then $n = \log_2(S_{\text{num}})$, then $t = 32 - (n + m)$.
 3. **Verify Bit Boundaries:** Label $\text{Offset } [m-1:0]$, $\text{Index } [n+m-1:m]$, and $\text{Tag } [31:n+m]$, confirming $t + n + m = 32$.
 4. **Sanity-Check Associativity Shifts:** Verify that each doubling of $N$ subtracts $1\text{ bit}$ from $n$ and adds $1\text{ bit}$ to $t$ while leaving $m$ unchanged.
 
@@ -146,7 +146,7 @@ In embedded camera pipelines (such as $640 \times 480$ or $1024 \times 768$ fram
 
 1. **Forgetting the Offset Bits $m$:** Never compute $\text{Tag} = 32 - n$! You must subtract **both** Index ($n$) and Byte Offset ($m = \log_2 B$): $t = 32 - n - m$.
 2. **Off-by-One Ranges:** With $m = 6$ and $n = 10$, Offset is `[5:0]` ($6$ bits), Index is `[15:6]` ($10$ bits), and Tag is `[31:16]` ($16$ bits)—never `[6:0]` or `[16:6]`.
-3. **Mixing $NB$ and $NS$:** Always divide $NB$ by $N$ *first* before taking $\log_2(NS)$ for the Index width.
+3. **Mixing $B_{\text{num}}$ and $S_{\text{num}}$:** Always divide $B_{\text{num}}$ by $N$ *first* before taking $\log_2(S_{\text{num}})$ for the Index width.
 
 </Callout>
 
@@ -154,7 +154,7 @@ In embedded camera pipelines (such as $640 \times 480$ or $1024 \times 768$ fram
 
 <Exercise client:load id="ex-20-1" title="Exercise 20.1 — Multi-Way Address Bit Partitioning" level="Exam" hint="Start with $m = \log_2(64) = 6\text{ bits}$, which stays constant across all three cases, and subtract $1\text{ bit}$ from $n$ each time $N$ doubles.">
 
-A 32-bit processor connects to a cache composed of $NB = 1{,}024\text{ blocks}$, where each block holds $B = 64\text{ bytes}$. Determine the exact bit widths ($m, n, t$) and bit-slice ranges (`[msb:lsb]`) of Byte Offset, Set Index, and Tag when the cache is organized as:
+A 32-bit processor connects to a cache composed of $B_{\text{num}} = 1{,}024\text{ blocks}$, where each block holds $B = 64\text{ bytes}$. Determine the exact bit widths ($m, n, t$) and bit-slice ranges (`[msb:lsb]`) of Byte Offset, Set Index, and Tag when the cache is organized as:
 
 1. **Direct-Mapped ($N = 1$)**
 2. **2-Way Set-Associative ($N = 2$)**
@@ -166,7 +166,7 @@ A 32-bit processor connects to a cache composed of $NB = 1{,}024\text{ blocks}$,
   expected={18}
   tolerance={0}
   unit="bits"
-  explanation="Offset is $m = \log_2(64) = 6\text{ bits}$. For $N = 4$, $NS = 1024 / 4 = 256 \implies n = \log_2(256) = 8\text{ bits}$. Therefore $t = 32 - (8 + 6) = 18\text{ bits}$."
+  explanation="Offset is $m = \log_2(64) = 6\text{ bits}$. For $N = 4$, $S_{\text{num}} = 1024 / 4 = 256 \implies n = \log_2(256) = 8\text{ bits}$. Therefore $t = 32 - (8 + 6) = 18\text{ bits}$."
 />
 
 <details className="dc-solution">
@@ -177,22 +177,22 @@ In all three organizations, the block size is $B = 64\text{ bytes}$, so the Byte
 $$m = \log_2(64) = 6\text{ bits} \quad \big(\text{Addr}[5:0]\big)$$
 
 1. **Direct-Mapped ($N = 1$):**
-   - $NS = 1{,}024 / 1 = 1{,}024 \implies n = \log_2(1{,}024) = 10\text{ bits}$ (`Addr[15:6]`).
+   - $S_{\text{num}} = 1{,}024 / 1 = 1{,}024 \implies n = \log_2(1{,}024) = 10\text{ bits}$ (`Addr[15:6]`).
    - $t = 32 - (10 + 6) = 16\text{ bits}$ (`Addr[31:16]`).
 2. **2-Way Set-Associative ($N = 2$):**
-   - $NS = 1{,}024 / 2 = 512 \implies n = \log_2(512) = 9\text{ bits}$ (`Addr[14:6]`).
+   - $S_{\text{num}} = 1{,}024 / 2 = 512 \implies n = \log_2(512) = 9\text{ bits}$ (`Addr[14:6]`).
    - $t = 32 - (9 + 6) = 17\text{ bits}$ (`Addr[31:15]`).
 3. **4-Way Set-Associative ($N = 4$):**
-   - $NS = 1{,}024 / 4 = 256 \implies n = \log_2(256) = 8\text{ bits}$ (`Addr[13:6]`).
+   - $S_{\text{num}} = 1{,}024 / 4 = 256 \implies n = \log_2(256) = 8\text{ bits}$ (`Addr[13:6]`).
    - $t = 32 - (8 + 6) = 18\text{ bits}$ (`Addr[31:14]`).
 
 </details>
 
 </Exercise>
 
-<Exercise client:load id="ex-20-2" title="Exercise 20.2 — Large-Cache Tag and Index Partitioning" level="Exam" hint="Start with $m = \log_2(32) = 5\text{ bits}$. Then compute $NS = 2{,}048 / N$ for $N = 1, 2, 4$ to find $n$ and $t = 32 - n - m$.">
+<Exercise client:load id="ex-20-2" title="Exercise 20.2 — Large-Cache Tag and Index Partitioning" level="Exam" hint="Start with $m = \log_2(32) = 5\text{ bits}$. Then compute $S_{\text{num}} = 2{,}048 / N$ for $N = 1, 2, 4$ to find $n$ and $t = 32 - n - m$.">
 
-*(Modeled on February 2026 C2 Question 4)* A 32-bit processor connects to a cache memory of $NB = 2{,}048\text{ blocks}$ of $B = 32\text{ bytes}$ each. How many bits are required for the **Index** ($n$) and for the **Tag** ($t$) in the following three organizations?
+*(Modeled on February 2026 C2 Question 4)* A 32-bit processor connects to a cache memory of $B_{\text{num}} = 2{,}048\text{ blocks}$ of $B = 32\text{ bytes}$ each. How many bits are required for the **Index** ($n$) and for the **Tag** ($t$) in the following three organizations?
 
 1. **Direct-Mapped ($N = 1$)**
 2. **2-Way Set-Associative ($N = 2$)**
@@ -204,7 +204,7 @@ $$m = \log_2(64) = 6\text{ bits} \quad \big(\text{Addr}[5:0]\big)$$
   expected={18}
   tolerance={0}
   unit="bits"
-  explanation="Offset is $m = \log_2(32) = 5\text{ bits}$. For 4-way, $NS = 2{,}048 / 4 = 512 \implies n = \log_2(512) = 9\text{ bits}$, giving $t = 32 - (9 + 5) = 18\text{ bits}$."
+  explanation="Offset is $m = \log_2(32) = 5\text{ bits}$. For 4-way, $S_{\text{num}} = 2{,}048 / 4 = 512 \implies n = \log_2(512) = 9\text{ bits}$, giving $t = 32 - (9 + 5) = 18\text{ bits}$."
 />
 
 <details className="dc-solution">
@@ -212,15 +212,15 @@ $$m = \log_2(64) = 6\text{ bits} \quad \big(\text{Addr}[5:0]\big)$$
 
 For all three cases, $m = \log_2(32) = 5\text{ bits}$ (`Addr[4:0]`):
 
-1. **Direct-Mapped ($N = 1$):** $NS = 2{,}048 \implies n = \log_2(2{,}048) = \mathbf{11\text{ bits}}$, $t = 32 - (11 + 5) = \mathbf{16\text{ bits}}$.
-2. **2-Way Set-Associative ($N = 2$):** $NS = 2{,}048 / 2 = 1{,}024 \implies n = \log_2(1{,}024) = \mathbf{10\text{ bits}}$, $t = 32 - (10 + 5) = \mathbf{17\text{ bits}}$.
-3. **4-Way Set-Associative ($N = 4$):** $NS = 2{,}048 / 4 = 512 \implies n = \log_2(512) = \mathbf{9\text{ bits}}$, $t = 32 - (9 + 5) = \mathbf{18\text{ bits}}$.
+1. **Direct-Mapped ($N = 1$):** $S_{\text{num}} = 2{,}048 \implies n = \log_2(2{,}048) = \mathbf{11\text{ bits}}$, $t = 32 - (11 + 5) = \mathbf{16\text{ bits}}$.
+2. **2-Way Set-Associative ($N = 2$):** $S_{\text{num}} = 2{,}048 / 2 = 1{,}024 \implies n = \log_2(1{,}024) = \mathbf{10\text{ bits}}$, $t = 32 - (10 + 5) = \mathbf{17\text{ bits}}$.
+3. **4-Way Set-Associative ($N = 4$):** $S_{\text{num}} = 2{,}048 / 4 = 512 \implies n = \log_2(512) = \mathbf{9\text{ bits}}$, $t = 32 - (9 + 5) = \mathbf{18\text{ bits}}$.
 
 </details>
 
 </Exercise>
 
-<Exercise client:load id="ex-20-3" title="Exercise 20.3 — Capacity-Derived Address Bit Ranges" level="Exam" hint="Convert $32\text{ KiB} = 32{,}768\text{ B}$ and divide by $B = 64\text{ B}$ to obtain $NB = 512\text{ blocks}$, then compute $(m, n, t)$ for each associativity.">
+<Exercise client:load id="ex-20-3" title="Exercise 20.3 — Capacity-Derived Address Bit Ranges" level="Exam" hint="Convert $32\text{ KiB} = 32{,}768\text{ B}$ and divide by $B = 64\text{ B}$ to obtain $B_{\text{num}} = 512\text{ blocks}$, then compute $(m, n, t)$ for each associativity.">
 
 A 32-bit RISC-V processor uses a cache of total data capacity $C = 32\text{ KiB}$ ($32{,}768\text{ bytes}$) with $B = 64\text{-byte}$ blocks. Determine the Offset ($m$), Index ($n$), and Tag ($t$) bit widths and exact bit-slice ranges (`[msb:lsb]`) if the cache is:
 
@@ -234,17 +234,17 @@ A 32-bit RISC-V processor uses a cache of total data capacity $C = 32\text{ KiB}
   expected={20}
   tolerance={0}
   unit="bits"
-  explanation="$NB = 32{,}768 / 64 = 512$, $m = \log_2(64) = 6\text{ bits}$. For 8-way, $NS = 512 / 8 = 64 \implies n = 6\text{ bits}$, so $t = 32 - 6 - 6 = 20\text{ bits}$."
+  explanation="$B_{\text{num}} = 32{,}768 / 64 = 512$, $m = \log_2(64) = 6\text{ bits}$. For 8-way, $S_{\text{num}} = 512 / 8 = 64 \implies n = 6\text{ bits}$, so $t = 32 - 6 - 6 = 20\text{ bits}$."
 />
 
 <details className="dc-solution">
 <summary>Reveal Worked Solution</summary>
 
-With $NB = 32{,}768 / 64 = 512\text{ blocks}$ and $m = \log_2(64) = 6\text{ bits}$ (`Addr[5:0]`):
+With $B_{\text{num}} = 32{,}768 / 64 = 512\text{ blocks}$ and $m = \log_2(64) = 6\text{ bits}$ (`Addr[5:0]`):
 
-1. **Direct-Mapped ($N = 1$):** $NS = 512 \implies n = 9\text{ bits}$ (`Addr[14:6]`), $t = 32 - 9 - 6 = \mathbf{17\text{ bits}}$ (`Addr[31:15]`).
-2. **4-Way Set-Associative ($N = 4$):** $NS = 512 / 4 = 128 \implies n = 7\text{ bits}$ (`Addr[12:6]`), $t = 32 - 7 - 6 = \mathbf{19\text{ bits}}$ (`Addr[31:13]`).
-3. **8-Way Set-Associative ($N = 8$):** $NS = 512 / 8 = 64 \implies n = 6\text{ bits}$ (`Addr[11:6]`), $t = 32 - 6 - 6 = \mathbf{20\text{ bits}}$ (`Addr[31:12]`).
+1. **Direct-Mapped ($N = 1$):** $S_{\text{num}} = 512 \implies n = 9\text{ bits}$ (`Addr[14:6]`), $t = 32 - 9 - 6 = \mathbf{17\text{ bits}}$ (`Addr[31:15]`).
+2. **4-Way Set-Associative ($N = 4$):** $S_{\text{num}} = 512 / 4 = 128 \implies n = 7\text{ bits}$ (`Addr[12:6]`), $t = 32 - 7 - 6 = \mathbf{19\text{ bits}}$ (`Addr[31:13]`).
+3. **8-Way Set-Associative ($N = 8$):** $S_{\text{num}} = 512 / 8 = 64 \implies n = 6\text{ bits}$ (`Addr[11:6]`), $t = 32 - 6 - 6 = \mathbf{20\text{ bits}}$ (`Addr[31:12]`).
 
 </details>
 

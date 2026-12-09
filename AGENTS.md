@@ -15,6 +15,7 @@ Welcome, **agy**. You are the lead authoring, interactive-visualization, and bui
    - Use **pnpm** exclusively (`pnpm dev`, `pnpm build`, `pnpm lint`). Never use `npm`.
 2. **Strict Monotonic Dependency (Zero Forward References):**
    - Never introduce or evaluate a mechanism before its underlying primitives and vocabulary are defined in earlier chapters.
+   - **Verify Prior Chapters & Explain Everything New:** Never claim an earlier chapter taught something without reading it first. If a concept, term, or symbol is not a prerequisite and was not explained in an earlier chapter, explain it explicitly before using it. Keep `00-introduction.mdx` and chapter `Concept` openings brief, plain-English, and free of algebraic symbol soup.
    - Choose the chapter's pedagogical progression cleanly by course/chapter type (never creating a "half-example, half-theory" split):
      - **Conceptual / Theory-Driven Chapters** (e.g., `elettronica` — oral/conceptual mastery of devices, circuits, and architectures):
        $$\text{High-Level 80/20 Concept} \longrightarrow \text{Complete Structured Theory} \longrightarrow \text{Exam Summary} \longrightarrow \text{Practice}$$
@@ -42,6 +43,8 @@ Welcome, **agy**. You are the lead authoring, interactive-visualization, and bui
 7. **Stateless Interactive Practice & Obsidian Flashcards:**
    - Inline `<Exercise>` and `<StepCheck>` components are stateless (no browser storage / account tracking) and provide instant numeric/choice verification, hints, and expandable step-by-step solutions.
    - Spaced-repetition flashcards live separately in `courses/<course-slug>/flashcards/` in Obsidian Markdown format.
+8. **Study & Mapping Mode (Zero Bloat):**
+   - When tutoring or helping the user build a mind map, match their requested brevity (short trees, direct `YES/NO`, one Theory piece at a time) and never make them wait on unprompted edits or builds mid-study.
 
 ---
 
@@ -83,5 +86,5 @@ dynamic-courses/
 2. **Chapter Authoring:** Read `system/rules/pedagogical_rules.md`, `system/rules/exercise_rules.md`, and `symbols.yaml` $\to$ write `src/content/docs/<course-slug>/<area>/<chapter>.mdx` using `<Divider />`, `<Callout />`, interactive explorers, hand-authored SVGs (`public/diagrams/`), verified local images (`scripts/fetch_image.py`), and inline `<Exercise>` + `<StepCheck>` + `<details>` revealable solutions.
 3. **Validation & Build Gate (`pnpm lint && pnpm build`):**
    - Run `python scripts/lint_courses.py` (fails on unresolved `?@` / `@sec-` tokens, legacy `Chapter X.Y` / `Exercise X.Y.Z`, deprecated `<MindMap />`, broken `dvisvgm` SVGs, unescaped JSX math, or broken routes/assets).
-   - Run `pnpm build` (must exit `0` with clean Astro, MDX, KaTeX, and Pagefind output).
+   - Run `node scripts/build_courses.mjs --course=<course-slug>` for fast single-course checks during edits, and `pnpm build` (must exit `0` with clean Astro, MDX, KaTeX, and Pagefind output) for final verification.
    - Run `python scripts/export_llm.py` to refresh token-clean AI study artifacts in `dist-llm/`.

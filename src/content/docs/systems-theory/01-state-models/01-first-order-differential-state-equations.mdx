@@ -84,7 +84,7 @@ $$
 
 In this matrix layout, the $1$ entries in rows 1 and 3 enforce the kinematic identity that velocity is the derivative of position, while rows 2 and 4 encode Newton's force balances on $m_1$ and $m_2$. Because the external force $u(t)$ pushes directly on mass $m_1$, the input column $\mathbf{B}$ is non-zero only in row 2 (the acceleration of cart 1).
 
-Now let us substitute concrete bench values: $m_1 = 1\text{ kg}$, $m_2 = 2\text{ kg}$, $k = 4\text{ N/m}$, and $B_1 = 3\text{ N}\cdot\text{s/m}$. Evaluating each physical ratio explicitly gives $\frac{k}{m_1} = \frac{4}{1} = 4\text{ s}^{-2}$, $\frac{B_1}{m_1} = \frac{3}{1} = 3\text{ s}^{-1}$, $\frac{1}{m_1} = 1\text{ kg}^{-1}$, and $\frac{k}{m_2} = \frac{4}{2} = 2\text{ s}^{-2}$, yielding the numerical state equation:
+Substituting $m_1 = 1\text{ kg}$, $m_2 = 2\text{ kg}$, $k = 4\text{ N/m}$, and $B_1 = 3\text{ N}\cdot\text{s/m}$ gives:
 
 $$
 \dot{\mathbf{x}}(t) = \begin{bmatrix}
@@ -110,7 +110,7 @@ While $\mathbf{A}$ and $\mathbf{B}$ capture the internal mechanics of the carts,
 
 <Divider label="2 · Theory" />
 
-Every continuous-time LTI system can be written as a first-order vector differential equation paired with an algebraic output map. This section establishes the general state-space matrices, presents the companion canonical realization from an input-output ODE, and states the coordinate transformation law, with step-by-step algebraic derivations tucked into the proof modals.
+Every continuous-time LTI system can be written as a first-order vector differential equation paired with an algebraic output map. This section establishes the general state-space matrices, covers electrical RLC energy-variable modeling alongside mechanical systems, and presents the companion canonical realization from an input-output ODE, with step-by-step algebraic derivations tucked into the proof modals.
 
 ### Dynamical State Definition
 
@@ -140,7 +140,7 @@ Why are the outputs of integrators the natural state variables of any continuous
   <figcaption>Continuous-time LTI state-space architectural topology illustrating the integrator core $\int dt$, dynamic feedback matrix $\mathbf{A}$, input distribution matrix $\mathbf{B}$, sensor matrix $\mathbf{C}$, and direct algebraic feedthrough $\mathbf{D}$.</figcaption>
 </figure>
 
-As shown in [the figure](#fig-state-space-architecture), the signal entering the integrator bank is the derivative vector $\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) + \mathbf{B}\mathbf{u}(t)$, and the signal emerging from the integrator bank is the state vector $\mathbf{x}(t)$ itself. The four surrounding matrix blocks ($\mathbf{A}, \mathbf{B}, \mathbf{C}, \mathbf{D}$) contain zero memory—they act as pure instantaneous gain networks that route signals around the integrator core.
+As shown in [the figure](#fig-state-space-architecture), the integrator bank takes $\dot{\mathbf{x}}(t)$ as input and outputs $\mathbf{x}(t)$, while $(\mathbf{A}, \mathbf{B}, \mathbf{C}, \mathbf{D})$ act as memoryless gain matrices routing signals around the integrators.
 
 ### Phase-Variable Companion Form
 
@@ -219,37 +219,13 @@ This two-state model underlies inner angular-rate controllers and Extended Kalma
   explanation="Solving for $\dot{x}_3 = \dddot{y}$ gives $-2x_1 - 9x_2 - 4x_3 + 5u$, placing negated coefficients $[-a_0, -a_1, -a_2] = [-2, -9, -4]$ in ascending derivative order."
 />
 
-### Coordinate Non-Uniqueness
+### Electrical RLC State Models
 
-While the external input-output behavior ($u(t) \to y(t)$) of a physical machine is fixed by nature, its internal state vector $\mathbf{x}(t)$ is **not unique**. In our two-cart example, we chose absolute displacements $p_1$ and $p_2$ as state variables, but another engineer might choose cart 1 position $p_1$ and spring stretch $\Delta p = p_2 - p_1$, or measure positions in millimeters instead of meters. Both choices describe the exact same physical carts, yet they produce different numbers inside $(\mathbf{A}, \mathbf{B}, \mathbf{C})$.
+In electrical networks built from resistors $R$, capacitors $C$, and inductors $L$, the energy-storing elements determine the state dimension $n$: choose **capacitor voltages** $v_C(t)$ and **inductor currents** $i_L(t)$ as the state variables (one per independent reactive element), because neither can jump instantaneously without infinite power. Using the constitutive laws:
 
-To formalize how any two valid state representations of the same system are related, let $\mathbf{T} \in \mathbb{R}^{n \times n}$ be a constant invertible matrix ($\det(\mathbf{T}) \neq 0$) that maps a new coordinate vector $\mathbf{z}(t) \in \mathbb{R}^n$ onto the original state vector $\mathbf{x}(t)$:
+$$i_C(t) = C \dot{v}_C(t), \qquad v_L(t) = L \dot{i}_L(t)$$
 
-$$\mathbf{x}(t) = \mathbf{T} \mathbf{z}(t) \iff \mathbf{z}(t) = \mathbf{T}^{-1} \mathbf{x}(t)$$
-
-Here the columns of $\mathbf{T}$ act as the new basis vectors expressed in the original coordinates. Expressing the dynamics and output equations in the new coordinates $\mathbf{z}(t)$ produces an equivalent transformed quadruple $(\tilde{\mathbf{A}}, \tilde{\mathbf{B}}, \tilde{\mathbf{C}}, \tilde{\mathbf{D}})$:
-
-$$
-\boxed{\dot{\mathbf{z}}(t) = \tilde{\mathbf{A}}\mathbf{z}(t) + \tilde{\mathbf{B}}\mathbf{u}(t), \qquad \mathbf{y}(t) = \tilde{\mathbf{C}}\mathbf{z}(t) + \tilde{\mathbf{D}}\mathbf{u}(t), \qquad (\tilde{\mathbf{A}}, \tilde{\mathbf{B}}, \tilde{\mathbf{C}}, \tilde{\mathbf{D}}) = (\mathbf{T}^{-1}\mathbf{A}\mathbf{T}, \; \mathbf{T}^{-1}\mathbf{B}, \; \mathbf{C}\mathbf{T}, \; \mathbf{D})}
-$$
-
-Here $\tilde{\mathbf{B}}$ expresses how inputs enter the new $\mathbf{z}$ coordinates, $\tilde{\mathbf{A}}$ evolves $\mathbf{z}(t)$ internally, and $\tilde{\mathbf{C}}$ translates $\mathbf{z}(t)$ back into the physical sensor output $\mathbf{y}(t)$. In [Coordinate Basis Similarity Transformations](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/), we will prove that this transformation leaves both the system eigenvalues and the input-output transfer function strictly invariant.
-
-<ProofModal client:load title="Derivation of Transformed State Matrices">
-
-Because $\mathbf{T} \in \mathbb{R}^{n \times n}$ is constant in time, differentiating $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ yields $\dot{\mathbf{x}}(t) = \mathbf{T}\dot{\mathbf{z}}(t)$. Substituting $\mathbf{x}(t) = \mathbf{T}\mathbf{z}(t)$ and $\dot{\mathbf{x}}(t) = \mathbf{T}\dot{\mathbf{z}}(t)$ into the original state-space equations gives:
-
-$$
-\mathbf{T}\dot{\mathbf{z}}(t) = \mathbf{A}\mathbf{T}\mathbf{z}(t) + \mathbf{B}\mathbf{u}(t), \qquad \mathbf{y}(t) = \mathbf{C}\mathbf{T}\mathbf{z}(t) + \mathbf{D}\mathbf{u}(t)
-$$
-
-Premultiplying the differential equation on the left by $\mathbf{T}^{-1}$ (which exists because $\det(\mathbf{T}) \neq 0$) cancels $\mathbf{T}^{-1}\mathbf{T} = \mathbf{I}$ on the left-hand side and isolates $\dot{\mathbf{z}}(t)$:
-
-$$
-\dot{\mathbf{z}}(t) = \underbrace{\left(\mathbf{T}^{-1} \mathbf{A} \mathbf{T}\right)}_{\tilde{\mathbf{A}}} \mathbf{z}(t) + \underbrace{\left(\mathbf{T}^{-1} \mathbf{B}\right)}_{\tilde{\mathbf{B}}} \mathbf{u}(t), \qquad \mathbf{y}(t) = \underbrace{\left(\mathbf{C} \mathbf{T}\right)}_{\tilde{\mathbf{C}}} \mathbf{z}(t) + \underbrace{\mathbf{D}}_{\tilde{\mathbf{D}}} \mathbf{u}(t)
-$$
-
-</ProofModal>
+apply Kirchhoff's Voltage Law (KVL) to loops containing inductors and Kirchhoff's Current Law (KCL) to nodes/cutsets feeding capacitors, eliminating all resistive currents and voltages in terms of $(v_C, i_L, u)$ to read off $\dot{\mathbf{x}} = \mathbf{A}\mathbf{x} + \mathbf{B}u$.
 
 <Divider label="3 · Summary" />
 
@@ -433,31 +409,36 @@ $$\dddot{y}(t) + 6\ddot{y}(t) + 11\dot{y}(t) + 6 y(t) = 4 u(t)$$
 
 </Exercise>
 
-<Exercise client:load id="ex-1-5" title="Exercise 1.5 — Linear Coordinate Rescaling" level="Exam Standard">
+<Exercise client:load id="ex-1-5" title="Exercise 1.5 — RLC Circuit State-Space Model" level="Exam Standard">
 
-Consider the system from Exercise 1.1:
+Consider a linear RLC circuit driven by an ideal voltage source $u(t)$ connected in series with an inductor $L$ to a middle node $A$. From node $A$, a resistor $R_1$ goes to ground, and a series branch of resistor $R_2$ feeds a capacitor $C$ connected to ground. The measured output is the capacitor voltage $y(t) = v_C(t)$.
 
-$$\mathbf{A} = \begin{bmatrix} -3 & 0 \\ 0 & -7 \end{bmatrix}, \quad \mathbf{B} = \begin{bmatrix} 2 \\ -1 \end{bmatrix}, \quad \mathbf{C} = \begin{bmatrix} 1 & 4 \end{bmatrix}, \quad D = 0$$
+Let $L = 1\text{ H}$, $C = 0.5\text{ F}$, $R_1 = 2\;\Omega$, and $R_2 = 2\;\Omega$.
 
-Suppose we rescale the state variables by changing units (e.g. from meters to millimeters for $x_1$, and radians to degrees for $x_2$) via the transformation $\mathbf{x} = \mathbf{T}\mathbf{z}$ where:
+1. Choose the energy-storing state vector $\mathbf{x}(t) = \begin{bmatrix} i_L(t) & v_C(t) \end{bmatrix}^T$.
+2. Express the middle node voltage $v_A(t)$ in terms of $x_1 = i_L$ and $x_2 = v_C$ using KCL at node $A$.
+3. Substitute $v_A(t)$ into the inductor voltage law ($L\dot{i}_L = u - v_A$) and capacitor current law ($C\dot{v}_C = (v_A - v_C)/R_2$) to obtain $(\mathbf{A}, \mathbf{B}, \mathbf{C}, D)$.
 
-$$\mathbf{T} = \begin{bmatrix} 10 & 0 \\ 0 & 2 \end{bmatrix}$$
-
-1. Invert $\mathbf{T}$ by inspection.
-2. Compute the transformed system matrices $\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$, $\tilde{\mathbf{B}} = \mathbf{T}^{-1}\mathbf{B}$, and $\tilde{\mathbf{C}} = \mathbf{C}\mathbf{T}$.
-3. Verify that $\tilde{\mathbf{A}} = \mathbf{A}$. Explain why diagonal similarity transformations leave diagonal matrices invariant while re-weighting the input and output matrices.
+<StepCheck
+  client:load
+  prompt="With $L = 1\;\mathrm{H}$, $C = 0.5\;\mathrm{F}$, $R_1 = 2\;\Omega$, and $R_2 = 2\;\Omega$, what is entry $A_{22}$ (the coefficient of $v_C$ in $\dot{v}_C$)?"
+  expected={-0.5}
+  tolerance={0.01}
+  unit="$\mathrm{s}^{-1}$"
+  explanation="From KCL, $v_A = \frac{R_1 R_2}{R_1+R_2} i_L + \frac{R_1}{R_1+R_2} v_C = i_L + 0.5 v_C$. Then $\dot{v}_C = \frac{v_A - v_C}{C R_2} = \frac{i_L - 0.5 v_C}{1} = i_L - 0.5 v_C$, so $A_{22} = -0.5$."
+/>
 
 <details className="dc-solution">
 <summary>Reveal Worked Solution</summary>
 
-1. Because $\mathbf{T}$ is diagonal with non-zero diagonal entries $10$ and $2$ ($\det(\mathbf{T}) = 20 \neq 0$), its inverse is obtained by taking the reciprocal of each diagonal entry:
-   $$\mathbf{T}^{-1} = \begin{bmatrix} 1/10 & 0 \\ 0 & 1/2 \end{bmatrix} = \begin{bmatrix} 0.1 & 0 \\ 0 & 0.5 \end{bmatrix}$$
-2. Applying the similarity transformation formulas $\tilde{\mathbf{A}} = \mathbf{T}^{-1}\mathbf{A}\mathbf{T}$, $\tilde{\mathbf{B}} = \mathbf{T}^{-1}\mathbf{B}$, and $\tilde{\mathbf{C}} = \mathbf{C}\mathbf{T}$ step by step:
-   $$\mathbf{A}\mathbf{T} = \begin{bmatrix} -3 & 0 \\ 0 & -7 \end{bmatrix} \begin{bmatrix} 10 & 0 \\ 0 & 2 \end{bmatrix} = \begin{bmatrix} (-3)(10) + (0)(0) & (-3)(0) + (0)(2) \\ (0)(10) + (-7)(0) & (0)(0) + (-7)(2) \end{bmatrix} = \begin{bmatrix} -30 & 0 \\ 0 & -14 \end{bmatrix}$$
-   $$\tilde{\mathbf{A}} = \mathbf{T}^{-1}(\mathbf{A}\mathbf{T}) = \begin{bmatrix} 0.1 & 0 \\ 0 & 0.5 \end{bmatrix} \begin{bmatrix} -30 & 0 \\ 0 & -14 \end{bmatrix} = \begin{bmatrix} (0.1)(-30) & 0 \\ 0 & (0.5)(-14) \end{bmatrix} = \begin{bmatrix} -3 & 0 \\ 0 & -7 \end{bmatrix} = \mathbf{A}$$
-   $$\tilde{\mathbf{B}} = \mathbf{T}^{-1}\mathbf{B} = \begin{bmatrix} 0.1 & 0 \\ 0 & 0.5 \end{bmatrix} \begin{bmatrix} 2 \\ -1 \end{bmatrix} = \begin{bmatrix} (0.1)(2) + (0)(-1) \\ (0)(2) + (0.5)(-1) \end{bmatrix} = \begin{bmatrix} 0.2 \\ -0.5 \end{bmatrix}$$
-   $$\tilde{\mathbf{C}} = \mathbf{C}\mathbf{T} = \begin{bmatrix} 1 & 4 \end{bmatrix} \begin{bmatrix} 10 & 0 \\ 0 & 2 \end{bmatrix} = \begin{bmatrix} (1)(10) + (4)(0) & (1)(0) + (4)(2) \end{bmatrix} = \begin{bmatrix} 10 & 8 \end{bmatrix}$$
-3. Because any two diagonal matrices commute under multiplication ($\mathbf{A}\mathbf{T} = \mathbf{T}\mathbf{A}$), we have $\mathbf{T}^{-1}\mathbf{A}\mathbf{T} = \mathbf{T}^{-1}\mathbf{T}\mathbf{A} = \mathbf{I}\mathbf{A} = \mathbf{A}$, so pure unit rescaling leaves the decoupled decay rates $-3$ and $-7$ untouched. Meanwhile, dividing $B_1$ by $10$ ($\tilde{B}_1 = 0.2$) is exactly compensated by multiplying $C_1$ by $10$ ($\tilde{C}_1 = 10$), and dividing $B_2$ by $2$ ($\tilde{B}_2 = -0.5$) is compensated by multiplying $C_2$ by $2$ ($\tilde{C}_2 = 8$), keeping the input-to-output path products $\tilde{C}_1 \tilde{B}_1 = 2 = C_1 B_1$ and $\tilde{C}_2 \tilde{B}_2 = -4 = C_2 B_2$ strictly invariant.
+1. Assign one state per reactive element: $x_1(t) = i_L(t)$ (current flowing from $u(t)$ through $L$ into node $A$) and $x_2(t) = v_C(t)$ (voltage across $C$). Since there are two independent storage elements, $n = 2$.
+2. Applying KCL at node $A$:
+   $$x_1 = \frac{v_A}{R_1} + \frac{v_A - x_2}{R_2} \implies v_A = \frac{R_1 R_2}{R_1 + R_2} x_1 + \frac{R_1}{R_1 + R_2} x_2 = x_1 + 0.5 x_2$$
+3. Substituting $v_A$ into the two constitutive differential equations:
+   $$\dot{x}_1 = \frac{1}{L}\big(u(t) - v_A\big) = -x_1 - 0.5 x_2 + u(t)$$
+   $$\dot{x}_2 = \frac{v_A - x_2}{C R_2} = \frac{x_1 - 0.5 x_2}{(0.5)(2)} = x_1 - 0.5 x_2$$
+   Reading off $(\mathbf{A}, \mathbf{B}, \mathbf{C}, D)$ for $y(t) = x_2(t)$ gives:
+   $$\mathbf{A} = \begin{bmatrix} -1 & -0.5 \\ 1 & -0.5 \end{bmatrix}, \quad \mathbf{B} = \begin{bmatrix} 1 \\ 0 \end{bmatrix}, \quad \mathbf{C} = \begin{bmatrix} 0 & 1 \end{bmatrix}, \quad D = 0$$
 
 </details>
 

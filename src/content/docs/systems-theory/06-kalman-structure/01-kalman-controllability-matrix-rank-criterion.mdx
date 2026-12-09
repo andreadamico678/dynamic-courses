@@ -42,38 +42,21 @@ Trace how the actuator signal $u(t)$ propagates through this chain of derivative
 - **One Step Ahead ($\mathbf{A}\mathbf{B}$):** Because $\dot{x}_1(t) = x_2(t)$, any change created in $x_2(t)$ immediately integrates into $x_1(t)$, meaning the actuator indirectly steers $x_1(t)$ through the coupling matrix $\mathbf{A}$.
 - **Isolated third state:** Look at the third differential equation, $\dot{x}_3(t) = -x_3(t)$. Neither the input $u(t)$ nor the controllable states $x_1(t)$ and $x_2(t)$ appear anywhere on its right-hand side! Regardless of how violently we vary $u(t)$, the third state obeys the autonomous scalar solution $x_3(t) = x_3(0)e^{-t}$. Although $x_3(t)$ leaks *downward* into $\dot{x}_2(t)$ as a disturbance term $+x_3(t)$, no signal ever flows *upward* from $u(t)$, $x_1(t)$, or $x_2(t)$ into $\dot{x}_3(t)$.
 
-To capture this propagation of actuator authority algebraically, we compute the sequence of vectors $\mathbf{B}$, $\mathbf{A}\mathbf{B}$, and $\mathbf{A}^2\mathbf{B}$ step by step. First, write the direct input column $\mathbf{B}$ and multiply it by $\mathbf{A}$ to find $\mathbf{A}\mathbf{B}$:
+To capture this propagation of actuator authority algebraically, compute $\mathbf{B}$, $\mathbf{A}\mathbf{B}$, and $\mathbf{A}^2\mathbf{B}$:
 
 $$
 \mathbf{B} = \begin{bmatrix} 0 \\ 1 \\ 0 \end{bmatrix}, \qquad
-\mathbf{A}\mathbf{B} = \begin{bmatrix} 0 & 1 & 0 \\ -2 & -3 & 1 \\ 0 & 0 & -1 \end{bmatrix} \begin{bmatrix} 0 \\ 1 \\ 0 \end{bmatrix} = \begin{bmatrix} 0(0) + 1(1) + 0(0) \\ -2(0) - 3(1) + 1(0) \\ 0(0) + 0(1) - 1(0) \end{bmatrix} = \begin{bmatrix} 1 \\ -3 \\ 0 \end{bmatrix}
+\mathbf{A}\mathbf{B} = \begin{bmatrix} 1 \\ -3 \\ 0 \end{bmatrix}, \qquad
+\mathbf{A}^2\mathbf{B} = \mathbf{A}(\mathbf{A}\mathbf{B}) = \begin{bmatrix} -3 \\ 7 \\ 0 \end{bmatrix}
 $$
 
-The vector $\mathbf{B}$ shows that $u(t)$ directly drives $x_2$, while $\mathbf{A}\mathbf{B}$ shows that after one step through the system dynamics $\mathbf{A}$, the input excites $x_1$ (first component $+1$) and dampens $x_2$ (second component $-3$), while leaving $x_3$ untouched (third component $0$). Next, multiply $\mathbf{A}\mathbf{B}$ by $\mathbf{A}$ once more to obtain the second-order propagation direction $\mathbf{A}^2\mathbf{B}$:
-
-$$
-\mathbf{A}^2\mathbf{B} = \mathbf{A}(\mathbf{A}\mathbf{B}) = \begin{bmatrix} 0 & 1 & 0 \\ -2 & -3 & 1 \\ 0 & 0 & -1 \end{bmatrix} \begin{bmatrix} 1 \\ -3 \\ 0 \end{bmatrix} = \begin{bmatrix} 0(1) + 1(-3) + 0(0) \\ -2(1) - 3(-3) + 1(0) \\ 0(1) + 0(-3) - 1(0) \end{bmatrix} = \begin{bmatrix} -3 \\ -2 + 9 \\ 0 \end{bmatrix} = \begin{bmatrix} -3 \\ 7 \\ 0 \end{bmatrix}
-$$
-
-Even after two passes through the plant dynamics $\mathbf{A}$, the third coordinate of $\mathbf{A}^2\mathbf{B}$ remains strictly zero. Stacking these three $3 \times 1$ column vectors side by side forms the $3 \times 3$ **Kalman controllability matrix** $\mathcal{R}$:
+Even after two passes through $\mathbf{A}$, the third coordinate remains zero. Stacking these columns side by side forms the $3 \times 3$ **Kalman controllability matrix** $\mathcal{R}$:
 
 $$
 \mathcal{R} = \begin{bmatrix} \mathbf{B} & \mathbf{A}\mathbf{B} & \mathbf{A}^2\mathbf{B} \end{bmatrix} = \begin{bmatrix} 0 & 1 & -3 \\ 1 & -3 & 7 \\ 0 & 0 & 0 \end{bmatrix}
 $$
 
-Because the entire third row of $\mathcal{R}$ is zero, $\det(\mathcal{R}) = 0$, and no linear combination of the columns of $\mathcal{R}$ can ever produce a non-zero $x_3$ component. In fact, the third column $\mathbf{A}^2\mathbf{B}$ is already a linear combination of the first two columns:
-
-$$
--2\mathbf{B} - 3\mathbf{A}\mathbf{B} = -2\begin{bmatrix} 0 \\ 1 \\ 0 \end{bmatrix} - 3\begin{bmatrix} 1 \\ -3 \\ 0 \end{bmatrix} = \begin{bmatrix} 0 - 3 \\ -2 + 9 \\ 0 - 0 \end{bmatrix} = \begin{bmatrix} -3 \\ 7 \\ 0 \end{bmatrix} = \mathbf{A}^2\mathbf{B}
-$$
-
-Meanwhile, the top-left $2 \times 2$ minor formed by the first two rows and columns has determinant:
-
-$$
-\det\begin{bmatrix} 0 & 1 \\ 1 & -3 \end{bmatrix} = (0)(-3) - (1)(1) = -1 \neq 0
-$$
-
-The first two columns $\mathbf{B} = [0, 1, 0]^T$ and $\mathbf{A}\mathbf{B} = [1, -3, 0]^T$ are therefore linearly independent, giving $\operatorname{rank}(\mathcal{R}) = 2 < 3$.
+Because the entire third row is zero, $\det(\mathcal{R}) = 0$ ($\mathbf{A}^2\mathbf{B} = -2\mathbf{B} - 3\mathbf{A}\mathbf{B}$), while the first two columns $\mathbf{B}$ and $\mathbf{A}\mathbf{B}$ are linearly independent, giving $\operatorname{rank}(\mathcal{R}) = 2 < 3$.
 
 <figure id="fig-controllability-subspace" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/systems-theory/fig-controllability-subspace.svg" alt="Geometric representation of a non-controllable system in $\mathbb{R}^3$ with $\operatorname{rank}(\mathcal{R}) = 2$. Control inputs can steer the state to any coordinate on the 2D plane $\operatorname{Im}(\mathcal{R})$, but can never produce motion along the orthogonal $x_3$ direction." />
@@ -150,7 +133,7 @@ $$
 
 Every reachable state lies inside its column space ($\mathcal{X}_r = \operatorname{Im}(\mathcal{R})$), and every direction inside $\operatorname{Im}(\mathcal{R})$ can actually be reached in finite time $t_f > 0$.
 
-<ProofModal client:load title="Cayley-Hamilton Reduction and Controllability Gramian">
+<ProofModal client:load title="Cayley-Hamilton Reduction">
 
 Start from the zero initial state $\mathbf{x}(0) = \mathbf{0}$ and substitute the convergent Taylor power series of the matrix exponential $e^{\mathbf{A}(t_f - \tau)} = \sum_{k=0}^\infty \frac{(t_f - \tau)^k}{k!} \mathbf{A}^k$ into the reachability integral:
 
@@ -158,57 +141,27 @@ $$
 \mathbf{x}(t_f) = \int_0^{t_f} \left( \sum_{k=0}^\infty \frac{(t_f - \tau)^k}{k!} \mathbf{A}^k \right) \mathbf{B} \mathbf{u}(\tau) \, d\tau = \sum_{k=0}^\infty \mathbf{A}^k \mathbf{B} \int_0^{t_f} \frac{(t_f - \tau)^k}{k!} \mathbf{u}(\tau) \, d\tau
 $$
 
-Each integral $\int_0^{t_f} \frac{(t_f - \tau)^k}{k!} \mathbf{u}(\tau) \, d\tau$ is a constant $m \times 1$ vector of moments of $\mathbf{u}(\tau)$. Because $\mathbf{A} \in \mathbb{R}^{n \times n}$ has characteristic polynomial $p(s) = \det(s\mathbf{I} - \mathbf{A}) = s^n + a_1 s^{n-1} + \dots + a_{n-1}s + a_n$, the Cayley-Hamilton Theorem gives $p(\mathbf{A}) = \mathbf{0}$, so:
-
-$$
-\mathbf{A}^n = -a_1\mathbf{A}^{n-1} - \dots - a_{n-1}\mathbf{A} - a_n\mathbf{I}
-$$
-
-Multiplying repeatedly by $\mathbf{A}$ and substituting for $\mathbf{A}^n$ proves by induction that every higher power $\mathbf{A}^k$ ($k \ge n$) is a scalar linear combination of $\{\mathbf{I}, \mathbf{A}, \dots, \mathbf{A}^{n-1}\}$:
+Because $\mathbf{A} \in \mathbb{R}^{n \times n}$ has characteristic polynomial $p(s) = \det(s\mathbf{I} - \mathbf{A}) = s^n + a_1 s^{n-1} + \dots + a_{n-1}s + a_n$, the Cayley-Hamilton Theorem gives $p(\mathbf{A}) = \mathbf{0}$, so $\mathbf{A}^n = -a_1\mathbf{A}^{n-1} - \dots - a_{n-1}\mathbf{A} - a_n\mathbf{I}$. By induction, every higher power $\mathbf{A}^k$ ($k \ge n$) is a scalar linear combination of $\{\mathbf{I}, \mathbf{A}, \dots, \mathbf{A}^{n-1}\}$:
 
 $$
 \mathbf{A}^k = \sum_{j=0}^{n-1} \alpha_{k,j} \mathbf{A}^j \qquad \forall k \ge n
 $$
 
-Regrouping the infinite series into the first $n$ block products $\mathbf{B}, \mathbf{A}\mathbf{B}, \dots, \mathbf{A}^{n-1}\mathbf{B}$ yields:
+Regrouping the infinite series into the first $n$ block products $\mathbf{B}, \mathbf{A}\mathbf{B}, \dots, \mathbf{A}^{n-1}\mathbf{B}$ shows every reachable state lies inside $\operatorname{Im}(\mathcal{R})$ ($\mathcal{X}_r \subseteq \operatorname{Im}(\mathcal{R})$):
 
 $$
-\mathbf{x}(t_f) = \underbrace{\begin{bmatrix} \mathbf{B} & \mathbf{A}\mathbf{B} & \mathbf{A}^2\mathbf{B} & \dots & \mathbf{A}^{n-1}\mathbf{B} \end{bmatrix}}_{\mathcal{R}} \begin{bmatrix} \mathbf{w}_0(t_f) \\ \mathbf{w}_1(t_f) \\ \mathbf{w}_2(t_f) \\ \vdots \\ \mathbf{w}_{n-1}(t_f) \end{bmatrix}, \qquad \mathbf{w}_j(t_f) = \int_0^{t_f} \psi_j(t_f - \tau) \mathbf{u}(\tau) \, d\tau
+\mathbf{x}(t_f) = \underbrace{\begin{bmatrix} \mathbf{B} & \mathbf{A}\mathbf{B} & \mathbf{A}^2\mathbf{B} & \dots & \mathbf{A}^{n-1}\mathbf{B} \end{bmatrix}}_{\mathcal{R}} \begin{bmatrix} \mathbf{w}_0(t_f) \\ \mathbf{w}_1(t_f) \\ \vdots \\ \mathbf{w}_{n-1}(t_f) \end{bmatrix}
 $$
-
-This shows $\mathcal{X}_r \subseteq \operatorname{Im}(\mathcal{R})$. Conversely, to verify that *every* vector inside $\operatorname{Im}(\mathcal{R})$ is actually reachable ($\mathcal{X}_r = \operatorname{Im}(\mathcal{R})$), define the symmetric positive semi-definite **controllability Gramian** over $[0, t_f]$:
-
-$$
-\mathbf{W}_c(t_f) = \int_0^{t_f} e^{\mathbf{A}\tau}\mathbf{B}\mathbf{B}^T e^{\mathbf{A}^T\tau} \, d\tau \in \mathbb{R}^{n \times n}
-$$
-
-A constant row vector $\mathbf{v}^T \in \mathbb{R}^{1 \times n}$ lies in the left null space of $\mathbf{W}_c(t_f)$ if and only if:
-
-$$
-\mathbf{v}^T \mathbf{W}_c(t_f) \mathbf{v} = \int_0^{t_f} \left\| \mathbf{v}^T e^{\mathbf{A}\tau}\mathbf{B} \right\|_2^2 d\tau = 0 \iff \mathbf{v}^T e^{\mathbf{A}\tau}\mathbf{B} = \mathbf{0}^T \;\; \forall \tau \in [0, t_f]
-$$
-
-Differentiating $\mathbf{v}^T e^{\mathbf{A}\tau}\mathbf{B} = \mathbf{0}^T$ repeatedly ($k = 0, 1, \dots, n-1$) at $\tau = 0$ gives $\mathbf{v}^T \mathbf{A}^k \mathbf{B} = \mathbf{0}^T$ for $k = 0, \dots, n-1$, which is equivalent to $\mathbf{v}^T \mathcal{R} = \mathbf{0}^T$. Thus $\operatorname{Im}(\mathbf{W}_c(t_f)) = \operatorname{Im}(\mathcal{R})$. When $\operatorname{rank}(\mathcal{R}) = n$, $\mathbf{W}_c(t_f)$ is invertible for every $t_f > 0$, and the explicit minimum-energy control law
-
-$$
-\mathbf{u}^*(t) = \mathbf{B}^T e^{\mathbf{A}^T(t_f - t)} \mathbf{W}_c(t_f)^{-1} \left( \mathbf{x}^* - e^{\mathbf{A}t_f}\mathbf{x}_0 \right), \qquad t \in [0, t_f]
-$$
-
-drives any initial state $\mathbf{x}_0$ to any target state $\mathbf{x}^*$ at time $t_f$.
 
 </ProofModal>
 
 ### Kalman Rank Criterion
 
-By the equivalence $\mathcal{X}_r = \operatorname{Im}(\mathcal{R})$, we obtain the **Kalman Controllability Criterion**: a continuous-time LTI pair $(\mathbf{A}, \mathbf{B})$ is **completely controllable** if and only if the $n \times (nm)$ controllability matrix $\mathcal{R}$ has full row rank $n$:
+By the equivalence $\mathcal{X}_r = \operatorname{Im}(\mathcal{R})$, we obtain the **Kalman Controllability Criterion**: a continuous-time LTI pair $(\mathbf{A}, \mathbf{B})$ is **completely controllable** if and only if $\mathcal{R}$ has full row rank $n$:
 
 $$
-\boxed{\operatorname{rank}(\mathcal{R}) = \operatorname{rank} \begin{bmatrix} \mathbf{B} & \mathbf{A}\mathbf{B} & \mathbf{A}^2\mathbf{B} & \dots & \mathbf{A}^{n-1}\mathbf{B} \end{bmatrix} = n}
+\boxed{\operatorname{rank}(\mathcal{R}) = n}
 $$
-
-Depending on the number of actuator channels $m$, check this condition as follows:
-- **Single-Input Systems ($m = 1$):** $\mathbf{B} \in \mathbb{R}^{n \times 1}$ is a single column, so $\mathcal{R}$ is $n \times n$ **square**. Complete controllability holds if and only if $\det(\mathcal{R}) \neq 0$.
-- **Multi-Input Systems ($m > 1$):** $\mathbf{B} \in \mathbb{R}^{n \times m}$ makes $\mathcal{R}$ a wide $n \times (nm)$ **rectangular** matrix. Since its determinant is undefined, find $\operatorname{rank}(\mathcal{R})$ by Gaussian row reduction (counting $n$ pivots) or by finding one $n \times n$ submatrix with non-zero determinant.
 
 When $\operatorname{rank}(\mathcal{R}) = r_c < n$, the reachable subspace $\mathcal{X}_r = \operatorname{Im}(\mathcal{R})$ is an $r_c$-dimensional slice of $\mathbb{R}^n$ satisfying two geometric properties:
 1. **$\mathbf{A}$-Invariance ($\mathbf{A}\mathcal{X}_r \subseteq \mathcal{X}_r$):** The natural dynamics keep any state inside $\mathcal{X}_r$ trapped inside $\mathcal{X}_r$.

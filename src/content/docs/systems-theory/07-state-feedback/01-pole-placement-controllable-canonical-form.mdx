@@ -138,13 +138,11 @@ $$
 \mathbf{K}_c = \begin{bmatrix} k_{c0} & k_{c1} & \dots & k_{c,n-1} \end{bmatrix}
 $$
 
-Notice that we index the entries of $\mathbf{K}_c$ from $0$ to $n-1$ so that $k_{ci}$ aligns directly with the coefficient of $s^i$. Because $\mathbf{B}_c = \mathbf{e}_n$ has zeros in its first $n-1$ rows and $1$ in row $n$, subtracting $\mathbf{B}_c\mathbf{K}_c$ from $\mathbf{A}_c$ alters *only* the bottom row of the companion matrix, shifting each open-loop coefficient $a_i \to a_i + k_{ci}$ independently with zero algebraic cross-coupling. Equating the closed-loop coefficients against $p^*(s) = s^n + \alpha_{n-1}s^{n-1} + \dots + \alpha_1 s + \alpha_0$ yields $n$ decoupled scalar equations:
+Notice that we index $\mathbf{K}_c = [k_{c0}, \dots, k_{c,n-1}]$ to match each power $s^i$. Because $\mathbf{B}_c = \mathbf{e}_n$, subtracting $\mathbf{B}_c\mathbf{K}_c$ alters *only* the bottom row of $\mathbf{A}_c$ ($a_i \to a_i + k_{ci}$), giving $n$ decoupled scalar equations:
 
 $$
 \alpha_i = a_i + k_{ci} \implies \boxed{k_{ci} = \alpha_i - a_i \quad (i = 0, 1, \dots, n-1)}
 $$
-
-Each canonical gain component $k_{ci}$ simply provides the arithmetic difference between the desired coefficient $\alpha_i$ and the existing open-loop coefficient $a_i$, proving constructively that any monic polynomial $p^*(s)$ of degree $n$ can be synthesized uniquely in Controllable Canonical Form.
 
 <ProofModal client:load title="Decoupled Coefficient Matching in Companion Form">
 
@@ -216,37 +214,29 @@ $$
 
 In canonical coordinates, $\mathbf{B}_c = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}^T$, $\mathbf{A}_c\mathbf{B}_c = \begin{bmatrix} 0 & \dots & 1 & -a_{n-1} \end{bmatrix}^T$, and each successive multiplication by $\mathbf{A}_c$ shifts the leading $1$ upward by one row. Consequently, $\mathcal{R}_c$ is an anti-upper-triangular Hankel matrix with $1$s along its main anti-diagonal and zeros everywhere above it, which guarantees $|\det(\mathcal{R}_c)| = 1 \neq 0$ for every polynomial $p(s)$. Therefore, $\mathbf{T} = \mathcal{R}\mathcal{R}_c^{-1}$ exists and is invertible if and only if $\mathcal{R}$ has full rank $n$—that is, if and only if $(\mathbf{A}, \mathbf{B})$ is completely controllable.
 
-To construct $\mathbf{T}^{-1}$ directly without assembling $\mathcal{R}_c^{-1}$, denote the $n$ rows of $\mathbf{T}^{-1}$ by $\mathbf{r}_1^T, \mathbf{r}_2^T, \dots, \mathbf{r}_n^T$:
+To construct $\mathbf{T}^{-1}$ directly without assembling $\mathcal{R}_c^{-1}$, denote the $n$ rows of $\mathbf{T}^{-1}$ by $\mathbf{t}_n^T, \mathbf{r}_2^T, \dots, \mathbf{r}_n^T$:
 
 $$
-\mathbf{T}^{-1} = \begin{bmatrix} \mathbf{r}_1^T \\ \mathbf{r}_2^T \\ \vdots \\ \mathbf{r}_n^T \end{bmatrix}
+\mathbf{T}^{-1} = \begin{bmatrix} \mathbf{t}_n^T \\ \mathbf{r}_2^T \\ \vdots \\ \mathbf{r}_n^T \end{bmatrix}
 $$
 
-Writing out the identity $\mathbf{T}^{-1}\mathbf{A} = \mathbf{A}_c \mathbf{T}^{-1}$ explicitly reveals a downward recursion among the rows:
+Writing out $\mathbf{T}^{-1}\mathbf{A} = \mathbf{A}_c \mathbf{T}^{-1}$ reveals a downward recursion among the rows:
 
 $$
-\begin{bmatrix} \mathbf{r}_1^T \mathbf{A} \\ \mathbf{r}_2^T \mathbf{A} \\ \vdots \\ \mathbf{r}_{n-1}^T \mathbf{A} \\ \mathbf{r}_n^T \mathbf{A} \end{bmatrix} = \begin{bmatrix}
+\begin{bmatrix} \mathbf{t}_n^T \mathbf{A} \\ \mathbf{r}_2^T \mathbf{A} \\ \vdots \\ \mathbf{r}_{n-1}^T \mathbf{A} \\ \mathbf{r}_n^T \mathbf{A} \end{bmatrix} = \begin{bmatrix}
 0 & 1 & 0 & \dots & 0 \\
 0 & 0 & 1 & \dots & 0 \\
 \vdots & \vdots & \vdots & \ddots & \vdots \\
 0 & 0 & 0 & \dots & 1 \\
 -a_0 & -a_1 & -a_2 & \dots & -a_{n-1}
-\end{bmatrix} \begin{bmatrix} \mathbf{r}_1^T \\ \mathbf{r}_2^T \\ \vdots \\ \mathbf{r}_{n-1}^T \\ \mathbf{r}_n^T \end{bmatrix} = \begin{bmatrix} \mathbf{r}_2^T \\ \mathbf{r}_3^T \\ \vdots \\ \mathbf{r}_n^T \\ -a_0\mathbf{r}_1^T - a_1\mathbf{r}_2^T - \dots - a_{n-1}\mathbf{r}_n^T \end{bmatrix}
+\end{bmatrix} \begin{bmatrix} \mathbf{t}_n^T \\ \mathbf{r}_2^T \\ \vdots \\ \mathbf{r}_{n-1}^T \\ \mathbf{r}_n^T \end{bmatrix} = \begin{bmatrix} \mathbf{r}_2^T \\ \mathbf{r}_3^T \\ \vdots \\ \mathbf{r}_n^T \\ -a_0\mathbf{t}_n^T - a_1\mathbf{r}_2^T - \dots - a_{n-1}\mathbf{r}_n^T \end{bmatrix}
 $$
 
-Comparing rows $1$ through $n - 1$ gives $\mathbf{r}_2^T = \mathbf{r}_1^T \mathbf{A}$, $\mathbf{r}_3^T = \mathbf{r}_2^T \mathbf{A} = \mathbf{r}_1^T \mathbf{A}^2, \dots, \mathbf{r}_n^T = \mathbf{r}_1^T \mathbf{A}^{n-1}$ (while row $n$ holds automatically by the Cayley-Hamilton theorem $\mathbf{r}_1^T p(\mathbf{A}) = \mathbf{0}$). Thus every row of $\mathbf{T}^{-1}$ is generated from its first row $\mathbf{r}_1^T$:
+Comparing rows $1$ through $n - 1$ gives $\mathbf{r}_2^T = \mathbf{t}_n^T \mathbf{A}$, $\mathbf{r}_3^T = \mathbf{t}_n^T \mathbf{A}^2, \dots, \mathbf{r}_n^T = \mathbf{t}_n^T \mathbf{A}^{n-1}$ (while row $n$ holds by Cayley-Hamilton). Enforcing $\mathbf{T}^{-1}\mathbf{B} = \mathbf{B}_c = \mathbf{e}_n$ yields:
 
 $$
-\mathbf{T}^{-1} = \begin{bmatrix} \mathbf{r}_1^T \\ \mathbf{r}_1^T \mathbf{A} \\ \vdots \\ \mathbf{r}_1^T \mathbf{A}^{n-1} \end{bmatrix}
+\mathbf{T}^{-1}\mathbf{B} = \begin{bmatrix} \mathbf{t}_n^T \mathbf{B} \\ \mathbf{t}_n^T \mathbf{A}\mathbf{B} \\ \vdots \\ \mathbf{t}_n^T \mathbf{A}^{n-1}\mathbf{B} \end{bmatrix} = \mathbf{e}_n \iff \mathbf{t}_n^T \mathcal{R} = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix} \implies \mathbf{t}_n^T = \mathbf{e}_n^T\mathcal{R}^{-1}
 $$
-
-Enforcing the second transformation condition $\mathbf{T}^{-1}\mathbf{B} = \mathbf{B}_c$ yields:
-
-$$
-\mathbf{T}^{-1}\mathbf{B} = \begin{bmatrix} \mathbf{r}_1^T \mathbf{B} \\ \mathbf{r}_1^T \mathbf{A}\mathbf{B} \\ \vdots \\ \mathbf{r}_1^T \mathbf{A}^{n-2}\mathbf{B} \\ \mathbf{r}_1^T \mathbf{A}^{n-1}\mathbf{B} \end{bmatrix} = \begin{bmatrix} 0 \\ 0 \\ \vdots \\ 0 \\ 1 \end{bmatrix} \iff \mathbf{r}_1^T \begin{bmatrix} \mathbf{B} & \mathbf{A}\mathbf{B} & \dots & \mathbf{A}^{n-1}\mathbf{B} \end{bmatrix} = \mathbf{r}_1^T \mathcal{R} = \begin{bmatrix} 0 & 0 & \dots & 0 & 1 \end{bmatrix}
-$$
-
-Multiplying on the right by $\mathcal{R}^{-1}$ uniquely identifies $\mathbf{r}_1^T = \mathbf{t}_n^T = \mathbf{e}_n^T\mathcal{R}^{-1}$ as the last row of $\mathcal{R}^{-1}$, and guarantees $\mathbf{t}_n^T \mathbf{A}^k \mathbf{B} = \delta_{k,n-1}$.
 
 </ProofModal>
 

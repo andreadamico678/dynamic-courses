@@ -76,29 +76,13 @@ Synthesizing an observer gain $\mathbf{L}$ for any observable single-output pair
 
 ### Principle of Kalman Duality
 
-In [Pole Placement in Canonical Form](/dynamic-courses/systems-theory/07-state-feedback/01-pole-placement-controllable-canonical-form/) and [Ackermann Feedback Formula](/dynamic-courses/systems-theory/07-state-feedback/02-ackermann-state-feedback-gain-formula/), we solved the state-feedback pole-placement problem: given $(\mathbf{A}, \mathbf{B})$ and a target polynomial $p^*(s)$, find a row vector $\mathbf{K} \in \mathbb{R}^{1 \times n}$ such that $\det(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})) = p^*(s)$.
-
-In observer synthesis ([Luenberger Observer Architecture](/dynamic-courses/systems-theory/08-observers-compensation/01-luenberger-state-observer-architecture/)), we face the mirror problem: given a single-output pair $(\mathbf{A}, \mathbf{C})$ with $\mathbf{C} \in \mathbb{R}^{1 \times n}$ and a target observer polynomial $p_o^*(s) = \prod_{i=1}^n (s - \beta_i)$, find a column vector $\mathbf{L} \in \mathbb{R}^{n \times 1}$ such that the observer error matrix $\mathbf{A}_o = \mathbf{A} - \mathbf{L}\mathbf{C}$ satisfies $\det(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C})) = p_o^*(s)$.
-
-**Kalman Duality** converts observer synthesis into an algebraically identical state-feedback synthesis problem via matrix transposition. Because the determinant of any square matrix equals the determinant of its transpose ($\det(\mathbf{M}) = \det(\mathbf{M}^T)$) and $(s\mathbf{I}_n)^T = s\mathbf{I}_n$, we can transpose the entire matrix inside the observer characteristic polynomial without altering a single root:
+By **Kalman Duality** ([Chapter 21](/dynamic-courses/systems-theory/06-kalman-structure/02-kalman-observability-matrix-rank-criterion/)), finding $\mathbf{L} \in \mathbb{R}^{n \times 1}$ such that $\det(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C})) = p_o^*(s)$ is algebraically identical to primal state-feedback synthesis ([Chapter 25](/dynamic-courses/systems-theory/07-state-feedback/02-ackermann-state-feedback-gain-formula/)) on the transposed dual pair:
 
 $$
-\det\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C})\right) = \det\left(\left[s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C})\right]^T\right) = \det\left(s\mathbf{I}_n - (\mathbf{A}^T - \mathbf{C}^T \mathbf{L}^T)\right)
+\det\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C})\right) = \det\left(s\mathbf{I}_n - (\mathbf{A}^T - \mathbf{C}^T \mathbf{L}^T)\right) \implies \boxed{\mathbf{A}_{\text{dual}} = \mathbf{A}^T, \qquad \mathbf{B}_{\text{dual}} = \mathbf{C}^T, \qquad \mathbf{K}_{\text{dual}} = \mathbf{L}^T}
 $$
 
-Compare the transposed matrix $\mathbf{A}^T - \mathbf{C}^T \mathbf{L}^T$ against the standard state-feedback matrix $\mathbf{A}_{\text{dual}} - \mathbf{B}_{\text{dual}}\mathbf{K}_{\text{dual}}$. Since $\mathbf{C}^T \in \mathbb{R}^{n \times 1}$ is a column vector and $\mathbf{L}^T \in \mathbb{R}^{1 \times n}$ is a row vector, the two problems match entry-for-entry under the **duality dictionary**:
-
-$$
-\boxed{\mathbf{A}_{\text{dual}} = \mathbf{A}^T, \qquad \mathbf{B}_{\text{dual}} = \mathbf{C}^T, \qquad \mathbf{K}_{\text{dual}} = \mathbf{L}^T}
-$$
-
-Furthermore, constructing the Kalman controllability matrix $\mathcal{R}_{\text{dual}}$ of the fictional dual plant $(\mathbf{A}_{\text{dual}}, \mathbf{B}_{\text{dual}}) = (\mathbf{A}^T, \mathbf{C}^T)$ yields the exact transpose of the primal observability matrix $\mathcal{O}$:
-
-$$
-\mathcal{R}_{\text{dual}} = \begin{bmatrix} \mathbf{C}^T & \mathbf{A}^T\mathbf{C}^T & \dots & (\mathbf{A}^T)^{n-1}\mathbf{C}^T \end{bmatrix} = \begin{bmatrix} \mathbf{C} \\ \mathbf{C}\mathbf{A} \\ \vdots \\ \mathbf{C}\mathbf{A}^{n-1} \end{bmatrix}^T = \mathcal{O}^T
-$$
-
-Because transposing a matrix preserves its rank ($\operatorname{rank}(\mathcal{O}^T) = \operatorname{rank}(\mathcal{O})$), the primal pair $(\mathbf{A}, \mathbf{C})$ is completely observable ([Kalman Observability](/dynamic-courses/systems-theory/06-kalman-structure/02-kalman-observability-matrix-rank-criterion/)) if and only if the dual pair $(\mathbf{A}^T, \mathbf{C}^T)$ is completely controllable. Likewise, transposing the Controllable Canonical Form $(\mathbf{A}_c, \mathbf{B}_c)$ of Chapter 24 produces **Observable Canonical Form** $(\mathbf{A}_o, \mathbf{C}_o) = (\mathbf{A}_c^T, \mathbf{B}_c^T)$, where the negated characteristic polynomial coefficients $[-a_0, -a_1, \dots, -a_{n-1}]^T$ sit down the last column of $\mathbf{A}_o$ and $\mathbf{C}_o = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}$ selects the last state, so subtracting $\mathbf{L}_o\mathbf{C}_o$ shifts each coefficient decoupledly via $l_{oi} = \gamma_i - a_i$.
+Because $\mathcal{R}(\mathbf{A}^T, \mathbf{C}^T) = \mathcal{O}(\mathbf{A}, \mathbf{C})^T$, $(\mathbf{A}, \mathbf{C})$ is observable if and only if $(\mathbf{A}^T, \mathbf{C}^T)$ is controllable. Transposing Controllable Canonical Form $(\mathbf{A}_c, \mathbf{B}_c)$ likewise defines **Observable Canonical Form (FCO)** $(\mathbf{A}_o, \mathbf{C}_o) = (\mathbf{A}_c^T, \mathbf{B}_c^T)$, where the negated coefficients $[-a_0, \dots, -a_{n-1}]^T$ sit down the last column of $\mathbf{A}_o$, $\mathbf{C}_o = [0 \;\; \dots \;\; 0 \;\; 1]$, and $l_{oi} = \gamma_i - a_i$.
 
 ### Dual Ackermann Observer Formula
 
@@ -126,7 +110,7 @@ $$
 \mathbf{L}^T = \mathbf{e}_n^T (\mathcal{O}^T)^{-1} p_o^*(\mathbf{A}^T)
 $$
 
-Use two matrix transpose identities: $(\mathcal{O}^T)^{-1} = (\mathcal{O}^{-1})^T$, and since $(\mathbf{A}^T)^k = (\mathbf{A}^k)^T$, any matrix polynomial satisfies $p_o^*(\mathbf{A}^T) = (p_o^*(\mathbf{A}))^T$. Taking the transpose of the entire equation reverses the order of the three factors via $(\mathbf{X}\mathbf{Y}\mathbf{Z})^T = \mathbf{Z}^T\mathbf{Y}^T\mathbf{X}^T$:
+Using $(\mathcal{O}^T)^{-1} = (\mathcal{O}^{-1})^T$ and $p_o^*(\mathbf{A}^T) = (p_o^*(\mathbf{A}))^T$, transposing the entire equation yields:
 
 $$
 \mathbf{L} = \left[ \mathbf{e}_n^T (\mathcal{O}^{-1})^T \left(p_o^*(\mathbf{A})\right)^T \right]^T = \left(\left(p_o^*(\mathbf{A})\right)^T\right)^T \left((\mathcal{O}^{-1})^T\right)^T (\mathbf{e}_n^T)^T = p_o^*(\mathbf{A}) \mathcal{O}^{-1} \mathbf{e}_n

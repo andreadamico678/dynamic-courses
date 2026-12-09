@@ -29,14 +29,17 @@ Teach via ordering, conceptual isolation, and clear cause-and-effect prose—nev
      - Include diagrams (`<figure className="dc-svg-wrap">`), interactive explorers (when applicable), and inline `<StepCheck>` checks right where each mechanism lands.
 
   #### Track B — Procedural / Exercise-Driven Chapters (e.g., *Systems Theory / Automatica*, quantitative calculation chapters)
-  $$\text{Concept} \longrightarrow \text{Worked Example} \longrightarrow \text{Complete Structured Theory} \longrightarrow \text{Summary} \longrightarrow \text{Exercises}$$
+  $$\text{Introduction} \longrightarrow \text{Worked Example} \longrightarrow \text{Complete Structured Theory} \longrightarrow \text{Summary} \longrightarrow \text{Exercises}$$
 
-  1. **Concept (Opening Framing):** One concise 1–2 paragraph opening introducing the plain mental model and what problem the method solves using prior-chapter vocabulary. Skip a separate conceptual example (redundant when a full worked example follows).
+  1. **Introduction (Opening Framing):** One concise 1–2 paragraph high-level bridge introducing the plain mental model and what problem the chapter solves using prior-chapter vocabulary.
   2. **`<Divider label="1 · Example" />` (`"1 · Esempio"`):**
-     - Solve one complete concrete numerical/modeling system *first* with its diagram placed right next to the equations and clear physical meaning in normal prose.
+     - A **fast, concrete warm-up without hand-holding**: solve one complete numerical/modeling system directly (skip elementary linear-algebra/arithmetic expansions like dot-product arithmetic or $2\times 2$ inversion walkthroughs), with its diagram placed right next to the equations.
+     - Partial overlap with `2 · Theory` is **expected by design** to warm the reader up; however, **never** introduce a concept or rule in `1 · Example` without also teaching it cleanly from scratch in `2 · Theory`.
      - Include the interactive explorer (with a 1–2 line prompt on what to adjust) when applicable, plus one inline `<StepCheck>`.
   3. **`<Divider label="2 · Theory" />` (`"2 · Teoria"`):**
-     - **Starts Fresh & 100% Self-Contained:** Even though a worked example appeared above, Theory MUST stand completely on its own—open with 1–2 sentences framing how the subsections connect, then derive every general definition, rule, edge case, and formula cleanly in connected prose. Never omit a rule or mechanism because it was touched in `1 · Example`.
+     - **Starts Fresh & 100% Self-Contained:** Teach everything from scratch as if `1 · Example` never happened—open with 1–2 sentences framing how subsections connect, then present every general definition, mechanism, rule, and formula cleanly in connected prose.
+     - **Zero Internal / Cross-Chapter Repetition & Zero Prerequisite Filler:** Define each object, matrix, or theorem **once** in Theory and refer to it by symbol afterward (do not restate full matrix definitions across 3–4 subsections or across chapters—link back instead). Never treat prerequisite linear algebra or calculus mechanics (rank computation, Gaussian elimination, matrix inversion, integral linearity) as new course concepts.
+     - **Oral Proofs in Hidden Modals:** Keep main prose focused on physical/geometric mechanisms, core formulas, and calculation procedures. Place formal oral proofs, multi-step derivations, and oral-only technical details inside `<ProofModal client:load title="...">` blocks.
      - Include an inline `<StepCheck>` check after the core result.
 
 * **Multi-Architecture / Comparative Chapters (e.g., Memory Architectures, Sequential Circuits):**

@@ -2,7 +2,7 @@
 
 What defines a **Compulsory (Cold-Start)** miss, what hardware change reduces it, and what is its $\text{AMAT}$ trade-off?
 ?
-Occurs on the **first-ever reference** to a block; reduced by increasing **block size $B$** (spatial prefetching), at the cost of higher **Miss Penalty** ($\text{MP}$) and fewer total blocks ($NB = C/B$), which can increase conflict/capacity misses.
+Occurs on the **first-ever reference** to a block; reduced by increasing **block size $B$** (spatial prefetching), at the cost of higher **Miss Penalty** ($\text{MP}$) and fewer total blocks ($B_{\text{num}} = C/B$), which can increase conflict/capacity misses.
 
 ---
 
@@ -14,7 +14,7 @@ Occurs when the active **working set exceeds total cache capacity $C$**, forcing
 
 What defines a **Conflict (Collision)** miss, what hardware change reduces it, and what is its $\text{AMAT}$ trade-off?
 ?
-Occurs in Direct-Mapped or $N$-way caches when more than $N$ active blocks map to the **same set** ($j \bmod NS$); reduced by increasing **associativity $N$**, at the cost of slower **Hit Time** ($t_{\text{hit}}$) from $N$ comparators and a wider output mux.
+Occurs in Direct-Mapped or $N$-way caches when more than $N$ active blocks map to the **same set** ($j \bmod S_{\text{num}}$); reduced by increasing **associativity $N$**, at the cost of slower **Hit Time** ($t_{\text{hit}}$) from $N$ comparators and a wider output mux.
 
 ---
 

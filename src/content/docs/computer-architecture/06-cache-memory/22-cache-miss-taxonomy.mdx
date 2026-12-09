@@ -20,12 +20,12 @@ The **3 C's Taxonomy** sorts every cache miss on a single processor into three r
 
 ### Tracing the 3 C's on Two Short Access Sequences
 
-Consider a tiny cache holding $NB = 4$ blocks (initially empty) under two block-address sequences:
+Consider a tiny cache holding $B_{\text{num}} = 4$ blocks (initially empty) under two block-address sequences:
 
 1. **Alternating Two-Block Trace (`0, 4, 0, 4, 0, 4`):**
-   - In a **Direct-Mapped** cache ($NS = 4$ slots), both $0 \bmod 4 = 0$ and $4 \bmod 4 = 0$ map to **Slot 0**, leaving Slots 1, 2, and 3 completely empty.
+   - In a **Direct-Mapped** cache ($S_{\text{num}} = 4$ slots), both $0 \bmod 4 = 0$ and $4 \bmod 4 = 0$ map to **Slot 0**, leaving Slots 1, 2, and 3 completely empty.
    - The first access to `0` and the first access to `4` are **Compulsory misses** ($2$ misses)—no cache of any size could avoid them on first touch.
-   - The next four accesses (`0, 4, 0, 4`) all miss too because `0` and `4` keep kicking each other out of Slot 0. Those $4$ repeat misses are **Conflict misses**: if we switched to a $4$-block **Fully Associative** cache (same capacity $NB = 4$, just no set collisions), `0` and `4` would sit side-by-side and all $4$ repeat accesses would hit.
+   - The next four accesses (`0, 4, 0, 4`) all miss too because `0` and `4` keep kicking each other out of Slot 0. Those $4$ repeat misses are **Conflict misses**: if we switched to a $4$-block **Fully Associative** cache (same capacity $B_{\text{num}} = 4$, just no set collisions), `0` and `4` would sit side-by-side and all $4$ repeat accesses would hit.
 2. **Cyclic Five-Block Trace (`0, 1, 2, 3, 4, 0, 1, 2, 3, 4`):**
    - Test this trace on a $4$-block **Fully Associative `LRU`** cache (so there are zero set conflicts).
    - The first five accesses (`0, 1, 2, 3, 4`) are **$5$ Compulsory misses**. Because the cache holds only $4$ blocks total, loading block `4` must evict the oldest block (`0`).
@@ -48,7 +48,7 @@ Consider a tiny cache holding $NB = 4$ blocks (initially empty) under two block-
     "Higher hit time exclusively because tag bits grow wider as $B$ increases"
   ]}
   correctIndex={0}
-  explanation="Larger blocks fetch neighboring words together (cutting Compulsory misses), but transferring a larger block raises Miss Penalty and reduces the total number of blocks $NB = C / B$ inside a fixed cache, which can increase Conflict and Capacity misses."
+  explanation="Larger blocks fetch neighboring words together (cutting Compulsory misses), but transferring a larger block raises Miss Penalty and reduces the total number of blocks $B_{\text{num}} = C / B$ inside a fixed cache, which can increase Conflict and Capacity misses."
 />
 
 <Divider label="2 · Theory" />
@@ -63,7 +63,7 @@ A **Compulsory Miss** (also called a **cold-start** or **first-reference** miss)
 - **Hardware Fix:** **Increase block size $B$.** Fetching a larger contiguous chunk on a miss brings neighboring words into cache ahead of time (exploiting spatial locality), reducing the number of cold misses when stepping sequentially through code or arrays.
 - **Physical Side-Effects:** Making $B$ larger is not free:
   1. Each miss must transfer more bytes from DRAM, which **increases Miss Penalty ($\text{MP}$)** (the extra cycles/nanoseconds needed to fill the block).
-  2. For a fixed cache size $C$, doubling $B$ cuts the total number of blocks in half ($NB = C / B$). With fewer distinct blocks in the cache, unrelated variables are more likely to evict one another—potentially **increasing Conflict and Capacity misses** if the program lacks strong spatial locality.
+  2. For a fixed cache size $C$, doubling $B$ cuts the total number of blocks in half ($B_{\text{num}} = C / B$). With fewer distinct blocks in the cache, unrelated variables are more likely to evict one another—potentially **increasing Conflict and Capacity misses** if the program lacks strong spatial locality.
 
 ### Capacity Misses
 
@@ -75,7 +75,7 @@ A **Capacity Miss** happens when the cache simply is not large enough to hold al
 
 ### Conflict Misses
 
-A **Conflict Miss** (also called a **collision** miss) happens in Direct-Mapped ($N = 1$) or $N$-Way Set-Associative caches when **more than $N$ active blocks map to the same cache set** ($j \bmod NS$, as seen in [Cache Block Placement](/dynamic-courses/computer-architecture/06-cache-memory/19-cache-block-placement/)). Those blocks evict each other inside that busy set even though other sets in the cache may sit empty.
+A **Conflict Miss** (also called a **collision** miss) happens in Direct-Mapped ($N = 1$) or $N$-Way Set-Associative caches when **more than $N$ active blocks map to the same cache set** ($j \bmod S_{\text{num}}$, as seen in [Cache Block Placement](/dynamic-courses/computer-architecture/06-cache-memory/19-cache-block-placement/)). Those blocks evict each other inside that busy set even though other sets in the cache may sit empty.
 
 - **Cause & Isolation:** If a repeat miss occurs in a Direct-Mapped or $N$-way cache of capacity $C$, **but would hit** in a Fully Associative cache of the exact same capacity $C$, it is a Conflict miss.
 - **Hardware Fix:** **Increase associativity $N$** (for example, moving from Direct-Mapped to $2$-way or $4$-way, or all the way to Fully Associative where conflict misses drop to zero).
@@ -134,18 +134,18 @@ Hardware fixes ($B$, $C$, $N$) all add silicon cost or hit-time delay. Just as c
   prompt="Doubling cache block size $B$ while keeping total cache capacity $C$ and associativity $N$ fixed reduces Compulsory misses, but what adverse side-effect can degrade overall performance?"
   options={[
     "It increases the Index bit width $n$ and doubles comparator count",
-    "It increases Miss Penalty $\\text{MP}$ (more bytes transferred per miss) and shrinks block count $NB = C / B$, potentially raising Conflict and Capacity misses",
+    "It increases Miss Penalty $\\text{MP}$ (more bytes transferred per miss) and shrinks block count $B_{\\text{num}} = C / B$, potentially raising Conflict and Capacity misses",
     "It forces the cache to switch from Write-Back to Write-Through"
   ]}
   correctIndex={1}
-  explanation="Larger blocks take longer to transfer across the memory bus (higher $\text{MP}$) and reduce $NB = C / B$, leaving fewer distinct lines in cache and risking pollution when spatial locality is low."
+  explanation="Larger blocks take longer to transfer across the memory bus (higher $\text{MP}$) and reduce $B_{\text{num}} = C / B$, leaving fewer distinct lines in cache and risking pollution when spatial locality is low."
 />
 
 <Divider label="3 · Summary" />
 
 | Miss Category | Root Cause | Primary Hardware Fix | Physical Side-Effect |
 | :--- | :--- | :--- | :--- |
-| **Compulsory (Cold)** | First-ever reference to a block | Increase block size $B$ | Higher Miss Penalty ($\text{MP}$); fewer blocks $NB = C/B$ |
+| **Compulsory (Cold)** | First-ever reference to a block | Increase block size $B$ | Higher Miss Penalty ($\text{MP}$); fewer blocks $B_{\text{num}} = C/B$ |
 | **Capacity** | Working set exceeds capacity $C$ | Increase total capacity $C$ | Slower Hit Time ($t_{\text{hit}}$); higher area & power |
 | **Conflict (Collision)** | $>N$ active blocks map to same set | Increase associativity $N$ | Slower Hit Time ($t_{\text{hit}}$) from $N$ comparators + mux |
 
@@ -165,12 +165,12 @@ Hardware fixes ($B$, $C$, $N$) all add silicon cost or hit-time delay. Just as c
 
 <Divider label="4 · Exercises" />
 
-<Exercise client:load id="ex-22-1" title="Exercise 22.1 — Classifying Misses on a Cache Block Trace" level="Exam" hint="In the 4-block Direct-Mapped cache, compute $j \bmod 4$ for each access (notice blocks 0 and 4 both map to Block 0!). In the 2-way LRU cache ($NS = 4 / 2 = 2$), blocks 0 and 4 both map to Set 0, which has 2 ways.">
+<Exercise client:load id="ex-22-1" title="Exercise 22.1 — Classifying Misses on a Cache Block Trace" level="Exam" hint="In the 4-block Direct-Mapped cache, compute $j \bmod 4$ for each access (notice blocks 0 and 4 both map to Block 0!). In the 2-way LRU cache ($S_{\text{num}} = 4 / 2 = 2$), blocks 0 and 4 both map to Set 0, which has 2 ways.">
 
-An initially empty cache of $NB = 4$ blocks receives the sequence of main memory block addresses $\{0,\; 4,\; 1,\; 0,\; 4,\; 1\}$.
+An initially empty cache of $B_{\text{num}} = 4$ blocks receives the sequence of main memory block addresses $\{0,\; 4,\; 1,\; 0,\; 4,\; 1\}$.
 
-1. Classify every access as Hit, Compulsory miss, or Conflict miss in a **Direct-Mapped** cache ($NS = 4$).
-2. Classify every access in a **2-Way Set-Associative LRU** cache ($NS = 2$) and report total Compulsory and Conflict misses.
+1. Classify every access as Hit, Compulsory miss, or Conflict miss in a **Direct-Mapped** cache ($S_{\text{num}} = 4$).
+2. Classify every access in a **2-Way Set-Associative LRU** cache ($S_{\text{num}} = 2$) and report total Compulsory and Conflict misses.
 
 <StepCheck
   client:load
@@ -192,7 +192,7 @@ An initially empty cache of $NB = 4$ blocks receives the sequence of main memory
    - Access $5$: $j = 4 \to$ Block $0$: **Conflict Miss** (evicts `0`).
    - Access $6$: $j = 1 \to$ Block $1$: **Hit**.
    Total: **$3$ Compulsory + $2$ Conflict = $5$ misses** ($1$ hit).
-2. **2-Way Set-Associative LRU Trace** ($NS = 2$, $\text{Set} = j \bmod 2$):
+2. **2-Way Set-Associative LRU Trace** ($S_{\text{num}} = 2$, $\text{Set} = j \bmod 2$):
    - Accesses $1$ (`0 -> Set 0 Way 0`), $2$ (`4 -> Set 0 Way 1`), $3$ (`1 -> Set 1 Way 0`): **$3$ Compulsory Misses** (`0` and `4` coexist in Set `0`).
    - Accesses $4$ (`0`), $5$ (`4`), $6$ (`1`): **$3$ Hits**.
    Total: **$3$ Compulsory + $0$ Conflict = $3$ misses** ($3$ hits).

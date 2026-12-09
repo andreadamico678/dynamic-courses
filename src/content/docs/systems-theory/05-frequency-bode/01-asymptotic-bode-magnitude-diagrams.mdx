@@ -63,15 +63,33 @@ How far does the smooth exact curve $20\log_{10}|L(j\omega)|$ stray from those t
 
 Evaluating a BIBO-stable transfer function along $s = j\omega$ turns sinusoidal steady-state amplification into a function of frequency alone. This section defines decibel and logarithmic frequency coordinates, states the piecewise-linear magnitude asymptotes for real factors, and presents resonant peaking limits for complex conjugate poles, with formal derivations tucked into the proof modals.
 
-### Harmonic Response Axes
+### Harmonic Response Theorem and Axes
 
-Why does evaluating a Laplace transfer function $W(s)$ along the imaginary axis $s = j\omega$ describe physical sinusoidal testing? Recall from [Chapter 5](/dynamic-courses/systems-theory/02-laplace-resolvent/02-partial-fraction-expansion-heaviside-residues/) and [Chapter 16](/dynamic-courses/systems-theory/04-stability-routh/06-bounded-input-bounded-output-stability/) that when a BIBO-stable LTI system (all poles of $W(s)$ strictly in the open left half-plane, $\operatorname{Re}(p_k) < 0$) is driven by a sinusoidal input $u(t) = U\sin(\omega t)\,\mathbb{1}(t)$ with Laplace transform $U(s) = \frac{U\omega}{s^2 + \omega^2}$, partial fraction expansion splits the output $Y(s) = W(s)U(s)$ into two parts:
-1. **Natural Transient Modes:** Terms arising from the LHP poles $p_k$ of $W(s)$, which decay exponentially to zero as $e^{\operatorname{Re}(p_k)t} \to 0$.
-2. **Sinusoidal Steady-State Response ($y_{\text{ss}}(t)$):** The residue contribution from the imaginary-axis input poles at $s = \pm j\omega$, which persists indefinitely and oscillates at the exact same driving frequency $\omega$:
+When an **asymptotically stable** (or BIBO-stable, all poles $\operatorname{Re}(p_k) < 0$) LTI system $W(s)$ is driven by a sinusoidal input $u(t) = U\sin(\omega t)\,\mathbb{1}(t)$, the **Harmonic Response Theorem** guarantees that all natural transient modes decay to zero, leaving a sinusoidal steady-state output at the same frequency $\omega$:
 
 $$y_{\text{ss}}(t) = U\,|W(j\omega)|\,\sin\!\big(\omega t + \arg W(j\omega)\big)$$
 
-Every term in this formula has a direct oscilloscope meaning: $|W(j\omega)| = \frac{\text{Output Amplitude}}{\text{Input Amplitude}}$ is the dimensionless amplitude gain at frequency $\omega$, and $\arg W(j\omega)$ is the phase shift.
+Asymptotic stability is a **strictly binding hypothesis**: if any pole lies on the $j\omega$-axis or in the RHP, $y_{\text{ss}}(t)$ does not exist and $W(j\omega)$ no longer represents a steady-state frequency response.
+
+<ProofModal client:load title="Proof of the Harmonic Response Theorem">
+
+With $U(s) = \frac{U\omega}{s^2 + \omega^2}$, partial fraction expansion of $Y(s) = W(s)U(s)$ separates the system's poles $p_k$ from the forcing poles $\pm j\omega$:
+
+$$
+Y(s) = \sum_k (\text{terms from } p_k) + \frac{A}{s - j\omega} + \frac{A^*}{s + j\omega}
+$$
+
+Because every pole $p_k$ satisfies $\operatorname{Re}(p_k) < 0$, all transient terms vanish as $t \to \infty$. By Heaviside cover-up at $s = j\omega$:
+
+$$
+A = \lim_{s \to j\omega} (s - j\omega) W(s)\frac{U\omega}{(s - j\omega)(s + j\omega)} = \frac{U}{2j} W(j\omega) = \frac{U}{2j}|W(j\omega)|e^{j\arg W(j\omega)}
+$$
+
+Inverting $\frac{A}{s - j\omega} + \frac{A^*}{s + j\omega}$ gives $A e^{j\omega t} + A^* e^{-j\omega t} = U|W(j\omega)|\sin(\omega t + \arg W(j\omega))$.
+
+</ProofModal>
+
+The **$-3\text{ dB}$ bandwidth** $B_3$ is the frequency range $[0, \omega_B]$ where $|W(j\omega)|$ stays within $3\text{ dB}$ ($1/\sqrt{2}$) of its DC value, inversely governing step rise time ($B_3 \cdot t_s \approx 3$).
 
 To plot $|W(j\omega)|$ across several orders of magnitude of frequency and gain, Hendrik Bode introduced **semi-logarithmic coordinates**:
 - **Horizontal Axis (Logarithmic Frequency):** Although the grid lines are labeled with physical angular frequencies $\omega$ in $\text{rad/s}$ ($0.1, 1, 10, 100, \dots$), physical horizontal distance on paper is proportional to $x = \log_{10}\omega$. Equal horizontal steps represent equal **frequency ratios**: a ratio of $\omega_2 / \omega_1 = 10$ ($\Delta\log_{10}\omega = 1$) is one **decade**, and a ratio of $\omega_2 / \omega_1 = 2$ ($\Delta\log_{10}\omega = \log_{10} 2 \approx 0.3010$) is one **octave**. Notice that $\omega = 0$ can never appear on a Bode plot because $\log_{10}(0) = -\infty$.
@@ -163,7 +181,11 @@ When $0 < \zeta < 1/\sqrt{2}$, the exact **resonant frequency** $\omega_r$ and *
 
 $$\boxed{\omega_r = \omega_n \sqrt{1 - 2\zeta^2} < \omega_n}, \qquad \boxed{M_r = |F_{p2}(j\omega_r)| = \frac{1}{2\zeta\sqrt{1 - \zeta^2}} > 1}$$
 
-On the other hand, if $\zeta \ge 1/\sqrt{2} \approx 0.707$, $|F_{p2}(j\omega)|$ decreases **monotonically** from $0\text{ dB}$ without any resonant overshoot above $0\text{ dB}$. Notice also that as $\zeta \to 0^+$, $\omega_r \to \omega_n$ and $M_r \to \infty$, corresponding to undamped poles right on the imaginary axis $\pm j\omega_n$.
+On the other hand, if $\zeta \ge 1/\sqrt{2} \approx 0.707$, $|F_{p2}(j\omega)|$ decreases **monotonically** from $0\text{ dB}$ without any resonant overshoot above $0\text{ dB}$. Notice the direct **time $\leftrightarrow$ frequency link**: as $\zeta \to 0^+$, the poles move horizontally toward $\pm j\omega_n$, step overshoot $S\% \to 100\%$, $\omega_r \to \omega_n$, and the Bode resonant peak $M_r \to \infty$.
+
+<Callout type="bridge" title="Drone Frame Structural Resonance">
+Lightweight carbon-fiber quadrotor frames often show low structural damping ($\zeta \approx 0.05$) near $\omega_n \approx 150\text{ rad/s}$, creating a resonant spike $M_r \approx \frac{1}{2(0.05)} = 10$ ($+20\text{ dB}$) that digital notch filters at $\omega_r$ remove in flight firmware.
+</Callout>
 
 <ProofModal client:load title="Resonant Frequency and Peak Magnitude Derivation">
 
@@ -227,10 +249,6 @@ $$
 <Callout type="warning" title="Common Mistakes">
 1. **Evans vs. Bode Gain:** Always factor constants out of every $(s + a)$ binomial before computing $20\log_{10}|K_B|$.
 2. **Corner Offset vs. Slope:** Never change the line slope by $-3.01\text{ dB}$; $-3.01\text{ dB}$ is purely a vertical offset between the sharp asymptotic vertex and the smooth exact curve at $\omega_c$.
-</Callout>
-
-<Callout type="bridge" title="Drone Frame Structural Resonance">
-Lightweight carbon-fiber quadrotor frames often show low structural damping ($\zeta \approx 0.05$) near $\omega_n \approx 150\text{ rad/s}$, creating a resonant spike $M_r \approx \frac{1}{2(0.05)} = 10$ ($+20\text{ dB}$) that digital notch filters at $\omega_r$ remove in flight firmware.
 </Callout>
 
 <Divider label="4 · Exercises" />

@@ -161,10 +161,16 @@ $$
 $$
 
 When $\mu_3 = -5\sigma$, the auxiliary mode is suppressed by two simultaneous physical effects:
-1. **Small Initial Amplitude:** Pushing the real pole five times further from the imaginary axis reduces its partial-fraction residue amplitude in the unit-step response well below that of the dominant pair.
-2. **Rapid Exponential Decay:** The auxiliary time constant $\tau_3 = 1/(5\sigma) = \tau_{\text{dom}}/5$ is five times shorter than the dominant time constant $\tau_{\text{dom}} = 1/\sigma$. After just one dominant time constant $t = 1/\sigma$, the dominant envelope is still at $e^{-1} \approx 36.8\%$, whereas the auxiliary exponential factor has already dropped to $e^{-5} \approx 0.0067$ (less than $0.7\%$).
+1. **Small Initial Amplitude:** Pushing the real pole five times further from the imaginary axis reduces its partial-fraction residue amplitude well below that of the dominant pair.
+2. **Rapid Exponential Decay:** With $\tau_3 = \tau_{\text{dom}}/5$, by $t = 1/\sigma$ the auxiliary factor $e^{-5\sigma t} = e^{-5} \approx 0.0067$ is already below $0.7\%$ while the dominant envelope is at $36.8\%$.
 
-Because the auxiliary mode starts with a small residue and vanishes long before the dominant peak time $T_p$, the closed-loop transient tracks the ideal second-order specifications closely.
+Because the auxiliary mode starts small and decays fast, the closed-loop transient tracks the ideal second-order specifications closely.
+
+### First-Order Baseline and Zero Interference
+
+Two additional rules connect pole placement directly to time- and frequency-domain specifications:
+- **First-Order Systems ($\frac{K}{\tau s + 1}$):** Controlled purely by the single time constant $\tau = -1/p$, settling within $\pm 5\%$ in $T_{s,5\%} \approx 3\tau$ with zero overshoot; inversely, $-3\text{ dB}$ bandwidth satisfies $B_3 \cdot t_s \approx 3$ and overshoot $S\%$ maps monotonically to resonant peak $M_r$ via $\zeta$ ([Chapter 17](/dynamic-courses/systems-theory/05-frequency-bode/01-asymptotic-bode-magnitude-diagrams/)).
+- **Loss of Dominance Near a Zero:** A real dominant pole fails to dominate if a closed-loop **zero** lies close to it, because partial-fraction residues shrink proportionally to the pole-zero distance (leaving faster modes visible in the transient).
 
 <ProofModal client:load title="Residue and Decay Attenuation Under the Rule of Five">
 
@@ -245,13 +251,6 @@ where $\tau_m \approx 30\text{ ms}$ is the ESC motor time constant and $\tau_e$ 
 | **Damped Frequency $\omega_d$** | $\omega_d = \omega_n\sqrt{1 - \zeta^2} = \frac{\pi}{T_p}$ | Sets oscillation frequency and peak time |
 | **Dominant Pair** | $\mu_{1,2} = -\sigma \pm j\omega_d$ | Forms $s^2 + 2\zeta\omega_n s + \omega_n^2$ |
 | **Auxiliary Poles** | $3\sigma \le \lvert\operatorname{Re}(\mu_k)\rvert \le 6\sigma$ (standard: $5\sigma$) | Vanish by $t = 1/\sigma$ without gain blow-up |
-
-### Pole-Selection Procedure
-
-1. Convert overshoot $\hat{s}$ into $\zeta = \frac{|\ln\hat{s}|}{\sqrt{\pi^2 + \ln^2\hat{s}}}$.
-2. Convert settling time $T_s$ into $\sigma = 3/T_{s,5\%}$ (or $4/T_{s,2\%}$), then compute $\omega_n = \sigma/\zeta$ and $\omega_d = \omega_n\sqrt{1-\zeta^2}$.
-3. Place the remaining $n - 2$ real poles in $[-6\sigma, -3\sigma]$ (typically $-5\sigma$).
-4. Multiply $(s^2 + 2\sigma s + \omega_n^2)\prod_{k=3}^n (s - \mu_k)$ to obtain $p^*(s)$ for pole placement.
 
 <Callout type="warning" title="Common Mistakes">
 1. **Percent vs. Decimal Overshoot:** Always convert $\hat{s} = 5\%$ to decimal $\hat{s} = 0.05$ before evaluating $\ln(\hat{s})$.
@@ -338,14 +337,14 @@ is to be stabilized with state feedback $\mathbf{u} = -\mathbf{K}\mathbf{x}$. Tr
 1. Determine the dominant closed-loop pole locations $\mu_{1,2}$ and form the dominant quadratic factor $s^2 + 2\zeta\omega_n s + \omega_n^2$.
 2. Using the standard 5-times separation rule $|\operatorname{Re}(\mu_3)| = 5 \zeta\omega_n$, select the real auxiliary pole $\mu_3$.
 3. Form the full third-order target polynomial $p^*(s) = (s - \mu_3)(s^2 + 2\zeta\omega_n s + \omega_n^2)$ and find its coefficients $\alpha_0, \alpha_1, \alpha_2$.
-4. Compute the state feedback gain vector $\mathbf{K} = \begin{bmatrix} k_0 & k_1 & k_2 \end{bmatrix}$ via coefficient matching.
+4. Compute the state feedback gain vector $\mathbf{K} = \begin{bmatrix} k_1 & k_2 & k_3 \end{bmatrix}$ via coefficient matching.
 
 <StepCheck client:load
-  prompt="Compute the third feedback gain entry $k_2$ (matching the $s^2$ coefficient):"
+  prompt="Compute the third feedback gain entry $k_3$ (matching the $s^2$ coefficient):"
   expected={18}
   tolerance={0.01}
   unit=""
-  explanation="$p^*(s) = (s+15)(s^2+6s+25) = s^3 + 21s^2 + 115s + 375$ gives $\alpha_2 = 21$, and open-loop $a_2 = 3$, so $k_2 = 21 - 3 = 18$."
+  explanation="$p^*(s) = (s+15)(s^2+6s+25) = s^3 + 21s^2 + 115s + 375$ gives $\alpha_2 = 21$, and open-loop $a_2 = 3$, so $k_3 = 21 - 3 = 18$."
 />
 
 <details className="dc-solution">
@@ -387,14 +386,52 @@ is to be stabilized with state feedback $\mathbf{u} = -\mathbf{K}\mathbf{x}$. Tr
    $$
    a_0 = 0, \qquad a_1 = 2, \qquad a_2 = 3
    $$
-   Applying direct canonical coefficient matching $k_i = \alpha_i - a_i$ yields each gain component:
+   Applying direct canonical coefficient matching yields each gain component:
    $$
-   k_0 = \alpha_0 - a_0 = 375 - 0 = 375, \qquad k_1 = \alpha_1 - a_1 = 115 - 2 = 113, \qquad k_2 = \alpha_2 - a_2 = 21 - 3 = 18
+   k_1 = \alpha_0 - a_0 = 375 - 0 = 375, \qquad k_2 = \alpha_1 - a_1 = 115 - 2 = 113, \qquad k_3 = \alpha_2 - a_2 = 21 - 3 = 18
    $$
    Thus the required state-feedback gain vector is:
    $$
    \mathbf{K} = \begin{bmatrix} 375 & 113 & 18 \end{bmatrix}
    $$
+
+</details>
+
+</Exercise>
+
+<Exercise client:load id="ex-26-3" title="Exercise 26.3 — Controlled System Impulse and Step Response" level="Exam Standard" hint="After finding $\mathbf{K}$ and $\mathbf{A}_{\mathrm{cl}} = \mathbf{A} - \mathbf{B}\mathbf{K}$, compute $W_{\mathrm{cl}}(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A}_{\mathrm{cl}})^{-1}\mathbf{B}$ and invert $W_{\mathrm{cl}}(s)$ and $W_{\mathrm{cl}}(s)/s$.">
+
+A second-order plant is given by:
+
+$$
+\mathbf{A} = \begin{bmatrix} 0 & 1 \\ 0 & -2 \end{bmatrix}, \quad \mathbf{B} = \begin{bmatrix} 0 \\ 1 \end{bmatrix}, \quad \mathbf{C} = \begin{bmatrix} 1 & 0 \end{bmatrix}
+$$
+
+1. Design the state-feedback control law $u = -\mathbf{K}\mathbf{x} + v$ to place the closed-loop poles at $\mu_{1,2} = -2 \pm j1$.
+2. Compute the controlled closed-loop transfer function $W_{\text{cl}}(s) = \frac{Y(s)}{V(s)} = \mathbf{C}(s\mathbf{I}_2 - (\mathbf{A} - \mathbf{B}\mathbf{K}))^{-1}\mathbf{B}$.
+3. Determine the impulse response $w_{\text{cl}}(t)$ and unit-step response $y_{\text{step}}(t)$ of the controlled system in the time domain ($t \ge 0$).
+
+<StepCheck client:load
+  prompt="What is the steady-state value $y_{\mathrm{step}}(\infty)$ of the controlled unit-step response?"
+  expected={0.2}
+  tolerance={0.01}
+  unit=""
+  explanation="$W_{\mathrm{cl}}(s) = \frac{1}{s^2 + 4s + 5}$, so by the Final Value Theorem $y_{\mathrm{step}}(\infty) = W_{\mathrm{cl}}(0) = 1/5 = 0.2$."
+/>
+
+<details className="dc-solution">
+<summary>Reveal Worked Solution</summary>
+
+1. **Gain Synthesis:**
+   For $\mu_{1,2} = -2 \pm j1$, $p^*(s) = (s+2)^2 + 1^2 = s^2 + 4s + 5$. Since $(\mathbf{A}, \mathbf{B})$ is in companion form ($a_0 = 0, a_1 = 2$):
+   $$\mathbf{K} = \begin{bmatrix} 5 - 0 & 4 - 2 \end{bmatrix} = \begin{bmatrix} 5 & 2 \end{bmatrix}, \qquad \mathbf{A}_{\text{cl}} = \mathbf{A} - \mathbf{B}\mathbf{K} = \begin{bmatrix} 0 & 1 \\ -5 & -4 \end{bmatrix}$$
+2. **Closed-Loop Transfer Function:**
+   $$W_{\text{cl}}(s) = \begin{bmatrix} 1 & 0 \end{bmatrix} \frac{1}{s^2 + 4s + 5}\begin{bmatrix} s+4 & 1 \\ -5 & s \end{bmatrix}\begin{bmatrix} 0 \\ 1 \end{bmatrix} = \frac{1}{(s+2)^2 + 1}$$
+3. **Time-Domain Impulse and Step Responses:**
+   - Impulse response: $w_{\text{cl}}(t) = \mathcal{L}^{-1}\{W_{\text{cl}}(s)\} = e^{-2t}\sin(t)\cdot 1(t)$.
+   - Unit-step response:
+     $$Y_{\text{step}}(s) = \frac{1}{s\big((s+2)^2 + 1\big)} = \frac{1/5}{s} - \frac{1}{5}\frac{s+4}{(s+2)^2 + 1} = \frac{1}{5}\left(\frac{1}{s} - \frac{s+2}{(s+2)^2+1} - \frac{2}{(s+2)^2+1}\right)$$
+     $$y_{\text{step}}(t) = \frac{1}{5}\Big[1 - e^{-2t}\big(\cos(t) + 2\sin(t)\big)\Big]1(t)$$
 
 </details>
 

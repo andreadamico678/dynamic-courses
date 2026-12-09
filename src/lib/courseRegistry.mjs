@@ -11,6 +11,7 @@ export const BACHELOR_COURSES = {
       { label: 'Part VI — Kalman Structure', collapsed: true, dir: '06-kalman-structure' },
       { label: 'Part VII — State Feedback Control', collapsed: true, dir: '07-state-feedback' },
       { label: 'Part VIII — Observers & Compensation', collapsed: true, dir: '08-observers-compensation' },
+      { label: 'Part IX — Discrete-Time Systems', collapsed: true, dir: '09-discrete-time' },
     ],
   },
   elettronica: {

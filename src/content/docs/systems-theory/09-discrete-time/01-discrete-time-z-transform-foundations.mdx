@@ -1,0 +1,239 @@
+---
+title: "30. Discrete-Time and Z-Transform"
+description: "Linear Systems Theory — Chapter 30: Discrete-Time and Z-Transform"
+sidebar:
+  order: 1
+---
+
+import Divider from "@components/Divider.astro";
+import Callout from "@components/Callout.astro";
+import Exercise from "@components/Exercise.tsx";
+import StepCheck from "@components/StepCheck.tsx";
+import ProofModal from "@components/ProofModal.tsx";
+
+## Introduction
+
+Every digital controller runs on a discrete clock of period $T_c$, updating its internal memory at integer ticks $t = k T_c$ rather than continuously. Replacing time derivatives $\dot{\mathbf{x}}(t)$ with forward updates $\mathbf{x}(k + 1)$ shifts stability from the open left half-plane ($\operatorname{Re}(s) < 0$) into the **unit disk** ($|z| < 1$), introduces high-frequency **aliasing** above $\omega_s / 2$, and unlocks **deadbeat control**—exact zeroing of state error in at most $n$ clock ticks.
+
+<Divider label="1 · Example" />
+
+### Sampled Servo Step and Deadbeat Gain
+
+Consider a scalar digital actuator running at sampling period $T_c = 0.1\text{ s}$:
+
+$$
+x(k + 1) = 0.8\,x(k) + 0.5\,u(k), \qquad y(k) = x(k)
+$$
+
+1. **Free Stability:** With $u(k) = 0$ and $x(0) = 10$, iterating gives $x(k) = 0.8^k \cdot 10 \to 0$. Because $|0.8| < 1$, the free mode decays exponentially at rate $e^{\sigma T_c} = 0.8$, matching a continuous pole at $\sigma = \frac{\ln(0.8)}{0.1} \approx -2.23\text{ s}^{-1}$.
+2. **Sampling Limit:** The sampling frequency is $\omega_s = \frac{2\pi}{T_c} = 20\pi\text{ rad/s}$, so sinusoidal disturbances above the Nyquist limit $\frac{\omega_s}{2} = 10\pi \approx 31.4\text{ rad/s}$ fold back as low-frequency aliases.
+3. **Deadbeat Regulation:** Choosing proportional state feedback $u(k) = -K x(k)$ produces closed-loop scalar dynamics $x(k + 1) = (0.8 - 0.5 K)\,x(k)$. Setting $K = 1.6$ places the closed-loop eigenvalue at $\lambda_{\text{cl}} = 0$, giving $x(1) = 0$ after **one single clock tick** for any $x(0)$.
+
+<Divider label="2 · Theory" />
+
+### Discrete State Equations and Lagrange Formula
+
+Sampling a linear plant every $T_c$ seconds defines an LTI difference equation in index $k \in \mathbb{Z}_{\ge 0}$:
+
+$$
+\mathbf{x}(k + 1) = \mathbf{A}\mathbf{x}(k) + \mathbf{B}\mathbf{u}(k), \qquad \mathbf{y}(k) = \mathbf{C}\mathbf{x}(k) + \mathbf{D}\mathbf{u}(k)
+$$
+
+By unrolling $\mathbf{x}(k + 1)$ recursively from $\mathbf{x}(0)$, matrix powers $\mathbf{A}^k$ play the exact role played by $e^{\mathbf{A}t}$ in continuous time, yielding the **discrete Lagrange formula**:
+
+$$
+\mathbf{x}(k) = \underbrace{\mathbf{A}^k \mathbf{x}(0)}_{\mathbf{x}_{\text{free}}(k)} + \underbrace{\sum_{j=0}^{k-1} \mathbf{A}^{k - 1 - j}\mathbf{B}\mathbf{u}(j)}_{\mathbf{x}_{\text{forced}}(k)}
+$$
+
+### Unit-Disk Spectral Stability
+
+Each eigenvalue $\lambda_i$ of $\mathbf{A}$ generates a geometric discrete mode $\lambda_i^k$ (plus $k^r \lambda_i^k$ when a Jordan block has size greater than $1$). Consequently, the continuous imaginary-axis boundary shifts to the **unit circle** $|z| = 1$:
+
+- **Asymptotically Stable:** $|\lambda_i| < 1$ for every eigenvalue $i = 1, \dots, n$ (all poles strictly inside the unit circle).
+- **Simply (Marginally) Stable:** $|\lambda_i| \le 1$ for all $i$, and every boundary eigenvalue on $|\lambda_i| = 1$ has geometric multiplicity equal to algebraic multiplicity ($m_g = m_a$).
+- **Unstable:** At least one eigenvalue satisfies $|\lambda_i| > 1$, or a defective eigenvalue ($m_g < m_a$) lies on $|\lambda_i| = 1$.
+
+### The Z-Plane Mapping and Aliasing
+
+A continuous complex exponential $e^{st}$ sampled at $t = k T_c$ becomes $(e^{s T_c})^k = z^k$, defining the exponential map between the continuous $s$-plane and the discrete $z$-plane:
+
+$$
+z = e^{s T_c}, \qquad s = \sigma + j\omega \implies |z| = e^{\sigma T_c}, \quad \angle z = \omega T_c
+$$
+
+Because $e^{\sigma T_c} < 1$ precisely when $\sigma < 0$, the entire continuous left half-plane maps onto the interior of the unit disk $|z| < 1$, and the imaginary axis $j\omega$ wraps around the unit circle $|z| = 1$.
+
+However, $e^{s T_c}$ is periodic along the imaginary axis with sampling angular frequency $\omega_s = \frac{2\pi}{T_c}$. Any frequency above the **Nyquist limit** $\frac{\omega_s}{2} = \frac{\pi}{T_c}$ becomes indistinguishable from a lower frequency inside the **primary strip** $-\frac{\omega_s}{2} < \omega \le \frac{\omega_s}{2}$ (**aliasing**), requiring physical anti-aliasing low-pass filters ahead of the ADC.
+
+<ProofModal client:load title="Primary Strip Aliasing and Unit-Circle Folding">
+
+Consider two continuous complex poles differing by an integer multiple $m \in \mathbb{Z}$ of the sampling frequency $\omega_s = \frac{2\pi}{T_c}$:
+$$
+s_m = \sigma + j(\omega + m \omega_s)
+$$
+Evaluating the discrete mapping $z = e^{s_m T_c}$ gives:
+$$
+z = e^{\sigma T_c} e^{j\omega T_c} e^{j m \omega_s T_c} = e^{\sigma T_c} e^{j\omega T_c} e^{j 2\pi m} = e^{(\sigma + j\omega) T_c}
+$$
+Since $e^{j2\pi m} = 1$, infinitely many horizontal strips of height $\omega_s$ in the $s$-plane collapse onto the same $z$-plane point. Restricting continuous signals below $\frac{\omega_s}{2}$ keeps every spectrum inside the primary strip so sampled reconstruction remains unambiguous.
+
+</ProofModal>
+
+### Unilateral Z-Transform and Tustin Discretization
+
+The **unilateral $\mathcal{Z}$-transform** replaces Laplace integration with a power series in $z^{-1}$:
+
+$$
+F(z) = \mathcal{Z}\{f(k)\} = \sum_{k=0}^{\infty} f(k)\,z^{-k}
+$$
+
+Just as $s$ acts as differentiation, $z$ acts as a forward clock shift:
+
+$$
+\mathcal{Z}\{f(k + 1)\} = z\,F(z) - z\,f(0), \qquad \mathcal{Z}\{f(k - 1)\} = z^{-1}F(z) \quad (\text{causal zero initial state})
+$$
+
+Applying this rule to the discrete state equations at zero initial state recovers the discrete transfer matrix:
+
+$$
+\mathbf{W}(z) = \mathbf{C}(z\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D}
+$$
+
+To convert an already-tuned continuous controller $C(s)$ into a stable digital difference equation without distorting stability, the **Tustin (bilinear) approximation** uses trapezoidal integration:
+
+$$
+s \approx \frac{2}{T_c}\,\frac{z - 1}{z + 1}
+$$
+
+Because $\operatorname{Re}(s) < 0 \iff |z| < 1$ holds identically under this Möbius map, Tustin preserves closed-loop asymptotic stability and steady-state DC gain automatically.
+
+### FIR, IIR, and Deadbeat Control
+
+Every SISO discrete transfer function $W(z) = \frac{Y(z)}{U(z)}$ translates directly into a programmable ARMA difference equation:
+
+$$
+y(k) = -\sum_{i=1}^{n} a_i\,y(k - i) + \sum_{j=0}^{m} b_j\,u(k - j)
+$$
+
+- **FIR (Finite Impulse Response):** All autoregressive coefficients vanish ($a_i = 0$), leaving $W(z) = \sum_{j=0}^{m} b_j z^{-j}$. Every pole sits at $z = 0$, guaranteeing unconditional stability and finite transient duration.
+- **IIR (Infinite Impulse Response):** At least one $a_i \neq 0$ creates output feedback loops, matching sharp continuous dynamics with low filter order while requiring $|p_i| < 1$ stability checks.
+
+**Deadbeat Control** exploits the discrete $z = 0$ pole directly. For a controllable $n$-th order plant $(\mathbf{A}, \mathbf{B})$, choosing state feedback $\mathbf{u}(k) = -\mathbf{K}\mathbf{x}(k)$ such that the desired closed-loop characteristic polynomial is $p^*(z) = z^n$ assigns **all $n$ eigenvalues to $z = 0$**. By Cayley-Hamilton, $(\mathbf{A} - \mathbf{B}\mathbf{K})^n = \mathbf{0}$ (nilpotency), forcing $\mathbf{x}(k) = \mathbf{0}$ identically for all $k \ge n$. The practical trade-off is extreme initial actuator amplitude when $T_c$ is very small.
+
+<Callout type="warning" title="Stability Boundary and Sample-Period Trade-Off">
+
+Never test discrete eigenvalues against $\operatorname{Re}(\lambda_i) < 0$: a positive real discrete eigenvalue such as $\lambda = +0.5$ is completely stable ($|0.5| < 1$), whereas $\lambda = -1.2$ is unstable and oscillates exponentially. In addition, shrinking $T_c$ raises the Nyquist ceiling but drives deadbeat gains $\mathbf{K}$ sharply higher, risking actuator saturation.
+
+</Callout>
+
+<Divider label="3 · Summary" />
+
+| Discrete Concept | Formula / Condition | Key Engineering Meaning |
+| :--- | :--- | :--- |
+| **Asymptotic Stability** | $\lvert \lambda_i \rvert < 1 \;\; \forall i$ | Modes $\lambda_i^k \to 0$ inside the unit circle |
+| **Continuous-to-Discrete Map** | $z = e^{s T_c}$ | LHP $\to \lvert z \rvert < 1$; Nyquist limit $\omega_s / 2 = \pi / T_c$ |
+| **Tustin Transformation** | $s \approx \frac{2}{T_c}\frac{z - 1}{z + 1}$ | Bilinear map preserving LHP stability and DC gain |
+| **Z-Transfer Matrix** | $\mathbf{W}(z) = \mathbf{C}(z\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D}$ | Pole locations are roots of $\det(z\mathbf{I} - \mathbf{A}) = 0$ |
+| **Deadbeat Pole Placement** | $p^*(z) = z^n \implies (\mathbf{A}-\mathbf{B}\mathbf{K})^n = \mathbf{0}$ | Exact zeroing in $\le n$ ticks; high peak effort |
+
+### Common Z-Transform Pairs (Causal $k \ge 0$)
+
+1. Unit impulse $\delta(k) \longleftrightarrow 1$
+2. Unit step $1(k) \longleftrightarrow \frac{z}{z - 1}$
+3. Geometric mode $a^k\,1(k) \longleftrightarrow \frac{z}{z - a}$
+
+<Divider label="4 · Exercises" />
+
+<Exercise client:load id="ex-30-1" title="Exercise 30.1 — Tustin Discretization and Unit-Disk Check" level="Standard" hint="Substitute $s = \frac{2}{T_c}\frac{z-1}{z+1}$ cleanly into $G(s)$, collect terms in $z$, and verify $|p_d| < 1$.">
+
+A continuous first-order actuator filter $G(s) = \frac{2}{s + 2}$ is sampled at $T_c = 0.5\text{ s}$.
+
+1. Compute the sampling frequency $\omega_s$ and the Nyquist aliasing limit $\omega_s / 2$.
+2. Apply the Tustin transformation to derive the discrete transfer function $G_d(z)$.
+3. Determine the discrete pole $p_d$, verify asymptotic stability, and write down the difference equation relating $y(k)$ to $y(k - 1)$, $u(k)$, and $u(k - 1)$.
+
+<StepCheck client:load
+  mode="choice"
+  prompt="After applying Tustin discretization with $T_c = 0.5\text{ s}$ to $G(s) = \frac{2}{s+2}$, where is the discrete pole $p_d$ located?"
+  options={[
+    "$z = -1/3$ (oscillatory stable)",
+    "$z = 1/3$ (monotonically stable inside unit disk)",
+    "$z = 3$ (unstable outside unit disk)"
+  ]}
+  correctIndex={1}
+  explanation="Substituting $s = 4\\frac{z-1}{z+1}$ gives $G_d(z) = \\frac{z+1}{3z-1}$, whose single pole is at $z = 1/3$ with $|1/3| < 1$."
+/>
+
+<details className="dc-solution">
+<summary>Reveal Worked Solution</summary>
+
+1. **Nyquist Limit:**
+   $$
+   \omega_s = \frac{2\pi}{T_c} = \frac{2\pi}{0.5} = 4\pi\text{ rad/s}, \qquad \frac{\omega_s}{2} = 2\pi \approx 6.28\text{ rad/s}
+   $$
+   Input harmonics above $2\pi\text{ rad/s}$ fold back into $[0, 2\pi]\text{ rad/s}$ unless filtered before sampling.
+
+2. **Tustin Bilinear Transform:**
+   With $\frac{2}{T_c} = 4$, substitute $s = 4\,\frac{z - 1}{z + 1}$:
+   $$
+   G_d(z) = \frac{2}{4\,\frac{z - 1}{z + 1} + 2} = \frac{2(z + 1)}{4(z - 1) + 2(z + 1)} = \frac{2(z + 1)}{6z - 2} = \frac{z + 1}{3z - 1}
+   $$
+   Checking steady-state DC gain at $z = 1$ ($s = 0$): $G_d(1) = \frac{2}{2} = 1 = G(0)$.
+
+3. **Pole Stability and Difference Equation:**
+   Setting $3z - 1 = 0$ gives $p_d = \frac{1}{3}$, which satisfies $|p_d| = \frac{1}{3} < 1$ (asymptotically stable). Dividing numerator and denominator by $z$ gives $\frac{Y(z)}{U(z)} = \frac{1 + z^{-1}}{3 - z^{-1}}$, so:
+   $$
+   3\,y(k) - y(k - 1) = u(k) + u(k - 1) \implies y(k) = \frac{1}{3}\,y(k - 1) + \frac{1}{3}\,u(k) + \frac{1}{3}\,u(k - 1)
+   $$
+   Because $y(k - 1)$ appears on the right-hand side, $G_d(z)$ is an **IIR** filter.
+
+</details>
+
+</Exercise>
+
+<Exercise client:load id="ex-30-2" title="Exercise 30.2 — Discrete Deadbeat State Feedback" level="Exam Standard" hint="Match $\det(z\mathbf{I} - (\mathbf{A}-\mathbf{B}\mathbf{K}))$ directly to $p^*(z) = z^2$, then multiply $(\mathbf{A}-\mathbf{B}\mathbf{K})\mathbf{x}(k)$ twice.">
+
+Consider the second-order discrete-time controllable canonical plant:
+$$
+\mathbf{x}(k + 1) = \begin{bmatrix} 0 & 1 \\ -0.5 & 1.5 \end{bmatrix}\mathbf{x}(k) + \begin{bmatrix} 0 \\ 1 \end{bmatrix} u(k), \qquad \mathbf{x}(0) = \begin{bmatrix} 2 \\ -1 \end{bmatrix}
+$$
+
+1. Check open-loop stability by finding the eigenvalues of $\mathbf{A}$ (notice $\mathbf{A}$ is already in companion form).
+2. Design state feedback $u(k) = -\mathbf{K}\mathbf{x}(k)$ with $\mathbf{K} = \begin{bmatrix} k_1 & k_2 \end{bmatrix}$ to place both closed-loop eigenvalues at $z = 0$ (**deadbeat control**, $p^*(z) = z^2$).
+3. Compute $\mathbf{x}(1)$ and $\mathbf{x}(2)$ explicitly from $\mathbf{x}(0) = [2\;\; -1]^T$ and verify $(\mathbf{A} - \mathbf{B}\mathbf{K})^2 = \mathbf{0}$.
+
+<StepCheck client:load
+  mode="numeric"
+  prompt="What is the first feedback gain $k_1$ required for deadbeat pole placement $p^*(z) = z^2$?"
+  expected={-0.5}
+  tolerance={0.01}
+  hint="In companion form, the closed-loop characteristic polynomial is $z^2 - (1.5 - k_2)z + (0.5 + k_1)$."
+  explanation="Setting $0.5 + k_1 = 0$ gives $k_1 = -0.5$ (and $k_2 = 1.5$), cancelling the open-loop dynamics completely."
+/>
+
+<details className="dc-solution">
+<summary>Reveal Worked Solution</summary>
+
+1. **Open-Loop Eigenvalues:**
+   From companion form, $p(z) = z^2 - 1.5z + 0.5 = (z - 1)(z - 0.5)$. Because $\lambda_1 = 1$ lies on the unit circle $|z| = 1$ with multiplicity $1$, the open-loop plant is simply stable (integrating, non-decaying).
+
+2. **Deadbeat Gain Synthesis:**
+   Evaluating $\mathbf{A}_{\text{cl}} = \mathbf{A} - \mathbf{B}\mathbf{K}$:
+   $$
+   \mathbf{A}_{\text{cl}} = \begin{bmatrix} 0 & 1 \\ -0.5 - k_1 & 1.5 - k_2 \end{bmatrix}
+   $$
+   Matching $p_{\text{cl}}(z) = z^2 - (1.5 - k_2)z + (0.5 + k_1)$ to $p^*(z) = z^2$ requires $0.5 + k_1 = 0$ and $1.5 - k_2 = 0$:
+   $$
+   \mathbf{K} = \begin{bmatrix} -0.5 & 1.5 \end{bmatrix}
+   $$
+
+3. **Finite-Time Nilpotent Trajectory:**
+   Substituting $\mathbf{K}$ leaves the pure shift matrix $\mathbf{A}_{\text{cl}} = \begin{bmatrix} 0 & 1 \\ 0 & 0 \end{bmatrix}$, which satisfies $\mathbf{A}_{\text{cl}}^2 = \begin{bmatrix} 0 & 0 \\ 0 & 0 \end{bmatrix}$. Tracking $\mathbf{x}(k+1) = \mathbf{A}_{\text{cl}}\mathbf{x}(k)$ from $\mathbf{x}(0) = [2\;\; -1]^T$:
+   $$
+   \mathbf{x}(1) = \begin{bmatrix} 0 & 1 \\ 0 & 0 \end{bmatrix}\begin{bmatrix} 2 \\ -1 \end{bmatrix} = \begin{bmatrix} -1 \\ 0 \end{bmatrix}, \qquad \mathbf{x}(2) = \begin{bmatrix} 0 & 1 \\ 0 & 0 \end{bmatrix}\begin{bmatrix} -1 \\ 0 \end{bmatrix} = \begin{bmatrix} 0 \\ 0 \end{bmatrix}
+   $$
+   The initial error vanishes identically at tick $k = 2 = n$.
+
+</details>
+
+</Exercise>

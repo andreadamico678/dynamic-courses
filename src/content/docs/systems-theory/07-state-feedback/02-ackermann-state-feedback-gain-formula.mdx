@@ -184,7 +184,13 @@ When evaluating Ackermann's formula by hand on an exam or in embedded flight cod
    \mathbf{w}_0^T = \mathbf{t}_n^T, \quad \mathbf{w}_1^T = \mathbf{w}_0^T \mathbf{A}, \quad \mathbf{w}_2^T = \mathbf{w}_1^T \mathbf{A}, \quad \dots, \quad \mathbf{w}_n^T = \mathbf{w}_{n-1}^T \mathbf{A}
    $$
    Each vector-matrix product costs only $n^2$ scalar multiplications, and $\mathbf{K}$ is simply the weighted row sum $\mathbf{K} = \mathbf{w}_n^T + \alpha_{n-1}\mathbf{w}_{n-1}^T + \dots + \alpha_0 \mathbf{w}_0^T$.
-4. **Keep the Identity Matrix:** Whenever forming $p^*(\mathbf{A})$ explicitly as a matrix, the constant term $\alpha_0$ must multiply the $n \times n$ identity matrix ($\alpha_0 \mathbf{I}_n$), adding $\alpha_0$ only to the main diagonal entries.
+4. **Keep the Identity Matrix:** Always multiply the constant term $\alpha_0$ by $\mathbf{I}_n$ inside $p^*(\mathbf{A})$.
+
+### Partial Placement for Stabilizable Systems
+
+When $(\mathbf{A}, \mathbf{B})$ is **not completely controllable** ($\operatorname{rank}(\mathcal{R}) = r_c < n$) yet **stabilizable** ([Chapter 23](/dynamic-courses/systems-theory/06-kalman-structure/04-uncontrollable-mode-stabilizability-verification/)), $\mathcal{R}^{-1}$ does not exist and Ackermann cannot be applied to the full $n \times n$ plant. Instead, transform into Kalman controllability form ([Chapter 22](/dynamic-courses/systems-theory/06-kalman-structure/03-kalman-canonical-subspace-decomposition/)) with $\hat{\mathbf{A}} = \begin{bmatrix} \mathbf{A}_c & \mathbf{A}_{12} \\ \mathbf{0} & \mathbf{A}_{\bar{c}} \end{bmatrix}$ and $\hat{\mathbf{B}} = \begin{bmatrix} \mathbf{B}_c \\ \mathbf{0} \end{bmatrix}$:
+- Design $\hat{\mathbf{K}}_c \in \mathbb{R}^{1 \times r_c}$ using Ackermann or canonical matching exclusively on the controllable subsystem $(\mathbf{A}_c, \mathbf{B}_c)$.
+- Set the uncontrollable gain entries $\hat{\mathbf{K}}_{\bar{c}}$ arbitrarily (typically $\hat{\mathbf{K}}_{\bar{c}} = \mathbf{0}$), because $\det(s\mathbf{I}_n - (\hat{\mathbf{A}} - \hat{\mathbf{B}}\hat{\mathbf{K}})) = \det(s\mathbf{I}_{r_c} - (\mathbf{A}_c - \mathbf{B}_c\hat{\mathbf{K}}_c))\det(s\mathbf{I} - \mathbf{A}_{\bar{c}})$ is independent of $\hat{\mathbf{K}}_{\bar{c}}$, and transform back via $\mathbf{K} = \hat{\mathbf{K}}\mathbf{T}^{-1}$.
 
 <StepCheck client:load
   mode="choice"
@@ -208,7 +214,7 @@ In dynamic UAV flight (such as PX4 transitions from vertical hover to forward cr
 
 | Step | Formula / Operation | Purpose |
 | :--- | :--- | :--- |
-| **1. Controllability Check** | $\mathcal{R} = [\mathbf{B} \;\; \mathbf{A}\mathbf{B} \dots \mathbf{A}^{n-1}\mathbf{B}]$, verify $\det(\mathcal{R}) \neq 0$ | Confirms unique gain $\mathbf{K}$ exists |
+| **1. Controllability Check** | $\det(\mathcal{R}) \neq 0$ ([Chapter 20](/dynamic-courses/systems-theory/06-kalman-structure/01-kalman-controllability-matrix-rank-criterion/)) | Confirms unique gain $\mathbf{K}$ exists |
 | **2. Dual Vector** | Solve $\mathbf{t}_n^T \mathcal{R} = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}$ | Extracts last row of $\mathcal{R}^{-1}$ |
 | **3. Target Polynomial** | $p^*(s) = \prod_{i=1}^n (s - \mu_i) = s^n + \sum_{i=0}^{n-1} \alpha_i s^i$ | Encodes desired eigenvalues |
 | **4. Matrix Evaluation** | $p^*(\mathbf{A}) = \mathbf{A}^n + \alpha_{n-1}\mathbf{A}^{n-1} + \dots + \alpha_0\mathbf{I}_n$ | Evaluates polynomial on $\mathbf{A}$ |
@@ -297,6 +303,43 @@ $$
    $$
    \det(s\mathbf{I}_2 - (\mathbf{A} - \mathbf{B}\mathbf{K})) = \det\begin{bmatrix} s & -1 \\ 9 & s + 6 \end{bmatrix} = s(s + 6) + 9 = s^2 + 6s + 9 = (s + 3)^2 \quad \checkmark
    $$
+
+</details>
+
+</Exercise>
+
+<Exercise client:load id="ex-25-3" title="Exercise 25.3 — Stabilizing a Partially Controllable Plant" level="Exam Standard" hint="Inspect the block structure: $(\mathbf{A}_c, \mathbf{B}_c)$ is already in Controllable Canonical Form of order $2$, while $\mathbf{A}_{\bar{c}} = [-4]$ is fixed and stable.">
+
+A third-order continuous-time system is given in Kalman controllability form by:
+
+$$
+\mathbf{A} = \begin{bmatrix} 0 & 1 & 2 \\ -2 & 3 & 1 \\ 0 & 0 & -4 \end{bmatrix}, \quad \mathbf{B} = \begin{bmatrix} 0 \\ 1 \\ 0 \end{bmatrix}
+$$
+
+1. Determine $\operatorname{rank}(\mathcal{R})$, identify the controllable and uncontrollable eigenvalues, and state whether the system is stabilizable.
+2. Design a state-feedback law $u = -\mathbf{K}\mathbf{x}$ ($\mathbf{K} = \begin{bmatrix} k_1 & k_2 & k_3 \end{bmatrix}$) that places the two controllable closed-loop poles at $\mu_{1,2} = -2 \pm j2$.
+3. Explain why $k_3$ can be chosen arbitrarily (for example, $k_3 = 0$).
+
+<StepCheck client:load
+  prompt="What is the required gain entry $k_2$ to place the controllable eigenvalues at $\mu_{1,2} = -2 \pm j2$?"
+  expected={7}
+  tolerance={0.01}
+  unit=""
+  explanation="$p_1^*(s) = (s+2)^2 + 2^2 = s^2 + 4s + 8$. Matching the controllable companion row $[-2, 3]$ ($a_0 = 2, a_1 = -3$) gives $k_1 = 8 - 2 = 6$ and $k_2 = 4 - (-3) = 7$."
+/>
+
+<details className="dc-solution">
+<summary>Reveal Worked Solution</summary>
+
+1. **Controllability and Stabilizability:**
+   $\mathbf{B} = [0, 1, 0]^T$, $\mathbf{A}\mathbf{B} = [1, 3, 0]^T$, and $\mathbf{A}^2\mathbf{B} = [3, 7, 0]^T$, so $\operatorname{rank}(\mathcal{R}) = 2 < 3$. From the block upper-triangular structure, the controllable block $\mathbf{A}_c = \begin{bmatrix} 0 & 1 \\ -2 & 3 \end{bmatrix}$ has unstable eigenvalues $+1, +2$, while the uncontrollable block $\mathbf{A}_{\bar{c}} = [-4]$ has eigenvalue $\lambda_3 = -4 < 0$. Because the only uncontrollable mode lies strictly in the LHP, the system is **stabilizable**.
+2. **Controllable-Subsystem Pole Placement:**
+   For $\mu_{1,2} = -2 \pm j2$, $p_1^*(s) = (s+2)^2 + 4 = s^2 + 4s + 8$. With $a_0 = 2$ and $a_1 = -3$ in $\mathbf{A}_c$:
+   $$k_1 = 8 - 2 = 6, \qquad k_2 = 4 - (-3) = 7$$
+3. **Closed-Loop Check:**
+   Forming $\mathbf{A} - \mathbf{B}\mathbf{K}$ gives:
+   $$\mathbf{A} - \mathbf{B}\mathbf{K} = \begin{bmatrix} 0 & 1 & 2 \\ -(2 + k_1) & 3 - k_2 & 1 - k_3 \\ 0 & 0 & -4 \end{bmatrix} = \begin{bmatrix} 0 & 1 & 2 \\ -8 & -4 & 1 - k_3 \\ 0 & 0 & -4 \end{bmatrix}$$
+   Because row 3 is $\begin{bmatrix} 0 & 0 & -4 \end{bmatrix}$, $\det(s\mathbf{I}_3 - (\mathbf{A}-\mathbf{B}\mathbf{K})) = (s + 4)(s^2 + 4s + 8)$ regardless of $k_3$, so setting $k_3 = 0$ yields $\mathbf{K} = \begin{bmatrix} 6 & 7 & 0 \end{bmatrix}$.
 
 </details>
 
@@ -394,6 +437,43 @@ $$
    &= (s - 1)(s^2 + 5s + 11) + 15 = (s^3 + 4s^2 + 6s - 11) + 15 = s^3 + 4s^2 + 6s + 4 = p^*(s) \quad \checkmark
    \end{aligned}
    $$
+
+</details>
+
+</Exercise>
+
+<Exercise client:load id="ex-25-3" title="Exercise 25.3 — Stabilizing a Partially Controllable Plant" level="Exam Standard" hint="Inspect the block structure: $(\mathbf{A}_c, \mathbf{B}_c)$ is already in Controllable Canonical Form of order $2$, while $\mathbf{A}_{\bar{c}} = [-4]$ is fixed and stable.">
+
+A third-order continuous-time system is given in Kalman controllability form by:
+
+$$
+\mathbf{A} = \begin{bmatrix} 0 & 1 & 2 \\ -2 & 3 & 1 \\ 0 & 0 & -4 \end{bmatrix}, \quad \mathbf{B} = \begin{bmatrix} 0 \\ 1 \\ 0 \end{bmatrix}
+$$
+
+1. Determine $\operatorname{rank}(\mathcal{R})$, identify the controllable and uncontrollable eigenvalues, and state whether the system is stabilizable.
+2. Design a state-feedback law $u = -\mathbf{K}\mathbf{x}$ ($\mathbf{K} = \begin{bmatrix} k_1 & k_2 & k_3 \end{bmatrix}$) that places the two controllable closed-loop poles at $\mu_{1,2} = -2 \pm j2$.
+3. Explain why $k_3$ can be chosen arbitrarily (for example, $k_3 = 0$).
+
+<StepCheck client:load
+  prompt="What is the required gain entry $k_2$ to place the controllable eigenvalues at $\mu_{1,2} = -2 \pm j2$?"
+  expected={7}
+  tolerance={0.01}
+  unit=""
+  explanation="$p_1^*(s) = (s+2)^2 + 2^2 = s^2 + 4s + 8$. Matching the controllable companion row $[-2, 3]$ ($a_0 = 2, a_1 = -3$) gives $k_1 = 8 - 2 = 6$ and $k_2 = 4 - (-3) = 7$."
+/>
+
+<details className="dc-solution">
+<summary>Reveal Worked Solution</summary>
+
+1. **Controllability and Stabilizability:**
+   $\mathbf{B} = [0, 1, 0]^T$, $\mathbf{A}\mathbf{B} = [1, 3, 0]^T$, and $\mathbf{A}^2\mathbf{B} = [3, 7, 0]^T$, so $\operatorname{rank}(\mathcal{R}) = 2 < 3$. From the block upper-triangular structure, the controllable block $\mathbf{A}_c = \begin{bmatrix} 0 & 1 \\ -2 & 3 \end{bmatrix}$ has unstable eigenvalues $+1, +2$, while the uncontrollable block $\mathbf{A}_{\bar{c}} = [-4]$ has eigenvalue $\lambda_3 = -4 < 0$. Because the only uncontrollable mode lies strictly in the LHP, the system is **stabilizable**.
+2. **Controllable-Subsystem Pole Placement:**
+   For $\mu_{1,2} = -2 \pm j2$, $p_1^*(s) = (s+2)^2 + 4 = s^2 + 4s + 8$. With $a_0 = 2$ and $a_1 = -3$ in $\mathbf{A}_c$:
+   $$k_1 = 8 - 2 = 6, \qquad k_2 = 4 - (-3) = 7$$
+3. **Closed-Loop Check:**
+   Forming $\mathbf{A} - \mathbf{B}\mathbf{K}$ gives:
+   $$\mathbf{A} - \mathbf{B}\mathbf{K} = \begin{bmatrix} 0 & 1 & 2 \\ -(2 + k_1) & 3 - k_2 & 1 - k_3 \\ 0 & 0 & -4 \end{bmatrix} = \begin{bmatrix} 0 & 1 & 2 \\ -8 & -4 & 1 - k_3 \\ 0 & 0 & -4 \end{bmatrix}$$
+   Because row 3 is $\begin{bmatrix} 0 & 0 & -4 \end{bmatrix}$, $\det(s\mathbf{I}_3 - (\mathbf{A}-\mathbf{B}\mathbf{K})) = (s + 4)(s^2 + 4s + 8)$ regardless of $k_3$, so setting $k_3 = 0$ yields $\mathbf{K} = \begin{bmatrix} 6 & 7 & 0 \end{bmatrix}$.
 
 </details>
 

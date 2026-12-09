@@ -23,41 +23,41 @@ Placement spans three designs, from strictest to most flexible:
 
 ### Mapping Byte Address 28,812 Across Placement Designs
 
-Consider our shared data cache (`L1D`) with total data capacity **$C = 16\text{ KiB} = 16{,}384\text{ bytes}$** and block size **$B = 64\text{ bytes}$**. Dividing capacity by block size gives the number of cache slots (**$NB$**):
+Consider our shared data cache (`L1D`) with total data capacity **$C = 16\text{ KiB} = 16{,}384\text{ bytes}$** and block size **$B = 64\text{ bytes}$**. Dividing capacity by block size gives the number of cache slots (**$B_{\text{num}}$**):
 
-$$NB = \frac{C}{B} = \frac{16{,}384}{64} = 256\text{ slots} \quad (\text{numbered } 0\text{ through } 255)$$
+$$B_{\text{num}} = \frac{C}{B} = \frac{16{,}384}{64} = 256\text{ slots} \quad (\text{numbered } 0\text{ through } 255)$$
 
 Suppose the CPU executes `lw` at **byte address $28{,}812$**. Main memory is divided into consecutive $64$-byte blocks starting at byte $0$ (`Block 0`: bytes $0\text{--}63$, `Block 1`: bytes $64\text{--}127$, etc.), so integer division by $B = 64$ gives the main memory block number **$j$**:
 
 $$j = \left\lfloor \frac{28{,}812}{64} \right\rfloor = 450 \quad (\text{spanning bytes } 28{,}800\text{ to } 28{,}863)$$
 
-To decide where block $j = 450$ can sit inside the $256$-slot cache, the slots are grouped into **$NS$ sets**, where each set contains **$N$ slots** (called **associativity**): $NS = NB / N$.
+To decide where block $j = 450$ can sit inside the $256$-slot cache, the slots are grouped into **$S_{\text{num}}$ sets**, where each set contains **$N$ slots** (called **associativity**): $S_{\text{num}} = B_{\text{num}} / N$.
 
-1. **Direct-Mapped ($N = 1$):** Every slot is its own $1$-slot set, so $NS = 256 / 1 = 256$ sets (`0` through `255`). Remainder division maps block $450$ to one unique slot:
+1. **Direct-Mapped ($N = 1$):** Every slot is its own $1$-slot set, so $S_{\text{num}} = 256 / 1 = 256$ sets (`0` through `255`). Remainder division maps block $450$ to one unique slot:
    $$\text{Slot Index} = 450 \bmod 256 = 450 - (1 \times 256) = 194$$
    Block $450$ can sit **only in Slot 194**. On a lookup, hardware uses **$1$ comparator** to check whether Slot $194$ currently holds block $450$.
-2. **2-Way Set-Associative ($N = 2$):** Grouping $2$ slots per set gives $NS = 256 / 2 = 128$ sets (`0` through `127`):
+2. **2-Way Set-Associative ($N = 2$):** Grouping $2$ slots per set gives $S_{\text{num}} = 256 / 2 = 128$ sets (`0` through `127`):
    $$\text{Set Index} = 450 \bmod 128 = 450 - (3 \times 128) = 450 - 384 = 66$$
    Block $450$ maps to **Set 66**, and can sit in **either Way 0 or Way 1** of that set (hardware checks both slots in parallel with **$2$ comparators**).
-3. **4-Way Set-Associative ($N = 4$):** Grouping $4$ slots per set gives $NS = 256 / 4 = 64$ sets (`0` through `63`):
+3. **4-Way Set-Associative ($N = 4$):** Grouping $4$ slots per set gives $S_{\text{num}} = 256 / 4 = 64$ sets (`0` through `63`):
    $$\text{Set Index} = 450 \bmod 64 = 450 - (7 \times 64) = 450 - 448 = 2$$
    Block $450$ maps to **Set 2**, and can sit in **any of Ways 0, 1, 2, or 3** (checked in parallel with **$4$ comparators**).
-4. **Fully Associative ($N = 256$):** All $256$ slots form $NS = 256 / 256 = 1$ single set. Block $450$ can sit in **any of the $256$ slots**, requiring **$256$ parallel comparators** on every lookup.
+4. **Fully Associative ($N = 256$):** All $256$ slots form $S_{\text{num}} = 256 / 256 = 1$ single set. Block $450$ can sit in **any of the $256$ slots**, requiring **$256$ parallel comparators** on every lookup.
 
-[The placement diagram](#fig-cache-placement-taxonomy) shows the same progression on an $8$-slot cache ($NB = 8$) for main memory block $j = 12$: Direct-Mapped pins it to Slot $12 \bmod 8 = 4$; $2$-Way ($NS = 4$) allows either way of Set $12 \bmod 4 = 0$; Fully Associative opens all $8$ slots.
+[The placement diagram](#fig-cache-placement-taxonomy) shows the same progression on an $8$-slot cache ($B_{\text{num}} = 8$) for main memory block $j = 12$: Direct-Mapped pins it to Slot $12 \bmod 8 = 4$; $2$-Way ($S_{\text{num}} = 4$) allows either way of Set $12 \bmod 4 = 0$; Fully Associative opens all $8$ slots.
 
 <figure id="fig-cache-placement-taxonomy" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/computer-architecture/fig-cache-placement-taxonomy.svg" alt="Comparison of cache block placement policies for Memory Block 12 in an 8-slot cache: Direct-Mapped places it strictly at Slot 4, 2-Way Set-Associative places it in Way 0 or Way 1 of Set 0, and Fully Associative allows any of the 8 slots." />
-  <figcaption>Comparison of cache placement designs for Memory Block 12 in an $8$-slot cache ($NB = 8$). Direct-Mapped places it at Slot $4$ ($12 \bmod 8$); $2$-Way Set-Associative places it in Way $0$ or Way $1$ of Set $0$ ($12 \bmod 4$); Fully Associative allows any slot.</figcaption>
+  <figcaption>Comparison of cache placement designs for Memory Block 12 in an $8$-slot cache ($B_{\text{num}} = 8$). Direct-Mapped places it at Slot $4$ ($12 \bmod 8$); $2$-Way Set-Associative places it in Way $0$ or Way $1$ of Set $0$ ($12 \bmod 4$); Fully Associative allows any slot.</figcaption>
 </figure>
 
 <StepCheck
   client:load
-  prompt="A cache contains $NB = 64$ total slots organized as 4-way set-associative ($N = 4$). Into which Set Index is main memory block $j = 50$ mapped?"
+  prompt="A cache contains $B_{\text{num}} = 64$ total slots organized as 4-way set-associative ($N = 4$). Into which Set Index is main memory block $j = 50$ mapped?"
   expected={2}
   tolerance={0}
   unit=""
-  explanation="First compute the number of sets: $NS = NB / N = 64 / 4 = 16$. Then evaluate $50 \bmod 16 = 50 - (3 \times 16) = 2$ (Set 2)."
+  explanation="First compute the number of sets: $S_{\text{num}} = B_{\text{num}} / N = 64 / 4 = 16$. Then evaluate $50 \bmod 16 = 50 - (3 \times 16) = 2$ (Set 2)."
 />
 
 <Divider label="2 · Theory" />
@@ -68,7 +68,7 @@ Below, we define block addressing and associativity from scratch, analyze the th
 
 Main memory is divided into contiguous, non-overlapping **blocks** of $B$ bytes, where $B = 2^m$ is a power of two (typically $16\text{--}128\text{ bytes}$). Each **slot** in the cache holds **one $B$-byte block**, so a cache with $C$ bytes of data storage has:
 
-$$NB = \frac{C}{B} \text{ slots}$$
+$$B_{\text{num}} = \frac{C}{B} \text{ slots}$$
 
 Because blocks start at multiples of $B$, any CPU byte address belongs to main memory block number:
 
@@ -76,40 +76,40 @@ $$j = \left\lfloor \frac{\text{Byte Address}}{B} \right\rfloor$$
 
 which covers $B$ contiguous bytes starting at $j \cdot B$. Fetching the entire $B$-byte block on a miss exploits **spatial locality** (sequential instructions at `PC + 4` or consecutive array elements become hits), while keeping recently accessed blocks in SRAM exploits **temporal locality**.
 
-To control where block $j$ may sit, the cache is organized in a strict hierarchy (**Cache $\to$ Sets $\to$ Ways $\to$ Block**): the $NB$ slots are divided into $NS$ equal groups called **sets**, each slot inside a set is called a **way**, and each way holds **$1$ block** ($B$ bytes). **Associativity ($N$)** is the number of ways per set:
+To control where block $j$ may sit, the cache is organized in a strict hierarchy (**Cache $\to$ Sets $\to$ Ways $\to$ Block**): the $B_{\text{num}}$ slots are divided into $S_{\text{num}}$ equal groups called **sets**, each slot inside a set is called a **way**, and each way holds **$1$ block** ($B$ bytes). **Associativity ($N$)** is the number of ways per set:
 
-$$NS = \frac{NB}{N}$$
+$$S_{\text{num}} = \frac{B_{\text{num}}}{N}$$
 
-Higher associativity gives block $j$ more candidate ways inside its set ($N = 1$ gives $1$ slot; $N = NB$ gives all $NB$ slots). Choosing one out of $NS$ sets in binary requires an index width of $n = \log_2(NS)$ bits (Chapter 20 maps these bits directly to the 32-bit address bus). Because multiple memory blocks map to the same set, each cache slot also stores an identifier so a hardware **comparator** can check whether the slot currently holds block $j$.
+Higher associativity gives block $j$ more candidate ways inside its set ($N = 1$ gives $1$ slot; $N = B_{\text{num}}$ gives all $B_{\text{num}}$ slots). Choosing one out of $S_{\text{num}}$ sets in binary requires an index width of $n = \log_2(S_{\text{num}})$ bits (Chapter 20 maps these bits directly to the 32-bit address bus). Because multiple memory blocks map to the same set, each cache slot also stores an identifier so a hardware **comparator** can check whether the slot currently holds block $j$.
 
 ### Direct-Mapped Organization
 
-In a **Direct-Mapped** cache ($N = 1$), each slot is its own $1$-way set ($NS = NB$). Main memory block $j$ has **only one legal slot**:
+In a **Direct-Mapped** cache ($N = 1$), each slot is its own $1$-way set ($S_{\text{num}} = B_{\text{num}}$). Main memory block $j$ has **only one legal slot**:
 
-$$\text{Slot Index} = j \bmod NB, \qquad n = \log_2(NB)\text{ index bits}$$
+$$\text{Slot Index} = j \bmod B_{\text{num}}, \qquad n = \log_2(B_{\text{num}})\text{ index bits}$$
 
 Because block $j$ can sit in only one place, hardware reads one slot using **$1$ comparator** and **no way-selection multiplexer**. That gives Direct-Mapped the **fastest hit time ($t_{\text{hit}}$)** and lowest lookup power.
 
-Its weakness is **ping-pong thrashing**: any two blocks that yield the same remainder ($j_1 \bmod NB = j_2 \bmod NB$) compete for the same slot. For example, if a loop alternates between blocks $j_1 = 18$ and $j_2 = 82$ in a $64$-slot Direct-Mapped cache ($18 \bmod 64 = 82 \bmod 64 = 18$), both blocks overwrite each other in Slot $18$ on every iteration while the other $63$ slots sit empty.
+Its weakness is **ping-pong thrashing**: any two blocks that yield the same remainder ($j_1 \bmod B_{\text{num}} = j_2 \bmod B_{\text{num}}$) compete for the same slot. For example, if a loop alternates between blocks $j_1 = 18$ and $j_2 = 82$ in a $64$-slot Direct-Mapped cache ($18 \bmod 64 = 82 \bmod 64 = 18$), both blocks overwrite each other in Slot $18$ on every iteration while the other $63$ slots sit empty.
 
 ### Set-Associative Organization
 
-An **$N$-Way Set-Associative** cache reduces collisions by grouping its $NB$ slots into $NS = NB / N$ sets of $N$ ways each:
+An **$N$-Way Set-Associative** cache reduces collisions by grouping its $B_{\text{num}}$ slots into $S_{\text{num}} = B_{\text{num}} / N$ sets of $N$ ways each:
 
-$$\text{Set Index} = j \bmod NS, \qquad n = \log_2(NS)\text{ index bits}$$
+$$\text{Set Index} = j \bmod S_{\text{num}}, \qquad n = \log_2(S_{\text{num}})\text{ index bits}$$
 
-Block $j$ maps to one set ($j \bmod NS$), and may be placed in **any of the $N$ ways** inside that set:
+Block $j$ maps to one set ($j \bmod S_{\text{num}}$), and may be placed in **any of the $N$ ways** inside that set:
 
-1. **Collision Tolerance:** Up to **$N$ active blocks** sharing the same set ($j \bmod NS$) can sit side-by-side without evicting each other; avoiding thrashing among $k$ colliding blocks requires at least $N \ge k$ ways. Revisiting $j_1 = 18$ and $j_2 = 82$ in an $NB = 64$, $2$-way cache ($NS = 32$): both map to Set $18$ ($18 \bmod 32 = 82 \bmod 32 = 18$), so one sits in Way $0$ and the other in Way $1$ with zero collisions.
+1. **Collision Tolerance:** Up to **$N$ active blocks** sharing the same set ($j \bmod S_{\text{num}}$) can sit side-by-side without evicting each other; avoiding thrashing among $k$ colliding blocks requires at least $N \ge k$ ways. Revisiting $j_1 = 18$ and $j_2 = 82$ in an $B_{\text{num}} = 64$, $2$-way cache ($S_{\text{num}} = 32$): both map to Set $18$ ($18 \bmod 32 = 82 \bmod 32 = 18$), so one sits in Way $0$ and the other in Way $1$ with zero collisions.
 2. **Hardware Cost:** Because block $j$ could be in any of the $N$ ways of its set, hardware must check all $N$ ways simultaneously using **$N$ parallel comparators** and select the matching data via an **$N$-to-$1$ multiplexer**. Those extra comparators and the multiplexer slightly increase hit time ($t_{\text{hit}}$) and power compared to Direct-Mapped.
 
 ### Fully Associative Organization
 
-Setting $N = NB$ collapses the entire cache into **$1$ single set** ($NS = 1$, so $n = 0$ index bits).
+Setting $N = B_{\text{num}}$ collapses the entire cache into **$1$ single set** ($S_{\text{num}} = 1$, so $n = 0$ index bits).
 
-Main memory block $j$ can sit in **any slot in the cache**, eliminating set collisions completely. However, checking every slot in one cycle requires **$NB$ parallel comparators** and an $NB$-to-$1$ multiplexer, whose chip area, delay, and power become impractical beyond a few dozen slots. Full associativity is therefore used only in small hardware lookup tables, whereas standard `L1` and `L2` caches use $N = 1$ to $N = 8$.
+Main memory block $j$ can sit in **any slot in the cache**, eliminating set collisions completely. However, checking every slot in one cycle requires **$B_{\text{num}}$ parallel comparators** and an $B_{\text{num}}$-to-$1$ multiplexer, whose chip area, delay, and power become impractical beyond a few dozen slots. Full associativity is therefore used only in small hardware lookup tables, whereas standard `L1` and `L2` caches use $N = 1$ to $N = 8$.
 
-Notice that Direct-Mapped ($N = 1$) and Fully Associative ($N = NB$) are simply the two endpoints of $NS = NB / N$.
+Notice that Direct-Mapped ($N = 1$) and Fully Associative ($N = B_{\text{num}}$) are simply the two endpoints of $S_{\text{num}} = B_{\text{num}} / N$.
 
 ### Block Replacement Policies
 
@@ -124,44 +124,44 @@ In a **Direct-Mapped** cache ($N = 1$), each set has only one slot, so the incom
 <StepCheck
   client:load
   mode="choice"
-  prompt="Two active arrays repeatedly access main memory blocks $j_1 = 18$ and $j_2 = 82$ inside a tight loop on a cache with $NB = 64$ total slots. What happens when switching from Direct-Mapped ($N = 1$) to 2-Way Set-Associative ($N = 2$)?"
+  prompt="Two active arrays repeatedly access main memory blocks $j_1 = 18$ and $j_2 = 82$ inside a tight loop on a cache with $B_{\text{num}} = 64$ total slots. What happens when switching from Direct-Mapped ($N = 1$) to 2-Way Set-Associative ($N = 2$)?"
   options={[
     "Both organizations suffer continuous ping-pong evictions because $82 - 18 = 64$",
     "Direct-Mapped thrashes on Slot 18, whereas 2-Way places both blocks side-by-side in Set 18 with zero conflict evictions",
     "Direct-Mapped maps them to distinct slots, whereas 2-Way forces an eviction"
   ]}
   correctIndex={1}
-  explanation="In Direct-Mapped ($NS = 64$), $18 \bmod 64 = 18$ and $82 \bmod 64 = 18$, so both compete for Slot 18. In 2-Way ($NS = 32$), $18 \bmod 32 = 18$ and $82 \bmod 32 = 18$, placing one block in Way 0 and the other in Way 1 of Set 18."
+  explanation="In Direct-Mapped ($S_{\text{num}} = 64$), $18 \bmod 64 = 18$ and $82 \bmod 64 = 18$, so both compete for Slot 18. In 2-Way ($S_{\text{num}} = 32$), $18 \bmod 32 = 18$ and $82 \bmod 32 = 18$, placing one block in Way 0 and the other in Way 1 of Set 18."
 />
 
 <Callout type="bridge" title="Sensor Buffer Stride Padding">
 
-In embedded vision and LiDAR pipelines, allocating multiple $16\text{ KiB}$ or $32\text{ KiB}$ sensor buffers at exact power-of-two byte offsets causes corresponding elements `frameA[i]` and `frameB[i]` to have block numbers differing by an exact multiple of $NS$, mapping both buffers to the exact same cache set. Padding each buffer allocation by one extra $64\text{-byte}$ block shifts the second array's block numbers by $+1$, spreading accesses across distinct sets without changing hardware.
+In embedded vision and LiDAR pipelines, allocating multiple $16\text{ KiB}$ or $32\text{ KiB}$ sensor buffers at exact power-of-two byte offsets causes corresponding elements `frameA[i]` and `frameB[i]` to have block numbers differing by an exact multiple of $S_{\text{num}}$, mapping both buffers to the exact same cache set. Padding each buffer allocation by one extra $64\text{-byte}$ block shifts the second array's block numbers by $+1$, spreading accesses across distinct sets without changing hardware.
 
 </Callout>
 
 <Divider label="3 · Summary" />
 
-| Characteristic | Direct-Mapped ($N = 1$) | $N$-Way Set-Associative | Fully Associative ($N = NB$) |
+| Characteristic | Direct-Mapped ($N = 1$) | $N$-Way Set-Associative | Fully Associative ($N = B_{\text{num}}$) |
 | :--- | :---: | :---: | :---: |
-| **Total Sets ($NS$)** | $NB$ | $NB / N$ | $1$ |
-| **Placement Rule** | $\text{Slot} = j \bmod NB$ | $\text{Set} = j \bmod NS$ | Any of the $NB$ slots |
-| **Index Width ($n$)** | $\log_2(NB)$ bits | $\log_2(NS)$ bits | $0$ bits |
-| **Parallel Comparators** | $1$ | $N$ | $NB$ |
+| **Total Sets ($S_{\text{num}}$)** | $B_{\text{num}}$ | $B_{\text{num}} / N$ | $1$ |
+| **Placement Rule** | $\text{Slot} = j \bmod B_{\text{num}}$ | $\text{Set} = j \bmod S_{\text{num}}$ | Any of the $B_{\text{num}}$ slots |
+| **Index Width ($n$)** | $\log_2(B_{\text{num}})$ bits | $\log_2(S_{\text{num}})$ bits | $0$ bits |
+| **Parallel Comparators** | $1$ | $N$ | $B_{\text{num}}$ |
 | **Hit Time ($t_{\text{hit}}$)** | Fastest (no way mux) | Slightly slower ($N$-way mux) | Slowest (wide search) |
 | **Set Collisions** | Highest | Low (sharp drop from $N=1 \to 4$) | Zero |
 | **Replacement Policy** | None needed ($1$ slot) | LRU, FIFO, or Random | LRU, FIFO, or Random |
 
 ### Placement Calculation Procedure
 
-1. **Find Total Slots ($NB$):** If given capacity $C$ and block size $B$, compute $NB = C / B$.
-2. **Find Total Sets ($NS$):** Divide by associativity $N$ to obtain $NS = NB / N$ ($N = 1 \implies NS = NB$; Fully Associative $\implies NS = 1$).
+1. **Find Total Slots ($B_{\text{num}}$):** If given capacity $C$ and block size $B$, compute $B_{\text{num}} = C / B$.
+2. **Find Total Sets ($S_{\text{num}}$):** Divide by associativity $N$ to obtain $S_{\text{num}} = B_{\text{num}} / N$ ($N = 1 \implies S_{\text{num}} = B_{\text{num}}$; Fully Associative $\implies S_{\text{num}} = 1$).
 3. **Convert Byte Address:** If given a raw byte address instead of $j$, compute main memory block number $j = \lfloor \text{Byte Address} / B \rfloor$.
-4. **Apply Set Modulo:** Compute $\text{Set Index} = j \bmod NS$. State both the target set index and the number of candidate ways ($N$).
+4. **Apply Set Modulo:** Compute $\text{Set Index} = j \bmod S_{\text{num}}$. State both the target set index and the number of candidate ways ($N$).
 
 <Callout type="warning" title="Common Mistakes">
 
-1. **Using $NB$ Instead of $NS$:** In an $N$-way set-associative cache, always compute $NS = NB / N$ *first* and take $j \bmod NS$. Taking $j \bmod NB$ produces a nonexistent set whenever $j \bmod NB \ge NS$.
+1. **Using $B_{\text{num}}$ Instead of $S_{\text{num}}$:** In an $N$-way set-associative cache, always compute $S_{\text{num}} = B_{\text{num}} / N$ *first* and take $j \bmod S_{\text{num}}$. Taking $j \bmod B_{\text{num}}$ produces a nonexistent set whenever $j \bmod B_{\text{num}} \ge S_{\text{num}}$.
 2. **Byte vs. Block Number:** Check whether the problem gives block number $j$ directly or a raw byte address that must first be integer-divided by $B$.
 3. **Replacement in Direct-Mapped:** Never assign `LRU` or `FIFO` hardware to a Direct-Mapped cache; with $1$ slot per set, eviction is unconditional.
 
@@ -169,12 +169,12 @@ In embedded vision and LiDAR pipelines, allocating multiple $16\text{ KiB}$ or $
 
 <Divider label="4 · Exercises" />
 
-<Exercise client:load id="ex-19-1" title="Exercise 19.1 — Block Placement Across Associativities" level="Exam" hint="Compute $NS = NB / N$ separately for $N = 1, 2, 4$ before evaluating $50 \bmod NS$.">
+<Exercise client:load id="ex-19-1" title="Exercise 19.1 — Block Placement Across Associativities" level="Exam" hint="Compute $S_{\text{num}} = B_{\text{num}} / N$ separately for $N = 1, 2, 4$ before evaluating $50 \bmod S_{\text{num}}$.">
 
-A cache memory contains $NB = 64$ total slots. The processor requests main memory block $j = 50$.
+A cache memory contains $B_{\text{num}} = 64$ total slots. The processor requests main memory block $j = 50$.
 
 1. Determine the mapped slot or set index if the cache is **Direct-Mapped**, **2-Way Set-Associative**, and **4-Way Set-Associative**.
-2. State the width in bits of the set index $n = \log_2(NS)$ in each of the three configurations.
+2. State the width in bits of the set index $n = \log_2(S_{\text{num}})$ in each of the three configurations.
 3. Where can block $j = 50$ be placed if the $64$-slot cache is **Fully Associative**?
 
 <StepCheck
@@ -183,41 +183,41 @@ A cache memory contains $NB = 64$ total slots. The processor requests main memor
   expected={18}
   tolerance={0}
   unit=""
-  explanation="For 2-way set-associative, $NS = 64 / 2 = 32$ sets. Therefore $\text{Set Index} = 50 \bmod 32 = 18$."
+  explanation="For 2-way set-associative, $S_{\text{num}} = 64 / 2 = 32$ sets. Therefore $\text{Set Index} = 50 \bmod 32 = 18$."
 />
 
 <details className="dc-solution">
 <summary>Reveal Worked Solution</summary>
 
-Given $NB = 64\text{ slots}$ and main memory block $j = 50$:
+Given $B_{\text{num}} = 64\text{ slots}$ and main memory block $j = 50$:
 
 1. **Mapped Slot / Set Indices:**
    - **Direct-Mapped ($N = 1$):**
-     $$NS = \frac{64}{1} = 64 \implies \text{Slot Index} = 50 \bmod 64 = 50$$
+     $$S_{\text{num}} = \frac{64}{1} = 64 \implies \text{Slot Index} = 50 \bmod 64 = 50$$
      Placed uniquely in **Slot 50**.
    - **2-Way Set-Associative ($N = 2$):**
-     $$NS = \frac{64}{2} = 32 \implies \text{Set Index} = 50 \bmod 32 = 50 - 32 = 18$$
+     $$S_{\text{num}} = \frac{64}{2} = 32 \implies \text{Set Index} = 50 \bmod 32 = 50 - 32 = 18$$
      Placed in **Set 18** (either Way $0$ or Way $1$).
    - **4-Way Set-Associative ($N = 4$):**
-     $$NS = \frac{64}{4} = 16 \implies \text{Set Index} = 50 \bmod 16 = 50 - (3 \times 16) = 2$$
+     $$S_{\text{num}} = \frac{64}{4} = 16 \implies \text{Set Index} = 50 \bmod 16 = 50 - (3 \times 16) = 2$$
      Placed in **Set 2** (any of Ways $0, 1, 2, 3$).
 
-2. **Index Widths** ($n = \log_2 NS$):
+2. **Index Widths** ($n = \log_2 S_{\text{num}}$):
    - Direct-Mapped: $n = \log_2(64) = 6\text{ bits}$.
    - 2-Way: $n = \log_2(32) = 5\text{ bits}$.
    - 4-Way: $n = \log_2(16) = 4\text{ bits}$.
 
 3. **Fully Associative** ($N = 64$):
-   $$NS = \frac{64}{64} = 1\text{ set} \quad (n = 0\text{ index bits})$$
+   $$S_{\text{num}} = \frac{64}{64} = 1\text{ set} \quad (n = 0\text{ index bits})$$
    Block $j = 50$ may be placed in **any of the 64 cache slots**.
 
 </details>
 
 </Exercise>
 
-<Exercise client:load id="ex-19-2" title="Exercise 19.2 — Capacity-Derived Set Mapping" level="Exam" hint="First find $NB = C / B = 8192 / 64$, then divide $NB$ by $N$ to obtain $NS$ for each associativity.">
+<Exercise client:load id="ex-19-2" title="Exercise 19.2 — Capacity-Derived Set Mapping" level="Exam" hint="First find $B_{\text{num}} = C / B = 8192 / 64$, then divide $B_{\text{num}}$ by $N$ to obtain $S_{\text{num}}$ for each associativity.">
 
-A processor uses a data cache of total capacity $C = 8\text{ KiB}$ ($8{,}192\text{ bytes}$) with $B = 64\text{-byte}$ blocks, giving $NB = 8{,}192 / 64 = 128\text{ slots}$. The CPU requests main memory block $j = 245$.
+A processor uses a data cache of total capacity $C = 8\text{ KiB}$ ($8{,}192\text{ bytes}$) with $B = 64\text{-byte}$ blocks, giving $B_{\text{num}} = 8{,}192 / 64 = 128\text{ slots}$. The CPU requests main memory block $j = 245$.
 
 1. Determine the slot index for a **Direct-Mapped** organization.
 2. Determine the set index for a **2-Way Set-Associative** organization.
@@ -230,20 +230,20 @@ A processor uses a data cache of total capacity $C = 8\text{ KiB}$ ($8{,}192\tex
   expected={5}
   tolerance={0}
   unit=""
-  explanation="With $NB = 128$ and $N = 8$, the cache has $NS = 128 / 8 = 16$ sets. Evaluating $245 \bmod 16 = 245 - (15 \times 16) = 245 - 240 = 5$ gives Set 5."
+  explanation="With $B_{\text{num}} = 128$ and $N = 8$, the cache has $S_{\text{num}} = 128 / 8 = 16$ sets. Evaluating $245 \bmod 16 = 245 - (15 \times 16) = 245 - 240 = 5$ gives Set 5."
 />
 
 <details className="dc-solution">
 <summary>Reveal Worked Solution</summary>
 
-With $NB = 8{,}192 / 64 = 128\text{ slots}$ and $j = 245$:
+With $B_{\text{num}} = 8{,}192 / 64 = 128\text{ slots}$ and $j = 245$:
 
 1. **Direct-Mapped ($N = 1$):**
-   $$NS = 128 \implies \text{Slot Index} = 245 \bmod 128 = 245 - 128 = 117 \quad (\text{Slot 117})$$
+   $$S_{\text{num}} = 128 \implies \text{Slot Index} = 245 \bmod 128 = 245 - 128 = 117 \quad (\text{Slot 117})$$
 2. **2-Way Set-Associative ($N = 2$):**
-   $$NS = \frac{128}{2} = 64 \implies \text{Set Index} = 245 \bmod 64 = 245 - (3 \times 64) = 245 - 192 = 53 \quad (\text{Set 53})$$
+   $$S_{\text{num}} = \frac{128}{2} = 64 \implies \text{Set Index} = 245 \bmod 64 = 245 - (3 \times 64) = 245 - 192 = 53 \quad (\text{Set 53})$$
 3. **8-Way Set-Associative ($N = 8$):**
-   $$NS = \frac{128}{8} = 16 \implies \text{Set Index} = 245 \bmod 16 = 245 - (15 \times 16) = 245 - 240 = 5 \quad (\text{Set 5})$$
+   $$S_{\text{num}} = \frac{128}{8} = 16 \implies \text{Set Index} = 245 \bmod 16 = 245 - (15 \times 16) = 245 - 240 = 5 \quad (\text{Set 5})$$
 4. **Parallel Comparators:**
    - Direct-Mapped: **$1$ comparator**.
    - 2-Way Set-Associative: **$2$ parallel comparators**.

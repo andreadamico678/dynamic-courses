@@ -42,26 +42,21 @@ Suppose you record the output signal $y(t)$ and its time derivatives at $t = 0$ 
 - **First derivative ($\mathbf{C}\mathbf{A}$):** Differentiating the sensor trace once gives $\dot{y}(t) = \dot{x}_1(t) = x_2(t)$. Evaluating the slope of the sensor trace at $t = 0$ yields $\dot{y}(0) = x_2(0)$, so the hidden velocity state $x_2(0)$ is also reconstructed uniquely!
 - **Second Derivative Blind Spot:** Differentiating a second time gives $\ddot{y}(t) = \dot{x}_2(t) = -2x_1(t) - 3x_2(t)$, which is merely a linear combination of the two states $x_1$ and $x_2$ we already know. Notice that $x_3(t) = x_3(0)e^{-4t}$ never feeds into $\dot{x}_1$, $\dot{x}_2$, or $y(t)$: no matter how many times you differentiate $y(t)$, the third state $x_3(0)$ never appears in the sensor signal.
 
-To express this derivative chain systematically in matrix form, compute the $1 \times 3$ row vectors $\mathbf{C}$, $\mathbf{C}\mathbf{A}$, and $\mathbf{C}\mathbf{A}^2$ step by step:
+To express this derivative chain in matrix form, compute $\mathbf{C}$, $\mathbf{C}\mathbf{A}$, and $\mathbf{C}\mathbf{A}^2$:
 
 $$
 \mathbf{C} = \begin{bmatrix} 1 & 0 & 0 \end{bmatrix}, \qquad
-\mathbf{C}\mathbf{A} = \begin{bmatrix} 1 & 0 & 0 \end{bmatrix} \begin{bmatrix} 0 & 1 & 0 \\ -2 & -3 & 0 \\ 0 & 0 & -4 \end{bmatrix} = \begin{bmatrix} 1(0)+0(-2)+0(0) & 1(1)+0(-3)+0(0) & 1(0)+0(0)+0(-4) \end{bmatrix} = \begin{bmatrix} 0 & 1 & 0 \end{bmatrix}
+\mathbf{C}\mathbf{A} = \begin{bmatrix} 0 & 1 & 0 \end{bmatrix}, \qquad
+\mathbf{C}\mathbf{A}^2 = \begin{bmatrix} -2 & -3 & 0 \end{bmatrix}
 $$
 
-The row $\mathbf{C} = [1, 0, 0]$ extracts $x_1(0)$ from $\mathbf{x}(0)$, and the product $\mathbf{C}\mathbf{A} = [0, 1, 0]$ extracts $x_2(0)$ from $\dot{y}(0) = \mathbf{C}\mathbf{A}\mathbf{x}(0)$. Multiplying $\mathbf{C}\mathbf{A}$ on the right by $\mathbf{A}$ once more gives the second-derivative row $\mathbf{C}\mathbf{A}^2$:
-
-$$
-\mathbf{C}\mathbf{A}^2 = (\mathbf{C}\mathbf{A})\mathbf{A} = \begin{bmatrix} 0 & 1 & 0 \end{bmatrix} \begin{bmatrix} 0 & 1 & 0 \\ -2 & -3 & 0 \\ 0 & 0 & -4 \end{bmatrix} = \begin{bmatrix} -2 & -3 & 0 \end{bmatrix}
-$$
-
-Stacking these three $1 \times 3$ row vectors **vertically** produces the $3 \times 3$ **Kalman observability matrix** $\mathcal{O}$ (also denoted $\mathbf{Q}$ or $\mathcal{M}_o$):
+Stacking these $1 \times 3$ row vectors vertically produces the $3 \times 3$ **Kalman observability matrix** $\mathcal{O}$ (also denoted $\mathbf{Q}$ or $\mathcal{M}_o$):
 
 $$
 \mathcal{O} = \begin{bmatrix} \mathbf{C} \\ \mathbf{C}\mathbf{A} \\ \mathbf{C}\mathbf{A}^2 \end{bmatrix} = \begin{bmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \\ -2 & -3 & 0 \end{bmatrix}
 $$
 
-This matrix maps the unknown initial state vector $\mathbf{x}(0)$ directly to the observed output derivative vector $[y(0), \dot{y}(0), \ddot{y}(0)]^T = \mathcal{O}\mathbf{x}(0)$. Because the entire third column of $\mathcal{O}$ is zero, $\det(\mathcal{O}) = 0$, while the top-left $2 \times 2$ identity block has determinant $1 \neq 0$, giving $\operatorname{rank}(\mathcal{O}) = 2 < 3$.
+This maps $\mathbf{x}(0)$ to $[y(0), \dot{y}(0), \ddot{y}(0)]^T = \mathcal{O}\mathbf{x}(0)$. Because the third column is zero while the first two columns are independent, $\operatorname{rank}(\mathcal{O}) = 2 < 3$.
 
 What initial states $\mathbf{x}_0 = [x_{10}, x_{20}, x_{30}]^T$ produce a completely flat zero sensor reading $y(t) \equiv 0$? Solving the homogeneous linear system $\mathcal{O}\mathbf{x}_0 = \mathbf{0}$ gives:
 
@@ -87,7 +82,7 @@ Any initial state $\mathbf{x}(0) = [0, 0, c]^T \in \mathcal{X}_{no}$ excites the
   expected={1}
   tolerance={0.01}
   unit=""
-  explanation="By the rank-nullity theorem, $\dim(\mathcal{X}_{no}) = \dim(\ker(\mathcal{O})) = n - \operatorname{rank}(\mathcal{O}) = 3 - 2 = 1$."
+  explanation="$\dim(\mathcal{X}_{no}) = \dim(\ker(\mathcal{O})) = n - \operatorname{rank}(\mathcal{O}) = 3 - 2 = 1$."
 />
 
 <Divider label="2 · Theory" />
@@ -105,9 +100,7 @@ $$
 \end{cases} \qquad \mathbf{x}(t) \in \mathbb{R}^n, \quad \mathbf{u}(t) \in \mathbb{R}^m, \quad \mathbf{y}(t) \in \mathbb{R}^p
 $$
 
-Here $\mathbf{C} \in \mathbb{R}^{p \times n}$ is the output (sensor) matrix and $\mathbf{D} \in \mathbb{R}^{p \times m}$ is the direct feedthrough matrix. Because the system matrices and the applied input $\mathbf{u}(t)$ are known, we can subtract the known forced response from $\mathbf{y}(t)$ to isolate the **free output response** $\mathbf{y}_{\text{free}}(t) = \mathbf{C}e^{\mathbf{A}t}\mathbf{x}(0)$.
-
-Consequently, **observability depends strictly on $(\mathbf{A}, \mathbf{C})$** and never on $\mathbf{B}$, $\mathbf{D}$, or $\mathbf{u}(t)$. By linearity, any two initial states produce identical sensor traces if and only if their difference produces zero free output; hence the system is **completely observable** if and only if only the zero initial state produces identically zero free output:
+Here $\mathbf{C} \in \mathbb{R}^{p \times n}$ is the output (sensor) matrix and $\mathbf{D} \in \mathbb{R}^{p \times m}$ is the direct feedthrough matrix. Because $(\mathbf{A}, \mathbf{B}, \mathbf{C}, \mathbf{D})$ and $\mathbf{u}(t)$ are known, subtracting the known forced term isolates the free output $\mathbf{y}_{\text{free}}(t) = \mathbf{C}e^{\mathbf{A}t}\mathbf{x}(0)$. Consequently, **observability depends strictly on $(\mathbf{A}, \mathbf{C})$**—never on $\mathbf{B}$, $\mathbf{D}$, or $\mathbf{u}(t)$—and holds if and only if zero is the unique initial state producing zero free output:
 
 $$
 \boxed{\mathbf{C} e^{\mathbf{A}t} \mathbf{x}(0) = \mathbf{0} \quad \forall t \in [0, t_f] \iff \mathbf{x}(0) = \mathbf{0}}
@@ -138,6 +131,8 @@ Thus $\mathbf{x}(0)$ is uniquely recoverable from $\mathbf{y}(t)$ ($\Delta\mathb
 </ProofModal>
 
 ### Kalman Observability Matrix
+
+#### Definition
 
 Evaluating $\mathbf{y}_{\text{free}}(t) = \mathbf{C}e^{\mathbf{A}t}\mathbf{x}_0$ and its successive time derivatives at $t = 0$ turns the continuous-time condition into linear equations in $\mathbf{x}_0$: $\mathbf{y}_{\text{free}}^{(k)}(0) = \mathbf{C}\mathbf{A}^k\mathbf{x}_0$. By the **Cayley-Hamilton Theorem** ([Chapter 8](/dynamic-courses/systems-theory/03-time-response/01-matrix-exponential-state-transition/)), every power $\mathbf{A}^k$ for $k \ge n$ is a linear combination of $\{\mathbf{I}, \mathbf{A}, \dots, \mathbf{A}^{n-1}\}$, so all higher output derivatives carry no new information beyond the $(n-1)$-th derivative.
 
@@ -175,19 +170,15 @@ Therefore, if $\mathbf{C}\mathbf{A}^j\mathbf{x}_0 = \mathbf{0}$ for $j = 0, 1, \
 
 </ProofModal>
 
-### Rank Criterion and Kernel
+#### Criterion
 
 From $\mathcal{O}\mathbf{x}_0 = \mathbf{0}$, the zero vector $\mathbf{x}_0 = \mathbf{0}$ is the unique invisible initial state if and only if the $n$ columns of $\mathcal{O}$ are linearly independent. This gives the **Kalman Observability Criterion**: a continuous-time LTI pair $(\mathbf{A}, \mathbf{C})$ is **completely observable** if and only if $\mathcal{O}$ has full column rank $n$:
 
 $$
-\boxed{\operatorname{rank}(\mathcal{O}) = \operatorname{rank} \begin{bmatrix} \mathbf{C} \\ \mathbf{C}\mathbf{A} \\ \mathbf{C}\mathbf{A}^2 \\ \vdots \\ \mathbf{C}\mathbf{A}^{n-1} \end{bmatrix} = n}
+\boxed{\operatorname{rank}(\mathcal{O}) = n}
 $$
 
-In real hardware with sensor noise, rather than differentiating $\mathbf{y}(t)$, state reconstruction integrates over $[0, t_f]$ using the **observability Gramian** $\mathbf{W}_o(t_f) = \int_0^{t_f} e^{\mathbf{A}^T t}\mathbf{C}^T\mathbf{C}e^{\mathbf{A}t}\,dt$ (which satisfies $\ker(\mathbf{W}_o(t_f)) = \ker(\mathcal{O})$ and recovers $\mathbf{x}_0 = \mathbf{W}_o(t_f)^{-1} \int_0^{t_f} e^{\mathbf{A}^T t}\mathbf{C}^T \mathbf{y}_{\text{free}}(t)\,dt$ whenever $\operatorname{rank}(\mathcal{O}) = n$).
-
-Depending on the number of sensors $p$, evaluate $\operatorname{rank}(\mathcal{O})$ as follows:
-- **Single-Output Systems ($p = 1$):** $\mathbf{C} \in \mathbb{R}^{1 \times n}$ is a single row, so $\mathcal{O}$ is $n \times n$ **square**. Complete observability holds if and only if $\det(\mathcal{O}) \neq 0$.
-- **Multi-Output Systems ($p > 1$):** $\mathbf{C} \in \mathbb{R}^{p \times n}$ makes $\mathcal{O}$ a tall $(np) \times n$ **rectangular** matrix. Complete observability holds if and only if Gaussian row reduction gives $n$ non-zero pivots (or some $n \times n$ submatrix has a non-zero determinant).
+#### Kernel
 
 When $\operatorname{rank}(\mathcal{O}) = r_o < n$, the null space of $\mathcal{O}$ forms the **unobservable subspace** $\mathcal{X}_{no}$ of dimension $n - r_o$:
 
@@ -215,40 +206,26 @@ Hence $\mathcal{O}(\mathbf{A}\mathbf{x}_0) = \mathbf{0}$, proving $\mathbf{A}\ma
 
 ### Principle of Kalman Duality
 
-Comparing $\mathcal{R} = [\mathbf{B} \;\; \mathbf{A}\mathbf{B} \;\; \dots \;\; \mathbf{A}^{n-1}\mathbf{B}]$ from [Chapter 20](/dynamic-courses/systems-theory/06-kalman-structure/01-kalman-controllability-matrix-rank-criterion/) with $\mathcal{O} = [\mathbf{C}; \;\; \mathbf{C}\mathbf{A}; \;\; \dots; \;\; \mathbf{C}\mathbf{A}^{n-1}]$ gives an exact transpose symmetry called the **Principle of Kalman Duality**:
+Comparing $\mathcal{R}$ from [Chapter 20](/dynamic-courses/systems-theory/06-kalman-structure/01-kalman-controllability-matrix-rank-criterion/) with $\mathcal{O}$ gives an exact transpose symmetry called the **Principle of Kalman Duality**:
 
 1. **Controllability to Observability:** $(\mathbf{A}, \mathbf{B})$ is completely controllable if and only if $(\mathbf{A}^T, \mathbf{B}^T)$ is completely observable.
-2. **Observability to Controllability:** $(\mathbf{A}, \mathbf{C})$ is completely observable if and only if $(\mathbf{A}^T, \mathbf{C}^T)$ is completely controllable, with $\mathcal{R}(\mathbf{A}^T, \mathbf{C}^T) = \mathcal{O}(\mathbf{A}, \mathbf{C})^T$.
-
-Furthermore, the unobservable subspace is the orthogonal complement of the dual reachable subspace:
-
-$$
-\mathcal{X}_{no}(\mathbf{A}, \mathbf{C}) = \ker(\mathcal{O}) = \left( \operatorname{Im}(\mathcal{O}^T) \right)^\perp = \left( \mathcal{X}_r(\mathbf{A}^T, \mathbf{C}^T) \right)^\perp
-$$
+2. **Observability to Controllability:** $(\mathbf{A}, \mathbf{C})$ is completely observable if and only if $(\mathbf{A}^T, \mathbf{C}^T)$ is completely controllable, because $\mathcal{R}(\mathbf{A}^T, \mathbf{C}^T) = \mathcal{O}(\mathbf{A}, \mathbf{C})^T$.
 
 Thanks to Kalman Duality, every pole-placement method for state feedback $\mathbf{A} - \mathbf{B}\mathbf{K}$ converts directly into a Luenberger observer design ([Chapter 27](/dynamic-courses/systems-theory/08-observers-compensation/01-luenberger-state-observer-architecture/)) for $\mathbf{A} - \mathbf{L}\mathbf{C}$ via $(\mathbf{A} - \mathbf{L}\mathbf{C})^T = \mathbf{A}^T - \mathbf{C}^T\mathbf{L}^T$.
 
 <ProofModal client:load title="Transpose Proof of Kalman Duality">
 
-Write the Kalman controllability matrix $\mathcal{R}_{\text{dual}}$ for the dual pair $(\mathbf{A}_{\text{dual}}, \mathbf{B}_{\text{dual}}) = (\mathbf{A}^T, \mathbf{C}^T)$:
+Writing $\mathcal{R}_{\text{dual}}$ for $(\mathbf{A}^T, \mathbf{C}^T)$ and taking its transpose yields $\mathcal{R}_{\text{dual}}^T = \mathcal{O}(\mathbf{A}, \mathbf{C})$:
 
 $$
-\mathcal{R}_{\text{dual}} = \begin{bmatrix} \mathbf{C}^T & \mathbf{A}^T \mathbf{C}^T & (\mathbf{A}^T)^2 \mathbf{C}^T & \dots & (\mathbf{A}^T)^{n-1} \mathbf{C}^T \end{bmatrix} \in \mathbb{R}^{n \times (np)}
+\mathcal{R}(\mathbf{A}^T, \mathbf{C}^T)^T = \begin{bmatrix} \mathbf{C}^T & \mathbf{A}^T \mathbf{C}^T & \dots & (\mathbf{A}^T)^{n-1} \mathbf{C}^T \end{bmatrix}^T = \begin{bmatrix} \mathbf{C} \\ \mathbf{C}\mathbf{A} \\ \vdots \\ \mathbf{C}\mathbf{A}^{n-1} \end{bmatrix} = \mathcal{O}(\mathbf{A}, \mathbf{C})
 $$
 
-Taking the transpose turns block columns into block rows and reverses matrix products via $(\mathbf{M}\mathbf{N})^T = \mathbf{N}^T\mathbf{M}^T$:
+Hence $\operatorname{rank}(\mathcal{R}(\mathbf{A}^T, \mathbf{C}^T)) = \operatorname{rank}(\mathcal{O}(\mathbf{A}, \mathbf{C}))$, and the unobservable subspace is the orthogonal complement of the dual reachable subspace:
 
 $$
-\mathcal{R}_{\text{dual}}^T = \begin{bmatrix} (\mathbf{C}^T)^T \\ (\mathbf{A}^T \mathbf{C}^T)^T \\ \left((\mathbf{A}^T)^2 \mathbf{C}^T\right)^T \\ \vdots \\ \left((\mathbf{A}^T)^{n-1} \mathbf{C}^T\right)^T \end{bmatrix} = \begin{bmatrix} \mathbf{C} \\ \mathbf{C}\mathbf{A} \\ \mathbf{C}\mathbf{A}^2 \\ \vdots \\ \mathbf{C}\mathbf{A}^{n-1} \end{bmatrix} = \mathcal{O}
+\mathcal{X}_{no}(\mathbf{A}, \mathbf{C}) = \ker(\mathcal{O}) = \left( \operatorname{Im}(\mathcal{O}^T) \right)^\perp = \left( \mathcal{X}_r(\mathbf{A}^T, \mathbf{C}^T) \right)^\perp
 $$
-
-Because transposition preserves matrix rank ($\operatorname{rank}(\mathbf{M}^T) = \operatorname{rank}(\mathbf{M})$), we get:
-
-$$
-\operatorname{rank}\big(\mathcal{R}(\mathbf{A}^T, \mathbf{C}^T)\big) = \operatorname{rank}\big(\mathcal{O}(\mathbf{A}, \mathbf{C})^T\big) = \operatorname{rank}\big(\mathcal{O}(\mathbf{A}, \mathbf{C})\big)
-$$
-
-By the fundamental theorem of linear algebra, $\ker(\mathcal{O}) = (\operatorname{Im}(\mathcal{O}^T))^\perp = (\mathcal{X}_r(\mathbf{A}^T, \mathbf{C}^T))^\perp$.
 
 </ProofModal>
 

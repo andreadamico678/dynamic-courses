@@ -70,3 +70,7 @@
     - [x] `chapters/08_state_observers_and_compensation/02_dual_observer_gain_ackermann_synthesis.qmd` - Dual Observer Gain Ackermann Synthesis
   - [x] Module: Dynamic Compensation
     - [x] `chapters/08_state_observers_and_compensation/03_separation_principle_dynamic_compensator.qmd` - Separation Principle & Dynamic Output Feedback Compensator
+
+- [x] Area 9: Discrete-Time Systems & Z-Transform Foundations
+  - [x] Module: Sampled-Data Control & Z-Domain
+    - [x] `09-discrete-time/01-discrete-time-z-transform-foundations.mdx` - Discrete-Time State Equations, Z-Transform, Tustin Discretization & Deadbeat Control

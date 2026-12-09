@@ -225,6 +225,13 @@ Note carefully that the poles of the standalone compensator $C(s)$ are the eigen
   explanation="Block upper-triangularity keeps eigenvalues strictly decoupled, while $\\mathbf{B}\\mathbf{K}\\mathbf{e}(t)$ perturbs the physical trajectory $\\mathbf{x}(t)$ until $\\mathbf{e}(t) \\to \\mathbf{0}$."
 />
 
+### State-Space vs. Classical Output Control
+
+The Separation Principle bridges state-space control and classical transfer-function design. Once $(\mathbf{K}, \mathbf{L})$ are synthesized, $C(s)$ behaves externally just like an $n$-th order classical negative-feedback controller placed in series with $G(s)$. Comparing the two paradigms clarifies when each is worth its cost:
+
+- **Classical Output Control (PID / Lead-Lag):** Uses only the measured scalar error $y(t)$ with 2–3 tuned parameters, requiring minimal plant modeling and low computation, but it cannot independently assign all poles of high-order or coupled multi-variable plants.
+- **Observer-Based State Feedback:** Requires a full state model $(\mathbf{A}, \mathbf{B}, \mathbf{C})$ and $n$ observer states plus $n$ gain weights, increasing engineering and sensor-modeling effort, in exchange for exact, decoupled assignment of all $2n$ closed-loop eigenvalues whenever the plant is controllable and observable.
+
 <Callout type="bridge" title="Modular Autonomy Architecture">
 
 Autonomous mobile robots and drones running ROS 2 (such as PX4 or Nav2) implement this mathematical boundary directly across separate software nodes:
@@ -345,81 +352,68 @@ $$
 
 </Exercise>
 
-<Exercise client:load id="ex-29-2" title="Exercise 29.2 — Separation Spectrum Invariance" level="Exam Standard" hint="Substitute $\hat{\mathbf{x}} = \mathbf{x} - \mathbf{e}$ into $\dot{\mathbf{x}}$ and $\dot{\mathbf{e}} = \dot{\mathbf{x}} - \dot{\hat{\mathbf{x}}}$ to verify the zero lower-left block.">
+<Exercise client:load id="ex-29-2" title="Exercise 29.2 — Closed-Loop Compensator Pole Verification" level="Exam Standard" hint="Compute the eigenvalues of $\mathbf{A}-\mathbf{B}\mathbf{K}$ and $\mathbf{A}-\mathbf{L}\mathbf{C}$ separately, then verify $C(s) = \mathbf{K}(s\mathbf{I}-(\mathbf{A}-\mathbf{B}\mathbf{K}-\mathbf{L}\mathbf{C}))^{-1}\mathbf{L}$ against the plant $G(s)$.">
 
-Consider a linear plant $(\mathbf{A}, \mathbf{B}, \mathbf{C})$ controlled via an asymptotic Luenberger observer $\dot{\hat{\mathbf{x}}} = \mathbf{A}\hat{\mathbf{x}} + \mathbf{B}\mathbf{u} + \mathbf{L}(\mathbf{y} - \mathbf{C}\hat{\mathbf{x}})$ with state feedback $\mathbf{u} = -\mathbf{K}\hat{\mathbf{x}}$.
+Consider a damped second-order mechanical plant in phase-variable form:
+$$
+\mathbf{A} = \begin{bmatrix} 0 & 1 \\ -2 & -3 \end{bmatrix}, \qquad \mathbf{B} = \begin{bmatrix} 0 \\ 1 \end{bmatrix}, \qquad \mathbf{C} = \begin{bmatrix} 1 & 0 \end{bmatrix}, \qquad G(s) = \frac{1}{s^2 + 3s + 2}
+$$
+Suppose a state-feedback controller $\mathbf{K} = \begin{bmatrix} 6 & 3 \end{bmatrix}$ and a Luenberger observer $\mathbf{L} = \begin{bmatrix} 17 \\ 47 \end{bmatrix}$ are wired together into a Separation Principle compensator $\mathbf{u} = -\mathbf{K}\hat{\mathbf{x}}$.
 
-1. Write down the combined $2n$-dimensional state-space equations in the composite state vector $\begin{bmatrix} \mathbf{x} \\ \hat{\mathbf{x}} \end{bmatrix}$.
-2. Apply the state transformation $\mathbf{z} = \begin{bmatrix} \mathbf{x} \\ \mathbf{e} \end{bmatrix} = \begin{bmatrix} \mathbf{I} & \mathbf{0} \\ \mathbf{I} & -\mathbf{I} \end{bmatrix} \begin{bmatrix} \mathbf{x} \\ \hat{\mathbf{x}} \end{bmatrix}$ and derive the block upper-triangular closed-loop system matrix:
-   $$
-   \mathbf{A}_{\text{total}} = \begin{bmatrix} \mathbf{A} - \mathbf{B}\mathbf{K} & \mathbf{B}\mathbf{K} \\ \mathbf{0} & \mathbf{A} - \mathbf{L}\mathbf{C} \end{bmatrix}
-   $$
-3. Prove that the closed-loop characteristic polynomial factors as:
-   $$
-   \det(s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}) = \det(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})) \cdot \det(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C}))
-   $$
-   confirming that controller and observer poles can be designed independently.
-4. Explain the physical role of the non-zero off-diagonal block $\mathbf{B}\mathbf{K}$: if $\mathbf{e}(0) \neq \mathbf{0}$, how does the estimation error transient perturb the actual physical state trajectory $\mathbf{x}(t)$ even though the eigenvalues are decoupled?
+1. Compute the closed-loop controller poles $\sigma(\mathbf{A} - \mathbf{B}\mathbf{K})$ and observer error poles $\sigma(\mathbf{A} - \mathbf{L}\mathbf{C})$ independently, and check whether the observer satisfies the Rule of Five relative to the dominant controller pole.
+2. Construct the compensator state matrix $\mathbf{A}_{\text{comp}} = \mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C}$ and compute the negative-feedback compensator transfer function $C(s) = \mathbf{K}(s\mathbf{I} - \mathbf{A}_{\text{comp}})^{-1}\mathbf{L}$.
+3. Verify the closed-loop characteristic polynomial of the classical feedback loop $1 + C(s)G(s) = 0$ and confirm it equals $\det(s\mathbf{I} - (\mathbf{A}-\mathbf{B}\mathbf{K})) \cdot \det(s\mathbf{I} - (\mathbf{A}-\mathbf{L}\mathbf{C}))$.
 
 <StepCheck client:load
   mode="choice"
-  prompt="In the transformed composite coordinates $\mathbf{z} = [\mathbf{x}^T, \mathbf{e}^T]^T$, why does $\det(s\mathbf{I}_{2n} - \mathbf{A}_{\mathrm{total}})$ factor cleanly?"
+  prompt="What are the closed-loop controller and observer eigenvalues for $\mathbf{K} = [6\;\; 3]$ and $\mathbf{L} = [17\;\; 47]^T$?"
   options={[
-    "Because $\\mathbf{B}\\mathbf{K} = \\mathbf{0}$ whenever the observer converges",
-    "Because the lower-left $n \\times n$ block of $\\mathbf{A}_{\\mathrm{total}}$ is identically $\\mathbf{0}$",
-    "Because $\\mathbf{A} - \\mathbf{B}\\mathbf{K}$ and $\\mathbf{A} - \\mathbf{L}\\mathbf{C}$ commute"
+    "Controller: $\\{-1, -2\\}$; Observer: $\\{-17, -47\\}$",
+    "Controller: $\\{-2, -4\\}$; Observer: $\\{-10, -10\\}$",
+    "Controller: $\\{-3, -6\\}$; Observer: $\\{-10, -20\\}$"
   ]}
   correctIndex={1}
-  explanation="The error equation $\\dot{\\mathbf{e}} = (\\mathbf{A} - \\mathbf{L}\\mathbf{C})\\mathbf{e}$ has zero dependence on $\\mathbf{x}$, creating a block upper-triangular matrix whose determinant is the product of its diagonal blocks."
+  explanation="$\\mathbf{A}-\\mathbf{B}\\mathbf{K}$ has characteristic polynomial $s^2+6s+8 = (s+2)(s+4)$, while $\\mathbf{A}-\\mathbf{L}\\mathbf{C}$ has characteristic polynomial $s^2+20s+100 = (s+10)^2$."
 />
 
 <details className="dc-solution">
 <summary>Reveal Worked Solution</summary>
 
-1. **Composite State Equations:**
-   Substituting the feedback control law $\mathbf{u}(t) = -\mathbf{K}\hat{\mathbf{x}}(t)$ and the output measurement $\mathbf{y}(t) = \mathbf{C}\mathbf{x}(t)$ into the plant and observer differential equations gives:
+1. **Decoupled Controller and Observer Spectra:**
    $$
-   \dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) + \mathbf{B}\mathbf{u}(t) = \mathbf{A}\mathbf{x}(t) - \mathbf{B}\mathbf{K}\hat{\mathbf{x}}(t)
+   \mathbf{A} - \mathbf{B}\mathbf{K} = \begin{bmatrix} 0 & 1 \\ -2 & -3 \end{bmatrix} - \begin{bmatrix} 0 & 0 \\ 6 & 3 \end{bmatrix} = \begin{bmatrix} 0 & 1 \\ -8 & -6 \end{bmatrix}
    $$
    $$
-   \dot{\hat{\mathbf{x}}}(t) = \mathbf{A}\hat{\mathbf{x}}(t) - \mathbf{B}\mathbf{K}\hat{\mathbf{x}}(t) + \mathbf{L}\left(\mathbf{C}\mathbf{x}(t) - \mathbf{C}\hat{\mathbf{x}}(t)\right) = \mathbf{L}\mathbf{C}\mathbf{x}(t) + (\mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C})\hat{\mathbf{x}}(t)
+   p_c^*(s) = \det(s\mathbf{I} - (\mathbf{A} - \mathbf{B}\mathbf{K})) = s^2 + 6s + 8 = (s + 2)(s + 4) \implies \lambda_c \in \{-2, -4\}
    $$
-   Stacking these into $2n \times 2n$ block-matrix form yields:
+   For the observer error dynamics:
    $$
-   \begin{bmatrix} \dot{\mathbf{x}}(t) \\ \dot{\hat{\mathbf{x}}}(t) \end{bmatrix} = \begin{bmatrix} \mathbf{A} & -\mathbf{B}\mathbf{K} \\ \mathbf{L}\mathbf{C} & \mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C} \end{bmatrix} \begin{bmatrix} \mathbf{x}(t) \\ \hat{\mathbf{x}}(t) \end{bmatrix}
+   \mathbf{A} - \mathbf{L}\mathbf{C} = \begin{bmatrix} 0 & 1 \\ -2 & -3 \end{bmatrix} - \begin{bmatrix} 17 & 0 \\ 47 & 0 \end{bmatrix} = \begin{bmatrix} -17 & 1 \\ -49 & -3 \end{bmatrix}
+   $$
+   $$
+   p_o^*(s) = \det\begin{bmatrix} s + 17 & -1 \\ 49 & s + 3 \end{bmatrix} = (s + 17)(s + 3) + 49 = s^2 + 20s + 100 = (s + 10)^2 \implies \lambda_o = -10 \; (m_a = 2)
+   $$
+   Since $|\operatorname{Re}(\lambda_o)| = 10 = 5 \times |\operatorname{Re}(\lambda_{c,\text{dom}})| = 5 \times 2$, the observer achieves the Rule of Five separation cleanly.
+
+2. **Dynamic Compensator Transfer Function $C(s)$:**
+   $$
+   \mathbf{A}_{\text{comp}} = \mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C} = \begin{bmatrix} -17 & 1 \\ -55 & -6 \end{bmatrix}
+   $$
+   Inverting $s\mathbf{I} - \mathbf{A}_{\text{comp}} = \begin{bmatrix} s + 17 & -1 \\ 55 & s + 6 \end{bmatrix}$ gives $\det(s\mathbf{I} - \mathbf{A}_{\text{comp}}) = (s + 17)(s + 6) + 55 = s^2 + 23s + 157$, so:
+   $$
+   C(s) = \begin{bmatrix} 6 & 3 \end{bmatrix} \frac{1}{s^2 + 23s + 157} \begin{bmatrix} s + 6 & 1 \\ -55 & s + 17 \end{bmatrix} \begin{bmatrix} 17 \\ 47 \end{bmatrix} = \frac{\begin{bmatrix} 6 & 3 \end{bmatrix} \begin{bmatrix} 17s + 149 \\ 47s - 136 \end{bmatrix}}{s^2 + 23s + 157} = \frac{243(s + 2)}{s^2 + 23s + 157}
    $$
 
-2. **Separation Coordinate Basis:**
-   Define $\mathbf{e}(t) = \mathbf{x}(t) - \hat{\mathbf{x}}(t)$, so that $\hat{\mathbf{x}}(t) = \mathbf{x}(t) - \mathbf{e}(t)$. The similarity transformation matrix $\mathbf{T}_{\text{sep}} = \begin{bmatrix} \mathbf{I}_n & \mathbf{0} \\ \mathbf{I}_n & -\mathbf{I}_n \end{bmatrix}$ satisfies $\mathbf{T}_{\text{sep}}^{-1} = \mathbf{T}_{\text{sep}}$. Substituting $\hat{\mathbf{x}}(t) = \mathbf{x}(t) - \mathbf{e}(t)$ into $\dot{\mathbf{x}}(t)$ gives:
+3. **Closed-Loop Characteristic Polynomial Check:**
+   Forming the numerator of $1 + C(s)G(s) = 0$:
    $$
-   \dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) - \mathbf{B}\mathbf{K}\left(\mathbf{x}(t) - \mathbf{e}(t)\right) = (\mathbf{A} - \mathbf{B}\mathbf{K})\mathbf{x}(t) + \mathbf{B}\mathbf{K}\mathbf{e}(t)
+   (s^2 + 23s + 157)(s^2 + 3s + 2) + 243(s + 2) = (s + 2)\!\left[(s^2 + 23s + 157)(s + 1) + 243\right]
    $$
-   Differentiating $\mathbf{e}(t) = \mathbf{x}(t) - \hat{\mathbf{x}}(t)$ cancels $-\mathbf{B}\mathbf{K}\hat{\mathbf{x}}(t)$ identically:
+   Expanding the bracket gives $s^3 + 24s^2 + 180s + 400 = (s + 4)(s^2 + 20s + 100) = (s + 4)(s + 10)^2$. Thus the full $4$-th order closed-loop polynomial factors exactly into:
    $$
-   \dot{\mathbf{e}}(t) = \dot{\mathbf{x}}(t) - \dot{\hat{\mathbf{x}}}(t) = \left(\mathbf{A}\mathbf{x}(t) - \mathbf{B}\mathbf{K}\hat{\mathbf{x}}(t)\right) - \left(\mathbf{A}\hat{\mathbf{x}}(t) - \mathbf{B}\mathbf{K}\hat{\mathbf{x}}(t) + \mathbf{L}\mathbf{C}(\mathbf{x}(t) - \hat{\mathbf{x}}(t))\right) = (\mathbf{A} - \mathbf{L}\mathbf{C})\mathbf{e}(t)
+   (s + 2)(s + 4)(s + 10)^2 = p_c^*(s) \cdot p_o^*(s)
    $$
-   Assembling both equations into block-matrix form yields the block upper-triangular matrix $\mathbf{A}_{\text{total}}$:
-   $$
-   \begin{bmatrix} \dot{\mathbf{x}}(t) \\ \dot{\mathbf{e}}(t) \end{bmatrix} = \begin{bmatrix} \mathbf{A} - \mathbf{B}\mathbf{K} & \mathbf{B}\mathbf{K} \\ \mathbf{0} & \mathbf{A} - \mathbf{L}\mathbf{C} \end{bmatrix} \begin{bmatrix} \mathbf{x}(t) \\ \mathbf{e}(t) \end{bmatrix} = \mathbf{A}_{\text{total}} \mathbf{z}(t)
-   $$
-
-3. **Spectrum factorization proof:**
-   Because similarity transformations preserve determinants and the lower-left $n \times n$ block of $s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}$ is $\mathbf{0}$, the block determinant factors into the product of the two diagonal block determinants:
-   $$
-   \det(s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}) = \det\begin{bmatrix} s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K}) & -\mathbf{B}\mathbf{K} \\ \mathbf{0} & s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C}) \end{bmatrix} = \det\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})\right) \cdot \det\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C})\right)
-   $$
-   Setting $\det(s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}) = 0$ proves that the closed-loop spectrum is the disjoint union:
-   $$
-   \sigma(\mathbf{A}_{\text{total}}) = \sigma(\mathbf{A} - \mathbf{B}\mathbf{K}) \cup \sigma(\mathbf{A} - \mathbf{L}\mathbf{C})
-   $$
-   confirming the **Separation Principle**: $\mathbf{K}$ and $\mathbf{L}$ can be synthesized independently without shifting each other's eigenvalues.
-
-4. **Role of Coupling $\mathbf{B}\mathbf{K}$:**
-   While the estimation error $\mathbf{e}(t) = e^{(\mathbf{A}-\mathbf{L}\mathbf{C})t}\mathbf{e}(0)$ evolves autonomously, the physical plant state satisfies the forced differential equation:
-   $$
-   \dot{\mathbf{x}}(t) = (\mathbf{A} - \mathbf{B}\mathbf{K})\mathbf{x}(t) + \mathbf{B}\mathbf{K}\mathbf{e}(t)
-   $$
-   Whenever the observer starts with a nonzero initial estimation error $\mathbf{e}(0) \neq \mathbf{0}$, the term $\mathbf{B}\mathbf{K}\mathbf{e}(t)$ acts as an endogenous decaying disturbance input that deflects the physical trajectory $\mathbf{x}(t)$ away from the ideal full-state feedback response $e^{(\mathbf{A}-\mathbf{B}\mathbf{K})t}\mathbf{x}(0)$. Only when $\mathbf{e}(0) = \mathbf{0}$ (or after $\mathbf{e}(t)$ has decayed to zero at rate $e^{(\mathbf{A}-\mathbf{L}\mathbf{C})t}$) does the plant follow the pure state-feedback trajectory.
+   confirming exact Separation Principle decoupling.
 
 </details>
 
