@@ -12,286 +12,312 @@ import StepCheck from "@components/StepCheck.tsx";
 
 ## Introduzione
 
-Il modello ideale del [Capitolo 10](/dynamic-courses/elettronica/03-amplificatori-operazionali/10-opamp-ideale/) funziona con grande precisione a basse frequenze e per piccoli segnali, ma ogni circuito integrato reale presenta limiti fisici inevitabili. Per non confondere cause diverse in laboratorio e all'esame orale, le non-idealità si dividono nettamente in due famiglie:
+Il modello ideale del [Capitolo 10](/dynamic-courses/elettronica/03-amplificatori-operazionali/10-opamp-ideale/) funziona con grande precisione a basse frequenze e per piccoli segnali, ma ogni circuito integrato reale presenta limiti fisici inevitabili. Assumendo di poter studiare ciascuna non-idealità separatamente mentre le altre restano ideali, i limiti di un Op-Amp reale si raggruppano in tre famiglie:
 
-* **Non-idealità statiche (in continua DC):** il guadagno ad anello aperto $A_0$ è grande ma finito, e le inevitabili asimmetrie costruttive dello stadio differenziale d'ingresso generano una **tensione di offset ($V_{OS}$)**, **correnti di polarizzazione ($I_B, I_{OS}$)** e una reiezione imperfetta del modo comune (**$\text{CMRR}$**).
-* **Non-idealità dinamiche (nel tempo e in frequenza):** la capacità interna di compensazione limita la risposta lineare di piccolo segnale tramite il **prodotto guadagno-banda ($\text{GBW}$)**, mentre la corrente massima disponibile per caricarla fissa un tetto non lineare alla velocità d'uscita per grandi segnali, lo ***Slew-Rate* ($SR$)**.
+* **Effetti del guadagno finito e impedenze reali:** il guadagno ad anello aperto $A_0$ è grande ma finito, la resistenza d'ingresso $R_{id}$ è finita e la resistenza d'uscita $R_o$ è diversa da zero; la retroazione negativa riduce l'errore di guadagno ($\text{FGE}$) e abbatte $R_{out}$ di un fattore $(1 + T)$.
+* **Errori statici in continua (DC) e modo comune:** asimmetrie nello stadio d'ingresso generano una **tensione di offset ($V_{OS}$)** (oltre a piccole correnti di polarizzazione), mentre la risposta residua ai segnali comuni è misurata dal **$\text{CMRR}$**.
+* **Limiti dinamici (frequenza e grande segnale):** un polo dominante fissa il **prodotto guadagno-banda ($\text{GBW}$)** per piccoli segnali, mentre per grandi segnali l'escursione massima e lo ***Slew-Rate* ($SR$)** limitano la velocità d'uscita.
 
-<Divider label="1 · Guadagno Finito e Prodotto Guadagno-Banda" />
+<Divider label="1 · Guadagno Finito, FGE e Impedenze Reali" />
 
-### Compromesso tra Guadagno e Larghezza di Banda
+### Guadagno d'Anello $T$ e Controllo della Retroazione
 
-In un Op-Amp reale il guadagno ad anello aperto $A_0$ è finito e un condensatore interno di compensazione introduce un **polo dominante** a bassa frequenza oltre il quale il guadagno scende a $-20\,\text{dB/decade}$.
+In un Op-Amp ideale il corto circuito virtuale ($v^+ = v^-$) dipende da $A_0 \to \infty$. In un Op-Amp reale $A_0$ è finito ($10^4\text{--}10^6$), la resistenza differenziale tra i morsetti $R_{id}$ è finita e il blocco interno presenta una resistenza d'uscita non nulla $R_o$.
 
-Quando si chiude l'amplificatore in retroazione negativa, il **guadagno d'anello** $T = A_0 \beta$ riduce l'errore statico e sposta in avanti la frequenza di taglio ad anello chiuso esattamente dello stesso fattore con cui riduce il guadagno. Ne risulta un vincolo invariante espresso dal **prodotto guadagno-banda ($\text{GBW}$)**: aumentare il guadagno ad anello chiuso ($1/\beta$) riduce proporzionalmente la banda piatta utilizzabile, mentre ridurlo fino al buffer unitario estende la banda fino all'intero $\text{GBW}$.
+Quando si chiude l'anello di retroazione negativa con fattore di retroazione $\beta$, il **guadagno d'anello** $T = \beta A_0$ governa insieme precisione e impedenze: riduce l'errore relativo di guadagno a $\text{FGE} \approx 1/T$, abbatte la resistenza d'uscita a $R_o/(1+T)$ in entrambe le configurazioni ed eleva la resistenza d'ingresso dello stadio non invertente a $R_{id}(1+T)$.
 
-### Teoria — Guadagno Finito Open-Loop e Compromesso GBW
+### Teoria — Anello Chiuso, Errore Frazionario e Resistenze Reali
 
-Negli Op-Amp reali il guadagno statico ad anello aperto $A_0$ è tipicamente compreso tra $10^4$ e $10^6$: è altissimo, ma **finito**. Di conseguenza, anche in regime lineare retroazionato il corto circuito virtuale non è assoluto: tra i due morsetti rimane un piccolo scarto residuo $v^+ - v^- = v_o / A_0$.
+#### Formula Generale di Retroazione e Gain Error ($\text{FGE}$)
 
-#### Guadagno Reale ad Anello Chiuso ed Errore Statico
-
-Consideriamo uno stadio non invertente in cui il partitore $R_1\text{--}R_2$ riporta sul morsetto invertente una frazione $\beta$ della tensione d'uscita:
-
-$$
-v^- = \beta\,v_o, \qquad \beta = \frac{R_1}{R_1 + R_2}
-$$
-
-Il termine $\beta$ è il **fattore di retroazione** (compreso tra $0$ e $1$). Sostituendo $v^+ = v_{in}$ e $v^- = \beta\,v_o$ nella legge fondamentale $v_o = A_0(v^+ - v^-)$, si ottiene la formula di retroazione:
+In qualunque sistema a retroazione negativa descritto da un amplificatore ad anello aperto $A$ e una rete di retroazione $\beta$ ($v_d = v_i - \beta v_o$, $v_o = A v_d$), il guadagno ad anello chiuso vale:
 
 $$
-v_o = A_0(v_{in} - \beta\,v_o) \implies A_v = \frac{v_o}{v_{in}} = \frac{A_0}{1 + A_0 \beta} = \frac{1/\beta}{1 + \frac{1}{A_0 \beta}}
+A_v = \frac{v_o}{v_i} = \frac{A}{1 + \beta A} = \frac{1}{\beta}\left(\frac{\beta A}{1 + \beta A}\right) = A_v^{\text{ideale}}\left(\frac{T}{1 + T}\right)
 $$
 
-Il prodotto adimensionale $T = A_0 \beta$ si chiama **guadagno d'anello** e misura di quanto il guadagno interno $A_0$ ecceda il guadagno ideale desiderato $1/\beta$. Quando $T \gg 1$, espandendo $(1 + 1/T)^{-1} \approx 1 - 1/T$, si vede che il guadagno reale resta leggermente al di sotto di quello ideale con un errore relativo statico pari a:
+dove $T = \beta A$ è il **guadagno d'anello** (*loop gain*, $T \gt 0$ per retroazione negativa). La differenza tra il guadagno ideale e quello reale è l'errore di guadagno (**Gain Error**, $\text{GE} = A_v^{\text{ideale}} - A_v = \frac{A_v^{\text{ideale}}}{1+T}$); dividendola per il guadagno ideale si definisce l'**errore frazionario di guadagno** (**Fractional Gain Error**, $\text{FGE}$):
 
 $$
-\epsilon = \left| \frac{A_v - A_{v,\text{ideale}}}{A_{v,\text{ideale}}} \right| \approx \frac{1}{T} = \frac{1}{A_0 \beta}
+\text{FGE} = \frac{\text{GE}}{A_v^{\text{ideale}}} = \frac{1}{1 + T} \approx \frac{1}{T}
 $$
 
-**Cosa cambia nello stadio invertente?** Per valutare l'anello di retroazione si spegne il generatore d'ingresso ($v_{in} = 0$): guardando dall'uscita verso $v^-$, la rete esterna forma sempre lo stesso partitore $R_1\text{--}R_2$ verso massa ([la figura](#fig-opamp-feedback-beta)). Pertanto anche nello stadio invertente il fattore di retroazione vale $\beta = \frac{R_1}{R_1 + R_2}$, il guadagno d'anello vale $T = A_0 \beta$ e l'errore relativo di guadagno resta $\approx \frac{1}{A_0 \beta}$ (con $1/\beta = 1 + R_2/R_1$, detto **guadagno di rumore**, distinto dal guadagno di segnale $|R_2/R_1|$).
+#### Stadio Non Invertente e Stadio Invertente a Guadagno Finito
+
+1. **Stadio non invertente:** il partitore $R_1\text{--}R_2$ riporta sul morsetto invertente la frazione $v^- = \beta v_o$ con $\beta = \frac{R_1}{R_1 + R_2}$. Sostituendo nella legge $v_o = A_0(v_{in} - \beta v_o)$ si ricava direttamente:
+
+$$
+A_v = \frac{A_0}{1 + \beta A_0} = \left(1 + \frac{R_2}{R_1}\right)\frac{T}{1 + T}, \qquad v_d = \frac{v_o}{A_0} = \frac{v_{in}}{1 + T}
+$$
+
+2. **Stadio invertente ([la figura](#fig-opamp-finite-gain-inv)):** poiché $A_0$ è finito, sul nodo invertente non c'è massa virtuale perfetta ma una tensione residua $v^- = -v_o / A_0$ (con $v^+ = 0$). Uguagliando le correnti nei due resistori ($i^- = 0$):
+
+$$
+\frac{v_{in} - v^-}{R_1} = i_1 = i_2 = \frac{v^- - v_o}{R_2}
+$$
+
+<figure id="fig-opamp-finite-gain-inv" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-opamp-finite-gain-inv.svg" alt="Stadio invertente con guadagno A_0 finito: la tensione sul morsetto invertente vale v- = -v_o / A_0." />
+  <figcaption>Amplificatore invertente con $A_0$ finito: sostituendo $v^- = -v_o/A_0$ nell'uguaglianza $i_1 = i_2$ si ritrova il medesimo fattore $T/(1+T)$.</figcaption>
+</figure>
+
+Sostituendo $v^- = -v_o/A_0$ e raccogliendo $v_o$ rispetto a $v_{in}$, si ottiene:
+
+$$
+A_v = \frac{v_o}{v_{in}} = -\frac{R_2}{R_1} \cdot \frac{\left(\frac{R_1}{R_1 + R_2}\right)A_0}{1 + \left(\frac{R_1}{R_1 + R_2}\right)A_0} = -\frac{R_2}{R_1}\left(\frac{T}{1 + T}\right)
+$$
+
+**Perché il fattore $\beta$ è identico nelle due configurazioni?** Spegnendo il generatore d'ingresso ($v_{in} = 0$) per valutare l'anello di retroazione ([la figura](#fig-opamp-feedback-beta)), in entrambe le topologie l'uscita vede verso $v^-$ esattamente lo stesso partitore $R_1\text{--}R_2$ verso massa: pertanto $\beta = \frac{R_1}{R_1 + R_2}$ e $1/\beta = 1 + \frac{R_2}{R_1}$ (**guadagno di rumore**, distinto dal guadagno di segnale $|R_2/R_1|$ dell'invertente) valgono sempre.
 
 <figure id="fig-opamp-feedback-beta" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-opamp-feedback-beta.svg" alt="Confronto del partitore di retroazione R1-R2 nello stadio non invertente e nello stadio invertente con ingresso spento (vin = 0)." />
+  <img src="/dynamic-courses/diagrams/elettronica/fig-opamp-feedback-beta.svg" alt="Confronto del partitore di retroazione R1-R2 nello stadio non invertente e nello stadio invertente con ingresso spento." />
   <figcaption>Spegnendo l'ingresso ($v_{in} = 0$), sia lo stadio non invertente sia quello invertente presentano lo stesso partitore di retroazione $R_1\text{--}R_2$ verso massa ($\beta = R_1 / (R_1 + R_2)$).</figcaption>
 </figure>
 
-#### Polo Dominante e Prodotto Guadagno-Banda (GBW)
+#### Resistenza d'Uscita Reale ($R_o \neq 0$) e Resistenza d'Ingresso Reale ($R_{id} \lt \infty$)
 
-Per impedire che l'amplificatore oscilli quando viene chiuso in retroazione negativa, i progettisti integrano al suo interno un condensatore di compensazione $C_c$ che introduce un **polo dominante** a frequenza molto bassa ($f_b \approx 5\text{--}100\,\text{Hz}$). Oltre $f_b$, il guadagno ad anello aperto scende con una pendenza costante di $-20\,\text{dB/decade}$:
-
-$$
-A(jf) = \frac{A_0}{1 + j\,(f / f_b)}
-$$
-
-Come mostra il diagramma di Bode di [la figura](#fig-opamp-bode), la retta a $-20\,\text{dB/decade}$ attraversa l'asse a $0\,\text{dB}$ (guadagno unitario $|A| = 1$) alla frequenza di transizione detta **prodotto guadagno-banda ($\text{GBW}$)**:
+* **Resistenza d'uscita $R_{out}$ ([la figura](#fig-opamp-real-io) a sinistra):** è indipendente dalla topologia perché si valuta spegnendo l'ingresso ($v_{in} = 0$). Applicando un generatore di prova $v_x$ sull'uscita, la corrente entrante si divide tra lo stadio d'uscita e il partitore di retroazione: $i_x = i_o + i_2$, con $i_2 = \frac{v_x}{R_1 + R_2}$. Sul morsetto invertente arriva $v_1 = \beta v_x$, per cui $v_d = -v_1 = -\beta v_x$ e la corrente nello stadio interno vale:
 
 $$
-\text{GBW} = A_0 \cdot f_b = \text{costante}
+i_o = \frac{v_x - A_0 v_d}{R_o} = \frac{v_x + \beta A_0 v_x}{R_o} = \frac{1 + T}{R_o} v_x
 $$
 
-<figure id="fig-opamp-bode" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-opamp-bode.svg" alt="Diagramma di Bode dell'Op-Amp che illustra il trade-off guadagno-banda costante (GBW)." />
-  <figcaption>Diagramma di Bode dell'Op-Amp che illustra il compromesso guadagno-banda costante ($GBW$).</figcaption>
+Sommando le due conduttanze in parallelo $\frac{1}{R_{out}} = \frac{i_x}{v_x} = \frac{1 + T}{R_o} + \frac{1}{R_1 + R_2}$, e osservando che in pratica $R_o/(1+T) \ll (R_1 + R_2)$, si ottiene:
+
+$$
+R_{out} = \frac{R_o}{1 + T} \parallel (R_1 + R_2) \approx \frac{R_o}{1 + T}
+$$
+
+<figure id="fig-opamp-real-io" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-opamp-real-io.svg" alt="Schemi equivalenti per il calcolo di R_out con R_o diverso da zero (sinistra) e di R_in nello stadio non invertente con R_id finita (destra)." />
+  <figcaption>Valutazione delle impedenze reali: la retroazione riduce $R_o$ di un fattore $(1 + T)$ in uscita (sinistra) ed eleva $R_{id}$ dello stesso fattore $(1 + T)$ all'ingresso non invertente (destra).</figcaption>
 </figure>
 
-Sostituendo $A(jf)$ al posto di $A_0$ nella formula della retroazione, il polo ad anello chiuso si sposta in avanti esattamente di un fattore $(1 + A_0 \beta) \approx A_0 \beta$. La banda piatta a $-3\,\text{dB}$ ad anello chiuso diventa quindi:
+* **Resistenza d'ingresso $R_{in}$ (dipende dalla configurazione):**
+  * **Nello stadio invertente:** poiché tra $v^-$ e massa si trovano in parallelo $R_{id}$ e la resistenza riflessa di $R_2$ ridotta dall'effetto Miller ($R_2/(1+A_0)$), risulta:
 
 $$
-f_{3\text{dB}} = \text{GBW} \cdot \beta = \frac{\text{GBW}}{1 + R_2/R_1} \implies \left(1 + \frac{R_2}{R_1}\right) f_{3\text{dB}} = \text{GBW}
+R_{in} = R_1 + \left(\frac{R_2}{1 + A_0} \parallel R_{id}\right) \approx R_1
 $$
 
-Poiché la banda è governata dal guadagno d'anello $T(jf) = A(jf)\beta$, il limite $f_{3\text{dB}}$ dipende sempre dal fattore $1/\beta = 1 + R_2/R_1$ sia nella configurazione non invertente sia in quella invertente (mai dal solo rapporto $|R_2/R_1|$). Per esempio, un invertente a guadagno $-1$ ($R_1 = R_2$) ha $1/\beta = 2$ e quindi una banda pari a $\text{GBW}/2$, metà di quella di un buffer ($1/\beta = 1$, banda $\text{GBW}$).
+  * **Nello stadio non invertente ([la figura](#fig-opamp-real-io) a destra):** la corrente di prova $i_x$ attraversa in serie $R_{id}$ e il parallelo $R_1 \parallel R_2$; tuttavia la retroazione mantiene $v_1 \approx \beta v_o$, riducendo $v_d = v_x / (1 + T)$ e quindi moltiplicando l'impedenza vista dalla sorgente proprio di $(1 + T)$:
 
-*Verifica numerica:* un Op-Amp con $A_0 = 10^4$ e $\text{GBW} = 2\,\text{MHz}$ configurato con $R_1 = 1\,\text{k}\Omega$ e $R_2 = 49\,\text{k}\Omega$ ha $\beta = 1/50 = 0.02$ e $T = 10^4 \cdot 0.02 = 200$: nello stadio non invertente il guadagno reale vale $10\,000 / 201 \approx 49.75$ (errore dello $0.5\%$) e la banda utile si estende fino a $f_{3\text{dB}} = 2\,\text{MHz} / 50 = 40\,\text{kHz}$.
+$$
+R_{in} = \left[ R_{id} + (R_1 \parallel R_2) \right](1 + \beta A_0) \approx R_{id}(1 + T)
+$$
 
-<StepCheck client:load lang="it" mode="choice" prompt="In uno stadio invertente con $R_1 = 10\,\text{k}\Omega$ e $R_2 = 30\,\text{k}\Omega$ ($|A_v| = 3$), quanto vale la frequenza di taglio $f_{3\text{dB}}$ in funzione di $\text{GBW}$?" options={["$\\text{GBW} / 3$, perché il modulo del guadagno di segnale è $3$", "$\\text{GBW} / 4$, perché la banda dipende dal guadagno di rumore $1/\\beta = 1 + R_2/R_1 = 4$", "$3 \\cdot \\text{GBW}$, perché la retroazione moltiplica sempre la banda", "$\\text{GBW}$, perché lo stadio invertente è a massa virtuale"]} correctIndex={1} explanation="Il fattore di retroazione dell'anello è $\beta = R_1 / (R_1 + R_2) = 1/4$, quindi $1/\beta = 1 + R_2/R_1 = 4$ e $f_{3\text{dB}} = \text{GBW} \cdot \beta = \text{GBW}/4$." />
+| Parametro | Stadio Invertente Reale | Stadio Non Invertente Reale |
+| :--- | :--- | :--- |
+| **Guadagno $A_v$** | $-\frac{R_2}{R_1}\left(\frac{T}{1+T}\right) \approx -\frac{R_2}{R_1}$ | $\left(1 + \frac{R_2}{R_1}\right)\left(\frac{T}{1+T}\right) \approx 1 + \frac{R_2}{R_1}$ |
+| **Resistenza $R_{in}$** | $R_1 + \left(\frac{R_2}{1+A_0} \parallel R_{id}\right) \approx R_1$ | $\approx R_{id}(1 + T)$ |
+| **Resistenza $R_{out}$** | $\approx \frac{R_o}{1 + T}$ | $\approx \frac{R_o}{1 + T}$ |
+| **Errore $\text{FGE}$** | $\frac{1}{1 + T} \approx \frac{1}{T}$ | $\frac{1}{1 + T} \approx \frac{1}{T}$ |
 
-<Divider label="2 · Errori Statici DC e Modo Comune" />
+*Verifica numerica:* per uno stadio invertente con $R_1 = R_2 = 1\,\text{k}\Omega$ ($\beta = 1/2$), $A_0 = 2 \times 10^4$ e $R_o = 200\,\Omega$, il guadagno d'anello vale $T = 10^4$: l'errore di guadagno è $\text{FGE} \approx 10^{-4}$ ($0.01\%$) e la resistenza d'uscita crolla da $200\,\Omega$ a $R_{out} \approx 200 / 10^4 = 20\,\text{m}\Omega$.
 
-### Asimmetrie dello Stadio Differenziale d'Ingresso
+<StepCheck client:load lang="it" mode="choice" prompt="In uno stadio invertente ($R_1 = 1\,\text{k}\Omega$, $R_2 = 10\,\text{k}\Omega$) sostituiamo la resistenza $R_2 = 1\,\text{k}\Omega$ precedente mantenendo lo stesso Op-Amp ($R_o = 200\,\Omega$, $A_0$ costante). Come varia la resistenza d'uscita ad anello chiuso $R_{out}$?" options={["Diminuisce di circa 5.5 volte perché il guadagno di segnale è aumentato", "Aumenta di circa 5.5 volte perché $\\beta = R_1/(R_1+R_2)$ passa da $1/2$ a $1/11$, riducendo $T = \\beta A_0$", "Rimane identica a $R_o$ perché dipende solo dallo stadio interno", "Diventa uguale a $R_2$"]} correctIndex={1} explanation="La resistenza d'uscita vale $R_{out} \approx R_o / (1 + \beta A_0)$: aumentando $R_2$, il fattore di retroazione $\beta$ scende da $1/2$ a $1/11$, $T$ diminuisce e quindi $R_{out}$ cresce proporzionalmente (circa $200\,\text{m}\Omega$ invece di $20\,\text{m}\Omega$)." />
 
-Le tolleranze di fabbricazione tra i due rami dello stadio differenziale d'ingresso producono tre errori in continua: la **tensione di offset** $V_{OS}$ (lo sbilanciamento equivalente necessario ad azzerare l'uscita), le **correnti di polarizzazione** $I_{B1}, I_{B2}$ assorbite dai morsetti d'ingresso e una reiezione finita del modo comune ($\text{CMRR}$).
+<Divider label="2 · Errori Statici DC (Offset) e Modo Comune (CMRR)" />
 
-Mentre l'errore dovuto a $V_{OS}$ viene sempre moltiplicato per il guadagno di rumore $(1 + R_2/R_1)$, l'errore prodotto dalla componente media $I_B$ può essere cancellato inserendo sul morsetto non invertente un resistore $R_3 = R_1 \parallel R_2$, così che entrambi gli ingressi vedano la stessa resistenza equivalente in continua verso massa e il residuo dipenda dalla sola corrente di offset $I_{OS}$.
+### Imperfezioni dello Stadio Differenziale d'Ingresso
 
-### Teoria — Tensione di Offset, Correnti di Bias e CMRR
+Le tolleranze costruttive tra i due transistori dello stadio differenziale d'ingresso producono errori in continua: principalmente la **tensione di offset** $V_{OS}$ (oltre a piccole correnti continue di polarizzazione $I_{B1}, I_{B2}$ e corrente di offset $I_{OS}$ che nei datasheet accompagnano la polarizzazione interna) e una reiezione imperfetta del segnale di modo comune (**$\text{CMRR}$**).
 
-Le asimmetrie microscopiche tra i due transistori dello stadio differenziale d'ingresso producono tre imperfezioni statiche distinte, che si analizzano separatamente per sovrapposizione spegnendo i generatori di segnale ($v_{in} = 0$).
+Poiché $V_{OS}$ ha natura statistica con segno incognito, la si modella come un generatore DC in serie a un ingresso e la si misura in retroazione negativa; per il $\text{CMRR}$ si scompongono due segnali generici nella loro differenza ($v_{id}$) e nella loro media ($v_{icm}$).
 
-#### Tensione di Offset ($V_{OS}$) e Guadagno di Rumore
+### Teoria — Tensione di Offset ($V_{OS}$) e Rapporto di Reiezione ($\text{CMRR}$)
 
-La **tensione di offset d'ingresso ($V_{OS}$)** — tipicamente da qualche decina di microvolt a pochi millivolt — rappresenta la differenza di tensione che occorrerebbe applicare tra $v^+$ e $v^-$ per riportare esattamente a zero l'uscita. Si modella come un piccolo generatore di tensione continua di valore $\pm V_{OS}$ (di segno incognito) posto in serie al morsetto non invertente.
+#### Tensione di Offset d'Ingresso ($V_{OS}$) e Misura
 
-A ingresso di segnale spento ($v_{in} = 0$, cioè l'ingresso di $R_1$ a massa nell'invertente o l'ingresso $+$ a massa nel non invertente), il generatore $\pm V_{OS}$ si trova sempre collegato sul morsetto $+$, mentre $R_1$ e $R_2$ formano il partitore di retroazione sul morsetto $-$ ([la figura](#fig-opamp-vos-model)). Pertanto, in **entrambe** le configurazioni, $V_{OS}$ viene amplificato dal **guadagno di rumore** $1/\beta = 1 + R_2/R_1$:
+Quando entrambi gli ingressi di un Op-Amp reale vengono collegati allo stesso potenziale ($v^+ = v^- = 0\,\text{V}$), l'uscita in continua $V_O$ non è esattamente nulla a causa del *mismatch* tra i transistori dello stadio differenziale d'ingresso. Si definisce **tensione di offset equivalente d'ingresso** ($V_{OS}$) la tensione continua che occorrerebbe applicare tra i due morsetti per annullare l'uscita:
+
+$$
+V_{OS} = \left. \frac{V_O}{A_0} \right|_{v^+ = v^- = 0} \implies v_o = A_0(v_{id} + V_{OS})
+$$
+
+Poiché l'offset deriva da variazioni statistiche di processo (tipicamente qualche millivolt, fino a $< 0.25\,\text{mV}$ nei dispositivi con *trimming* interno), il segno di $V_{OS}$ non è noto a priori e i datasheet ne forniscono il valore massimo di caso peggiore. Di conseguenza si modella collegando un generatore DC $\pm V_{OS}$ in serie a uno dei morsetti (tipicamente sul morsetto $+$) di un Op-Amp ideale privo di offset.
+
+**Come si misura $V_{OS}$?** Non si può misurare ad anello aperto corto-circuitando i morsetti a massa, perché l'enorme guadagno $A_0$ porterebbe subito l'uscita in saturazione. Si chiude quindi l'Op-Amp in retroazione negativa con ingresso esterno spento ($v_{in} = 0$, [la figura](#fig-opamp-vos-model)):
+* **Connessione a buffer (inseguitore di tensione):** l'uscita replica direttamente l'offset ($V_O = \pm V_{OS}$).
+* **Connessione non invertente (utile se $V_{OS}$ è molto piccolo):** l'offset viene amplificato del guadagno noto $(1 + R_2/R_1)$, producendo $V_O = \pm \left(1 + \frac{R_2}{R_1}\right)V_{OS}$; leggendo $V_O$ (ad es. con guadagno $100$) e dividendo per tale guadagno si ricava con precisione $V_{OS}$.
+
+Per sovrapposizione degli effetti, in **qualsiasi** circuito basato su $R_1$ e $R_2$ (sia non invertente sia invertente, perché spegnendo $v_{in}$ la topologia vista da $V_{OS}$ è identica), l'errore DC prodotto in uscita da $V_{OS}$ vale sempre:
 
 $$
 V_{o,OS} = \pm \left( 1 + \frac{R_2}{R_1} \right) V_{OS}
 $$
 
 <figure id="fig-opamp-vos-model" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-opamp-vos-model.svg" alt="Circuito equivalente per la tensione di offset V_OS con ingresso di segnale a massa." />
-  <figcaption>A ingresso spento ($v_{in} = 0$), il generatore equivalente $\pm V_{OS}$ sul morsetto non invertente vede sempre la configurazione non invertente di guadagno $(1 + R_2/R_1)$.</figcaption>
+  <img src="/dynamic-courses/diagrams/elettronica/fig-opamp-vos-model.svg" alt="Modello e misura della tensione di offset V_OS mediante buffer unitario e configurazione non invertente con ingresso a massa." />
+  <figcaption>Misura e modello dell'offset: il generatore equivalente $\pm V_{OS}$ in serie al morsetto $+$ produce $V_O = \pm V_{OS}$ nel buffer e $V_O = \pm(1 + R_2/R_1)V_{OS}$ nello stadio retroazionato.</figcaption>
 </figure>
 
-Ecco perché, progettando uno stadio con guadagno elevato, un piccolo offset d'ingresso di $2\,\text{mV}$ può generare decine o centinaia di millivolt di errore continuo in uscita.
+#### Segnali Differenziali, Modo Comune e $\text{CMRR}$
 
-#### Correnti di Polarizzazione ($I_B$) e Compensazione con $R_3$
-
-I transistori dello stadio d'ingresso richiedono piccole correnti continue di polarizzazione entranti (o uscenti) dai due morsetti, indicate con $I_{B1}$ (sul morsetto $+$) e $I_{B2}$ (sul morsetto $-$). Nei datasheet si forniscono la **corrente di bias media** $I_B$ e la **corrente di offset** $I_{OS}$ (tipicamente circa dieci volte più piccola di $I_B$):
+Un amplificatore differenziale pilotato da due generiche tensioni $v_1$ (sul morsetto $-$) e $v_2$ (sul morsetto $+$) è lineare: invece di studiare $v_1$ e $v_2$ separatamente, conviene scomporli nella combinazione lineare di un **segnale differenziale** $v_{id}$ e di un **segnale di modo comune** $v_{icm}$ ([la figura](#fig-opamp-cmrr-decomp)):
 
 $$
-I_B = \frac{I_{B1} + I_{B2}}{2}, \qquad I_{OS} = |I_{B1} - I_{B2}|
+v_{id} = v_2 - v_1, \qquad v_{icm} = \frac{v_1 + v_2}{2} \iff v_1 = v_{icm} - \frac{1}{2}v_{id}, \qquad v_2 = v_{icm} + \frac{1}{2}v_{id}
 $$
 
-Vediamo cosa accade a segnale spento ($v_{in} = 0$, $V_{OS} = 0$) in uno stadio invertente (o non invertente):
-
-1. **Senza compensazione ($v^+$ collegato direttamente a massa):** la corrente $I_{B1}$ scarica direttamente verso massa senza produrre cadute ($v^+ = 0\,\text{V}$), quindi per il corto virtuale $v^- = 0\,\text{V}$. Di conseguenza su $R_1$ (che ha $0\,\text{V}$ a entrambi i capi) non scorre corrente, e tutta la corrente $I_{B2}$ deve essere fornita dall'uscita attraverso $R_2$, generando in uscita un errore continuo proporzionale a $I_B$:
-
-$$
-V_{o,I_B} = \pm R_2 I_{B2} \approx \pm R_2 I_B
-$$
-
-2. **Con resistore di compensazione $R_3$ sul morsetto $+$ ([la figura](#fig-opamp-bias-compensation)):** inseriamo un resistore $R_3$ tra il morsetto $+$ e massa. La corrente $I_{B1}$ che scorre in $R_3$ crea sul morsetto non invertente una caduta negativa $v^+ = -R_3 I_{B1}$ (assumendo correnti entranti). Questo potenziale viene amplificato verso l'uscita con il guadagno non invertente $(1 + R_2/R_1)$, producendo il contributo $+ (1 + R_2/R_1)(-R_3 I_{B1})$. Sommando algebricamente il contributo di $I_{B2}$ ($+R_2 I_{B2}$):
-
-$$
-V_{o,bias} = R_2 I_{B2} - R_3 \left(1 + \frac{R_2}{R_1}\right) I_{B1}
-$$
-
-<figure id="fig-opamp-bias-compensation" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-opamp-bias-compensation.svg" alt="Circuito per la compensazione degli errori indotti dalle correnti di polarizzazione mediante il resistore R_3 = R_1 ∥ R_2." />
-  <figcaption>Circuito per la compensazione degli errori indotti dalle correnti di polarizzazione mediante il resistore $R_3 = R_1 \parallel R_2$.</figcaption>
+<figure id="fig-opamp-cmrr-decomp" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-opamp-cmrr-decomp.svg" alt="Scomposizione di due tensioni generiche v1 e v2 nella somma di un generatore di modo comune v_icm e due generatori differenziali -v_id/2 e +v_id/2." />
+  <figcaption>Scomposizione equivalente a T: qualsiasi coppia $(v_1, v_2)$ equivale a una sorgente comune $v_{icm}$ più una componente puramente differenziale $\mp v_{id}/2$.</figcaption>
 </figure>
 
-Scegliendo $R_3$ uguale alla resistenza equivalente vista dal morsetto invertente verso massa in continua, ovvero il parallelo $R_3 = R_1 \parallel R_2 = \frac{R_1 R_2}{R_1 + R_2}$, il fattore davanti a $I_{B1}$ si semplifica esattamente in $R_2$:
+Un Op-Amp reale amplifica il segnale differenziale con guadagno $A_0$ e, in misura molto minore ma non nulla, amplifica anche la componente di modo comune con un guadagno parassita $A_{cm}$:
 
 $$
-R_3 \left(1 + \frac{R_2}{R_1}\right) = \frac{R_1 R_2}{R_1 + R_2} \cdot \frac{R_1 + R_2}{R_1} = R_2
+v_o = A_0 v_{id} + A_{cm} v_{icm} = A_0 \left( v_{id} + \frac{v_{icm}}{\text{CMRR}} \right)
 $$
 
-La componente media comune $I_B$ si cancella esattamente e l'errore d'uscita residuo si riduce di circa un ordine di grandezza, dipendendo dalla sola differenza $I_{OS}$:
+La bontà con cui il dispositivo respinge i disturbi comuni rispetto al segnale utile è espressa dal **Common-Mode Rejection Ratio ($\text{CMRR}$)**, spesso espresso in decibel:
 
 $$
-V_{o,\text{residuo}} = R_2 (I_{B2} - I_{B1}) = \pm R_2 I_{OS}
+\text{CMRR} = \left| \frac{A_0}{A_{cm}} \right|, \qquad \text{CMRR}_{\text{dB}} = 20 \log_{10} \left| \frac{A_0}{A_{cm}} \right| \quad [\text{dB}]
 $$
 
-<Callout type="tip" title="Quando Serve $R_3$: Op-Amp BJT contro CMOS">
-
-Negli Op-Amp con stadio d'ingresso a **BJT**, la corrente di base $I_B$ vale decine o centinaia di nanoampere: il resistore $R_3 = R_1 \parallel R_2$ riduce sensibilmente l'errore DC. Negli Op-Amp moderni a **MOSFET (CMOS)**, invece, il Gate è isolato dall'ossido e $I_B$ è inferiore al picoampere: in questi dispositivi l'effetto di $I_B$ è trascurabile e conviene collegare il morsetto $+$ direttamente a massa senza aggiungere rumore termico di $R_3$.
-
-</Callout>
-
-#### Rapporto di Reiezione di Modo Comune (CMRR)
-
-In un Op-Amp reale l'uscita è leggermente sensibile anche alla componente media dei due ingressi, chiamata **tensione di modo comune** $v_{cm} = \frac{v^+ + v^-}{2}$:
-
-$$
-v_o = A_0 (v^+ - v^-) + A_{cm} v_{cm}
-$$
-
-La capacità dell'Op-Amp di respingere il modo comune rispetto al segnale differenziale si esprime in decibel tramite il **Common-Mode Rejection Ratio ($\text{CMRR}$)**:
-
-$$
-\text{CMRR} = 20 \log_{10} \left| \frac{A_0}{A_{cm}} \right| \quad [\text{dB}]
-$$
-
-Una conseguenza progettuale importante distingue le due topologie base ([la figura](#fig-opamp-cmrr-input)): nello stadio **invertente**, entrambi gli ingressi rimangono alla massa virtuale ($v^+ = v^- = 0\,\text{V}$), quindi $v_{cm} = 0$ e l'errore da $\text{CMRR}$ finito è **nullo**. Nello stadio **non invertente** e nel **buffer**, invece, entrambi gli ingressi oscillano insieme al segnale ($v_{cm} = v_{in}$), introducendo in ingresso un piccolo errore equivalente pari a $v_{in} / 10^{\text{CMRR}/20}$.
+**Confronto tra le due topologie ([la figura](#fig-opamp-cmrr-input)):** nello stadio **invertente** entrambi i morsetti restano fermi a $0\,\text{V}$ (massa virtuale), quindi $v_{icm} = 0$ e il $\text{CMRR}$ finito non introduce errori. Nello stadio **non invertente** e nel **buffer**, invece, entrambi gli ingressi oscillano insieme al segnale ($v_{icm} \approx v_{in}$), introducendo un errore equivalente in ingresso pari a $v_{in} / \text{CMRR}$.
 
 <figure id="fig-opamp-cmrr-input" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-opamp-cmrr-input.svg" alt="Confronto della tensione di modo comune negli ingressi dello stadio invertente e dello stadio non invertente o buffer." />
-  <figcaption>Nello stadio invertente i morsetti restano fermi a $0\,\text{V}$ ($v_{cm} = 0$); nel non invertente e nel buffer entrambi gli ingressi oscillano insieme a $v_{in}$ ($v_{cm} = v_{in}$).</figcaption>
+  <figcaption>Nello stadio invertente i morsetti restano fermi a $0\,\text{V}$ ($v_{icm} = 0$); nel non invertente e nel buffer entrambi gli ingressi oscillano insieme a $v_{in}$ ($v_{icm} = v_{in}$).</figcaption>
 </figure>
 
-*Verifica numerica:* con $R_1 = 10\,\text{k}\Omega$, $R_2 = 90\,\text{k}\Omega$ ($1 + R_2/R_1 = 10$) e un Op-Amp BJT avente $V_{OS} = 2.0\,\text{mV}$, $I_B = 100\,\text{nA}$ e $I_{OS} = 10\,\text{nA}$, l'offset contribuisce con $|V_{o,OS}| = 10 \cdot 2.0\,\text{mV} = 20.0\,\text{mV}$. Senza $R_3$, $I_B$ aggiungerebbe $90\,\text{k}\Omega \cdot 100\,\text{nA} = 9.0\,\text{mV}$; inserendo $R_3 = 10\,\text{k}\Omega \parallel 90\,\text{k}\Omega = 9.0\,\text{k}\Omega$, il contributo delle correnti scende a $90\,\text{k}\Omega \cdot 10\,\text{nA} = 0.90\,\text{mV}$.
+<StepCheck client:load lang="it" mode="choice" prompt="In laboratorio vuoi misurare con precisione la tensione di offset $V_{OS} \approx 1\,\text{mV}$ di un Op-Amp reale usando un voltmetro che legge comodamente decine di millivolt. Quale circuito monti?" options={["Lasci l'Op-Amp ad anello aperto con entrambi gli ingressi a massa", "Chiudi l'Op-Amp in configurazione non invertente con $R_1 = 1\\,\\text{k}\\Omega$, $R_2 = 99\\,\\text{k}\\Omega$ e l'ingresso $+$ a massa, poi dividi l'uscita letta per $100$", "Usi un amplificatore invertente senza resistore di retroazione", "Cortocircuiti l'uscita verso massa"]} correctIndex={1} explanation="Ad anello aperto l'Op-Amp saturerebbe subito; chiudendolo in configurazione non invertente con ingresso a massa e guadagno $1 + R_2/R_1 = 100$, l'uscita vale $V_O = \pm 100\,V_{OS} \approx \pm 100\,\text{mV}$, facilmente leggibile e proporzionale a $V_{OS}$." />
 
-<StepCheck client:load lang="it" mode="choice" prompt="In uno stadio invertente con $R_1 = 10\,\text{k}\Omega$ e $R_2 = 90\,\text{k}\Omega$, perché l'aggiunta di $R_3 = R_1 \parallel R_2$ sul morsetto $+$ elimina l'errore dovuto alla corrente media di polarizzazione $I_B$?" options={["Perché $R_3$ blocca fisicamente il passaggio della corrente $I_{B1}$ nel morsetto non invertente", "Perché $R_3$ fa vedere al morsetto $+$ la stessa resistenza equivalente in continua vista dal morsetto $-$, così le cadute uguali dovute a $I_B$ si sottraggono all'uscita", "Perché $R_3$ raddoppia il guadagno ad anello aperto $A_0$ annullando $V_{OS}$", "Perché $R_3$ trasforma la corrente di offset $I_{OS}$ in una tensione alternata"]} correctIndex={1} explanation="La corrente $I_{B1}$ su $R_3 = R_1 \parallel R_2$ crea una tensione su $v^+$ che, moltiplicata per $(1 + R_2/R_1)$, produce $-R_2 I_{B1}$ in uscita, cancellando il termine $+R_2 I_{B2}$ per la parte media $I_B$ e lasciando solo $\pm R_2 I_{OS}$." />
+<Divider label="3 · Banda Passante (GBW) e Limiti di Grande Segnale" />
 
-<Divider label="3 · Slew-Rate e Limiti di Grande Segnale" />
+### Limiti Lineari di Piccolo Segnale e Non Lineari di Grande Segnale
 
-### Limitazione di Corrente nella Risposta a Grande Segnale
+Le capacità interne dei transistori che compongono l'Op-Amp introducono un **polo dominante** a bassa frequenza che rende la risposta ad anello aperto di tipo passa-basso a singolo polo, garantendo la stabilità in retroazione. Chiudendo l'anello, il guadagno scende a $1/\beta$ mentre la banda si amplia esattamente dello stesso fattore, conservando costante il **prodotto guadagno-banda ($\text{GBW} = \omega_T$)**.
 
-La banda $f_{3\text{dB}}$ descrive il comportamento lineare di piccolo segnale. Quando però si applica un gradino ampio o una sinusoide ad alta ampiezza e frequenza, l'errore differenziale istantaneo satura lo stadio d'ingresso, che riesce a erogare soltanto la propria corrente massima costante $I_{\max}$ sul condensatore di compensazione interno $C_c$.
+Per segnali di grande ampiezza intervengono invece due limiti non lineari distinti dalla banda lineare: il tetto delle tensioni/correnti massime erogabili e la massima pendenza d'uscita, lo ***Slew-Rate* ($SR$)**, che deforma le sinusoidi rapide in onde triangolari oltre la banda a piena potenza $f_M$.
 
-Di conseguenza la derivata temporale dell'uscita non può superare un tetto fisico lineare detto **Slew-Rate** ($SR = I_{\max}/C_c$): invece di attenuarsi linearmente mantenendo la forma d'onda, i segnali sinusoidali troppo ampi e veloci vengono distorti in rampe triangolari a pendenza costante $\pm SR$.
+### Teoria — Risposta a Singolo Polo ($\text{GBW}$) e Slew-Rate ($SR$)
 
-### Teoria — Origine Fisica dello Slew-Rate e Banda a Piena Potenza
+#### Modello Open-Loop a Singolo Polo e Prodotto Guadagno-Banda ($\text{GBW}$)
 
-La frequenza di taglio $f_{3\text{dB}}$ descrive correttamente solo il regime di **piccolo segnale**, in cui tutti i transistori interni lavorano in zona lineare. Quando invece applichiamo un gradino ampio o una sinusoide di grande ampiezza e alta frequenza, l'errore differenziale momentaneo $(v^+ - v^-)$ diventa grande e porta in completa saturazione lo stadio differenziale d'ingresso.
-
-#### Origine Fisica dello Slew-Rate ($SR$)
-
-In questa condizione di sovraccarico, lo stadio differenziale devia tutta la propria corrente di coda massima $I_{\max}$ (un valore costante fissato dalla polarizzazione interna del chip) per caricare o scaricare il condensatore interno di compensazione $C_c$. Per la legge costitutiva del condensatore $i_C = C_c \frac{dv_o}{dt}$, la derivata temporale della tensione d'uscita non può superare un limite fisico massimo chiamato **Slew-Rate ($SR$)**, misurato tipicamente in $\text{V/}\mu\text{s}$:
+Per garantire che il circuito resti stabile quando viene chiuso in retroazione negativa, gli Op-Amp general-purpose sono compensati internamente per avere un guadagno DC elevato $A_0$ e un unico **polo dominante** a bassa pulsazione $\omega_B$ (tipicamente poche decine o centinaia di hertz, corrispondenti a $f_b = \omega_B/(2\pi)$):
 
 $$
-SR = \max \left| \frac{dv_o(t)}{dt} \right| = \frac{I_{\max}}{C_c} \quad [\text{V/}\mu\text{s}]
+A(s) = \frac{A_0}{1 + \frac{s}{\omega_B}}
 $$
 
-#### Distorsione Triangolare e Banda a Piena Potenza ($f_M$)
-
-Consideriamo ora un segnale sinusoidale desiderato in uscita di ampiezza di picco $V_p$ e frequenza $f$:
+Oltre $\omega_B$, il guadagno ad anello aperto scende con pendenza costante di $-20\,\text{dB/decade}$ fino ad attraversare l'asse a $0\,\text{dB}$ (modulo $|A(j\omega_T)| = 1$) alla **pulsazione di guadagno unitario** (*unity-gain frequency*) $\omega_T$:
 
 $$
-v_o(t) = V_p \sin(2\pi f t)
+1 = |A(j\omega_T)| = \frac{A_0}{\sqrt{1 + (\omega_T/\omega_B)^2}} \approx \frac{A_0}{\omega_T / \omega_B} \implies \omega_T = A_0 \omega_B = \text{GBW}
 $$
 
-La sua pendenza istantanea vale $\frac{dv_o}{dt} = 2\pi f V_p \cos(2\pi f t)$ e raggiunge il proprio massimo al passaggio per lo zero, dove vale $2\pi f V_p$. Affinché l'Op-Amp riesca a inseguire fedelmente la sinusoide senza entrare in limitazione di velocità, questa pendenza massima non deve superare lo *Slew-Rate*:
+Il prodotto $\text{GBW} = A_0 f_b$ (in $\text{Hz}$, spesso indicato direttamente sui datasheet come $f_T$) è il **prodotto guadagno-banda** costante dell'amplificatore ([la figura](#fig-opamp-bode)).
+
+<figure id="fig-opamp-bode" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-opamp-bode.svg" alt="Diagramma di Bode dell'Op-Amp che illustra il trade-off guadagno-banda costante (GBW)." />
+  <figcaption>Diagramma di Bode dell'Op-Amp: il guadagno ad anello chiuso scende a $1/\beta$ e la frequenza di taglio si estende fino a $f_{3\text{dB}} = \text{GBW} \cdot \beta$.</figcaption>
+</figure>
+
+Inserendo $A(s)$ nella formula generale della retroazione negativa $A_v(s) = \frac{A(s)}{1 + \beta A(s)}$, anche lo stadio ad anello chiuso conserva una risposta a singolo polo:
+
+$$
+A_v(s) = \frac{\frac{A_0}{1 + \beta A_0}}{1 + \frac{s}{(1 + \beta A_0)\omega_B}} = \frac{A_v(0)}{1 + \frac{s}{\omega_H}}
+$$
+
+Il guadagno DC scende a $A_v(0) \approx 1/\beta$, mentre la banda superiore si estende di un fattore $(1 + \beta A_0) \approx \beta A_0$:
+
+$$
+\omega_H = (1 + \beta A_0)\omega_B \approx \beta \omega_T \implies f_{3\text{dB}} = \text{GBW} \cdot \beta = \frac{\text{GBW}}{1 + R_2/R_1}
+$$
+
+Quindi $A_v(0)\,\omega_H = A_0 \omega_B = \omega_T$: anche ad anello chiuso il prodotto tra il guadagno di rumore $1/\beta$ e la banda $f_{3\text{dB}}$ resta costante e pari a $\text{GBW}$, sia nella configurazione non invertente sia in quella invertente (per esempio, uno stadio invertente a guadagno $-1$ ha $\beta = 1/2$ e banda $\text{GBW}/2$, metà del buffer che ha $\beta = 1$).
+
+#### Limiti di Escursione e *Slew-Rate* ($SR$)
+
+Quando le ampiezze crescono emergono limiti fisici non lineari indipendenti dal modello lineare:
+* **Escursione massima di tensione e corrente:** la tensione d'uscita resta confinata tra le alimentazioni ($-V_{EE}$ e $+V_{CC}$, spesso con un margine di $1\text{--}2\,\text{V}$ dai rail nei dispositivi non *rail-to-rail*) e l'uscita non può erogare oltre la massima corrente di corto circuito del datasheet.
+* **Slew-Rate ($SR$):** a causa delle capacità interne e della corrente finita disponibile per caricarle, un Op-Amp reale limita la massima velocità di variazione temporale della tensione d'uscita:
+
+$$
+SR = \left. \frac{dv_o}{dt} \right|_{\max} \quad [\text{V/}\mu\text{s}]
+$$
+
+Applicando un gradino ampio a un buffer ([la figura](#fig-opamp-slew-rate) a sinistra), invece di rispondere con una curva esponenziale lineare l'uscita sale lungo una rampa rettilinea di pendenza costante pari a $SR$.
+
+<figure id="fig-opamp-slew-rate" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-opamp-slew-rate.svg" alt="Risposta al gradino limitata a pendenza costante SR su un buffer (sinistra) e distorsione triangolare di una sinusoide oltre f_M (destra)." />
+  <figcaption>Effetti dello *Slew-Rate*: rampa a pendenza costante $SR$ in risposta al gradino (sinistra) e deformazione triangolare di una sinusoide quando $2\pi f V_p \gt SR$ (destra).</figcaption>
+</figure>
+
+#### Banda a Piena Potenza ($f_M$) e Distorsione Triangolare
+
+Per una sinusoide d'uscita desiderata $v_o(t) = V_p \sin(2\pi f t)$, la pendenza istantanea vale $2\pi f V_p \cos(2\pi f t)$ e raggiunge il valore massimo $2\pi f V_p$ nell'attraversamento per lo zero. Affinché non compaia distorsione non lineare a rampa triangolare ([la figura](#fig-opamp-slew-rate) a destra), deve valere:
 
 $$
 2\pi f V_p \le SR \implies f \le f_M = \frac{SR}{2\pi V_p}
 $$
 
-La frequenza limite $f_M$ prende il nome di **banda a piena potenza** (*full-power bandwidth*): è la massima frequenza alla quale l'amplificatore può erogare una sinusoide di ampiezza $V_p$ priva di **distorsione triangolare**. Se si supera $f_M$, l'uscita insegue la sinusoide con segmenti rettilinei di pendenza $\pm SR$, trasformandola progressivamente in un'onda triangolare di ampiezza ridotta ([la figura](#fig-opamp-slew-rate)).
+La frequenza $f_M$ è la **banda a piena potenza** (*full-power bandwidth*): per ampiezze $V_p$ più piccole della piena scala $V_o^{\max}$, il circuito regge frequenze proporzionalmente maggiori prima di distorcere ($\omega \le \frac{V_o^{\max}}{V_p}\omega_M$). A differenza della banda lineare $f_{3\text{dB}} = \text{GBW}\cdot\beta$ (che attenua la sinusoide di $-20\,\text{dB/dec}$ senza deformarla e non dipende dall'ampiezza), lo *Slew-Rate* è un limite **non lineare** che dipende dal prodotto $f \cdot V_p$.
 
-<figure id="fig-opamp-slew-rate" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-opamp-slew-rate.svg" alt="Meccanismo fisico interno dello Slew-Rate (corrente I_max sul condensatore C_c) e distorsione triangolare nel tempo." />
-  <figcaption>Origine fisica dello *Slew-Rate* ($SR = I_{\max}/C_c$ nello stadio interno) e conseguente distorsione triangolare di una sinusoide quando $2\pi f V_p > SR$.</figcaption>
-</figure>
+*Verifica numerica:* un Op-Amp con $SR = 0.50\,\text{V/}\mu\text{s}$ e banda lineare $f_{3\text{dB}} = 100\,\text{kHz}$ deve erogare una sinusoide di picco $V_p = 5.0\,\text{V}$: la banda a piena potenza vale $f_M = \frac{0.50 \times 10^6\,\text{V/s}}{2\pi \cdot 5.0\,\text{V}} \approx 15.9\,\text{kHz}$, quindi molto prima dei $100\,\text{kHz}$ il segnale distorce in onda triangolare.
 
-#### Confronto tra Banda Lineare ($f_{3\text{dB}}$) e Banda a Piena Potenza ($f_M$)
-
-È fondamentale tenere concettualmente separati questi due limiti dinamici:
-* **Banda lineare ($f_{3\text{dB}} = \text{GBW} \cdot \beta$):** è un fenomeno **lineare** di piccolo segnale e **non dipende dall'ampiezza** del segnale; oltre $f_{3\text{dB}}$, una sinusoide si attenua di $-20\,\text{dB/decade}$ e si sfasa, ma rimane perfettamente sinusoidale.
-* **Slew-Rate ($f_M = SR / (2\pi V_p)$):** è un fenomeno **non lineare** di grande segnale e dipende inversamente dall'ampiezza di picco $V_p$; anche se $f < f_{3\text{dB}}$, un segnale troppo ampio e veloce oltre $f_M$ distorce in onda triangolare.
-
-*Verifica numerica:* un Op-Amp con $SR = 0.50\,\text{V/}\mu\text{s}$ e banda lineare di piccolo segnale $f_{3\text{dB}} = 100\,\text{kHz}$ deve erogare una sinusoide di picco $V_p = 5.0\,\text{V}$. La banda a piena potenza vale $f_M = \frac{0.50 \times 10^6\,\text{V/s}}{2\pi \cdot 5.0\,\text{V}} \approx 15.9\,\text{kHz}$: già molto prima dei $100\,\text{kHz}$ della banda lineare, un segnale da $5\,\text{V}$ subisce distorsione da *Slew-Rate*.
-
-<StepCheck client:load lang="it" mode="choice" prompt="Un amplificatore con $f_{3\text{dB}} = 200\,\text{kHz}$ eroga in uscita una sinusoide a $f = 50\,\text{kHz}$ di ampiezza $V_p = 5\,\text{V}$ che appare deformata in un'onda triangolare. Quale meccanismo sta limitando il circuito e quale rimedio risolve la distorsione?" options={["È un limite di banda lineare $f_{3\\text{dB}}$: occorre aumentare il guadagno ad anello chiuso", "È una limitazione di Slew-Rate ($f > f_M$): occorre ridurre l'ampiezza $V_p$, ridurre la frequenza o scegliere un Op-Amp con $SR$ maggiore", "È colpa della tensione di offset $V_{OS}$: occorre aggiungere il resistore $R_3$", "È un errore dovuto al CMRR finito: occorre passare allo stadio invertente"]} correctIndex={1} explanation="La distorsione triangolare a $f < f_{3\text{dB}}$ è la firma tipica del superamento dello Slew-Rate ($2\pi f V_p > SR$). Riducendo $V_p$ o impiegando un Op-Amp con $SR$ più alto si rientra sotto $f_M$." />
+<StepCheck client:load lang="it" mode="choice" prompt="In uno stadio invertente con $R_1 = 10\,\text{k}\Omega$ e $R_2 = 30\,\text{k}\Omega$ ($|A_v| = 3$), quanto vale la frequenza di taglio $f_{3\text{dB}}$ in funzione di $\text{GBW}$?" options={["$\\text{GBW} / 3$, perché il modulo del guadagno di segnale è $3$", "$\\text{GBW} / 4$, perché la banda dipende da $\\beta = R_1 / (R_1 + R_2) = 1/4$", "$3 \\cdot \\text{GBW}$, perché la retroazione moltiplica sempre la banda", "$\\text{GBW}$, perché lo stadio invertente è a massa virtuale"]} correctIndex={1} explanation="Il fattore di retroazione dell'anello è $\beta = R_1 / (R_1 + R_2) = 1/4$, quindi $1/\beta = 1 + R_2/R_1 = 4$ e $f_{3\text{dB}} = \text{GBW} \cdot \beta = \text{GBW}/4$." />
 
 <Divider label="4 · Sintesi" />
 
-| Non-Idealità | Categoria | Relazione Fondamentale | Effetto / Rimedio Progettuale |
-| :--- | :--- | :--- | :--- |
-| **Guadagno finito $A_0$** | Statica (DC) | $A_v = \frac{A_0}{1 + A_0 \beta} \approx \frac{1}{\beta}\left(1 - \frac{1}{A_0\beta}\right)$ | Errore statico relativo $\epsilon \approx 1/(A_0 \beta)$ |
-| **Offset di tensione $V_{OS}$** | Statica (DC) | $V_{o,OS} = \pm \left(1 + \frac{R_2}{R_1}\right) V_{OS}$ | Amplificato dal guadagno di rumore $1/\beta$ (anche nell'invertente) |
-| **Correnti di bias $I_B, I_{OS}$** | Statica (DC) | $V_{o,\text{residuo}} = \pm R_2 I_{OS}$ | Inserire $R_3 = R_1 \parallel R_2$ su $+$ negli Op-Amp BJT |
-| **CMRR finito** | Statica (DC) | $\text{CMRR} = 20\log_{10} \lvert A_0 / A_{cm} \rvert$ | Nullo nell'invertente ($v_{cm}=0$); attivo in non invertente/buffer |
-| **Banda finita ($\text{GBW}$)** | Dinamica (piccolo seg.) | $f_{3\text{dB}} = \text{GBW} \cdot \beta = \frac{\text{GBW}}{1 + R_2/R_1}$ | Attenuazione lineare ($-20\,\text{dB/dec}$); compromesso con $1/\beta$ |
-| **Slew-Rate ($SR$)** | Dinamica (grande seg.) | $SR = \frac{I_{\max}}{C_c},\; f_M = \frac{SR}{2\pi V_p}$ | Distorsione triangolare non lineare quando $2\pi f V_p > SR$ |
+| Non-Idealità | Relazione Fondamentale | Effetto Principale Ad Anello Chiuso |
+| :--- | :--- | :--- |
+| **Guadagno finito $A_0$** | $A_v = A_v^{\text{ideale}}\frac{T}{1 + T}$, $\text{FGE} \approx \frac{1}{T}$ | Scarto relativo $\approx 1/(\beta A_0)$ per invertente e non invertente |
+| **Impedenza d'uscita $R_o$** | $R_{out} \approx \frac{R_o}{1 + T}$ | Abbattuta di $(1+T)$ in entrambe le configurazioni |
+| **Impedenza d'ingresso $R_{id}$** | Inv.: $\approx R_1$; Non inv.: $\approx R_{id}(1 + T)$ | Moltiplicata per $(1+T)$ nello stadio non invertente |
+| **Offset $V_{OS}$** | $V_{o,OS} = \pm \left(1 + \frac{R_2}{R_1}\right) V_{OS}$ | Amplificato da $1/\beta$; si misura in buffer o non invertente |
+| **CMRR finito** | $\text{CMRR}_{\text{dB}} = 20\log_{10}\lvert A_0 / A_{cm} \rvert$ | Nullo nell'invertente ($v_{icm}=0$); attivo con $v_{icm}=v_{in}$ |
+| **Banda finita ($\text{GBW}$)** | $f_{3\text{dB}} = \text{GBW} \cdot \beta = \frac{\text{GBW}}{1 + R_2/R_1}$ | Attenuazione lineare ($-20\,\text{dB/dec}$); indipendente dall'ampiezza |
+| **Slew-Rate ($SR$)** | $SR = \left.\frac{dv_o}{dt}\right\|_{\max},\; f_M = \frac{SR}{2\pi V_p}$ | Rampa al gradino e distorsione triangolare oltre $f_M$ |
 
 ### Procedura di Verifica
 
-1. **Parametri di anello:** ricavare $\beta = \frac{R_1}{R_1 + R_2}$ e il guadagno di rumore $1/\beta = 1 + R_2/R_1$ (identici per invertente e non invertente).
-2. **Precisione e derive DC:** verificare $T = A_0 \beta \gg 1$ ($\epsilon \approx 1/T$) e sommare in modulo nel caso peggiore l'errore d'uscita dovuto a $V_{OS}$ e alle correnti di polarizzazione ($I_B$ oppure $I_{OS}$ se compensato con $R_3$).
-3. **Limiti dinamici:** confrontare la massima frequenza del segnale sia con la banda lineare $f_{3\text{dB}} = \text{GBW} \cdot \beta$ sia con la banda a piena potenza $f_M = SR / (2\pi V_p)$, prendendo il limite più restrittivo.
+1. **Parametri di anello:** ricavare $\beta = \frac{R_1}{R_1 + R_2}$, il guadagno di rumore $1/\beta = 1 + R_2/R_1$ e il guadagno d'anello $T = \beta A_0$ (identici per invertente e non invertente).
+2. **Precisione statica e impedenze:** verificare $\text{FGE} \approx 1/T$, $R_{out} \approx R_o / (1+T)$, $R_{in}$, e sommare in modulo l'errore DC di $V_{OS}$ (ed eventuale modo comune $v_{icm}/\text{CMRR}$ nel non invertente).
+3. **Limiti dinamici e di uscita:** confrontare la frequenza massima del segnale sia con la banda lineare $f_{3\text{dB}} = \text{GBW} \cdot \beta$ sia con la banda a piena potenza $f_M = SR / (2\pi V_p)$, verificando che l'ampiezza resti dentro l'escursione di tensione/corrente.
 
 <Callout type="warning" title="Errori Comuni">
 
-* **Usare $|R_2/R_1|$ al posto di $1 + R_2/R_1$ nello stadio invertente:** sia l'amplificazione di $V_{OS}$ sia il calcolo di $f_{3\text{dB}} = \text{GBW} \cdot \beta$ dipendono sempre dal guadagno di rumore $1/\beta = 1 + R_2/R_1$.
-* **Confondere banda lineare $f_{3\text{dB}}$ e banda a piena potenza $f_M$:** superare $f_{3\text{dB}}$ attenua una sinusoide mantenendone la forma; superare $f_M$ la deforma in un'onda triangolare anche molto sotto $f_{3\text{dB}}$.
+* **Usare $|R_2/R_1|$ al posto di $1 + R_2/R_1$ nello stadio invertente:** sia $\text{FGE}$ (tramite $\beta$) sia l'amplificazione di $V_{OS}$ e la banda $f_{3\text{dB}} = \text{GBW} \cdot \beta$ dipendono sempre da $1/\beta = 1 + R_2/R_1$.
+* **Confondere banda lineare $f_{3\text{dB}}$ e banda a piena potenza $f_M$:** superare $f_{3\text{dB}}$ attenua una sinusoide mantenendone la forma; superare $f_M$ la deforma in un'onda triangolare anche sotto $f_{3\text{dB}}$.
 
 </Callout>
 
 <Divider label="5 · Esercizi" />
 
-<Exercise client:load lang="it" id="ex-12-1" title="Esercizio 12.1 — Guadagno di Rumore nello Stadio Invertente" level="Base">
+<Exercise client:load lang="it" id="ex-12-1" title="Esercizio 12.1 — Stadio Invertente a Guadagno Finito, FGE e Banda" level="Base">
 
-Un amplificatore invertente ha $R_1 = 10\,\text{k}\Omega$ e $R_2 = 10\,\text{k}\Omega$, quindi il guadagno nominale sul segnale vale $A_v = -1$. Si impiega un Op-Amp con prodotto guadagno-banda $\text{GBW} = 1\,\text{MHz}$ e tensione di offset $V_{OS} = 2\,\text{mV}$.
+Un amplificatore invertente ha $R_1 = 10\,\text{k}\Omega$ e $R_2 = 10\,\text{k}\Omega$, quindi il guadagno ideale vale $A_v^{\text{ideale}} = -1$. Si impiega un Op-Amp con $A_0 = 10^4$, $\text{GBW} = 1\,\text{MHz}$ e tensione di offset $V_{OS} = 2\,\text{mV}$.
 
-<StepCheck client:load lang="it" mode="choice" prompt="Quanto valgono rispettivamente l'errore d'uscita $|V_{o,OS}|$ dovuto a $V_{OS}$ e la banda a $-3\,\text{dB}$ di questo stadio invertente?" options={["$|V_{o,OS}| = 2\\,\\text{mV}$ e $f_{3\\text{dB}} = 1\\,\\text{MHz}$, perché il guadagno in modulo è $1$", "$|V_{o,OS}| = 4\\,\\text{mV}$ e $f_{3\\text{dB}} = 500\\,\\text{kHz}$, perché il guadagno di rumore vale $1/\\beta = 1 + R_2/R_1 = 2$", "$|V_{o,OS}| = 0\\,\\text{mV}$ perché $v^+ = 0$, e $f_{3\\text{dB}} = 1\\,\\text{MHz}$", "$|V_{o,OS}| = 4\\,\\text{mV}$ e $f_{3\\text{dB}} = 2\\,\\text{MHz}$"]} correctIndex={1} explanation="Spegnendo l'ingresso $v_{in} = 0$, $V_{OS}$ e il guadagno d'anello $T = A_0\beta$ vedono la topologia non invertente con $1/\beta = 1 + R_2/R_1 = 2$: quindi $|V_{o,OS}| = 2 \cdot 2\,\text{mV} = 4\,\text{mV}$ e $f_{3\text{dB}} = \text{GBW}/2 = 500\,\text{kHz}$." />
+<StepCheck client:load lang="it" mode="choice" prompt="Quanto valgono rispettivamente l'errore frazionario $\text{FGE}$, l'errore d'uscita $|V_{o,OS}|$ e la banda a $-3\,\text{dB}$ di questo stadio invertente?" options={["$\\text{FGE} \\approx 10^{-4}$, $|V_{o,OS}| = 2\\,\\text{mV}$ e $f_{3\\text{dB}} = 1\\,\\text{MHz}$", "$\\text{FGE} \\approx 2 \\times 10^{-4}$, $|V_{o,OS}| = 4\\,\\text{mV}$ e $f_{3\\text{dB}} = 500\\,\\text{kHz}$, perché $\\beta = 1/2$", "$\\text{FGE} = 0$, $|V_{o,OS}| = 0\\,\\text{mV}$ perché $v^+ = 0$, e $f_{3\\text{dB}} = 1\\,\\text{MHz}$", "$\\text{FGE} \\approx 2 \\times 10^{-4}$, $|V_{o,OS}| = 4\\,\\text{mV}$ e $f_{3\\text{dB}} = 2\\,\\text{MHz}$"]} correctIndex={1} explanation="Con $R_1 = R_2$ risulta $\beta = 1/2$, quindi $T = \beta A_0 = 5000$ ($\text{FGE} \approx 2 \times 10^{-4}$), $|V_{o,OS}| = (1/\beta)V_{OS} = 4\,\text{mV}$ e $f_{3\text{dB}} = \beta \cdot \text{GBW} = 500\,\text{kHz}$." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. Anche se il guadagno sul segnale dell'invertente vale $A_v = -R_2/R_1 = -1$, il **fattore di retroazione dell'anello** $\beta$ si calcola spegnendo il generatore indipendente ($v_{in} = 0$). In questa condizione $R_1$ è a massa e forma con $R_2$ un partitore dall'uscita al nodo $v^-$: $\beta = \frac{R_1}{R_1 + R_2} = \frac{1}{2}$, ossia $1/\beta = 1 + \frac{R_2}{R_1} = 2$.
-2. **Effetto su $V_{OS}$:** il generatore equivalente $V_{OS}$ è in serie all'ingresso $+$, quindi vede una configurazione non invertente di guadagno $1/\beta = 2$. In uscita compare $|V_{o,OS}| = 2 \cdot 2\,\text{mV} = 4\,\text{mV}$.
-3. **Effetto sulla banda:** la banda ad anello chiuso dipende dal guadagno d'anello $T(jf) = A(jf)\beta$, per cui $f_{3\text{dB}} = \text{GBW} \cdot \beta = \frac{1\,\text{MHz}}{2} = 500\,\text{kHz}$ (la metà rispetto a un buffer unitario, che ha $\beta = 1$).
+1. **Derivazione con $A_0$ finito:** con $v^- = -v_o/A_0$, l'equazione delle correnti $\frac{v_{in} - v^-}{R_1} = \frac{v^- - v_o}{R_2}$ porta a $A_v = -\frac{R_2}{R_1}\frac{T}{1+T}$, dove $\beta = \frac{R_1}{R_1 + R_2} = \frac{1}{2}$ e $T = \beta A_0 = 5000$. L'errore frazionario è $\text{FGE} = \frac{1}{1+T} \approx 2 \times 10^{-4}$ ($0.02\%$).
+2. **Effetto su $V_{OS}$:** spegnendo $v_{in}$, il generatore equivalente $V_{OS}$ sul morsetto $+$ vede una configurazione non invertente di guadagno $1/\beta = 1 + R_2/R_1 = 2$, dando $|V_{o,OS}| = 2 \cdot 2\,\text{mV} = 4\,\text{mV}$.
+3. **Effetto sulla banda:** $f_{3\text{dB}} = \text{GBW} \cdot \beta = \frac{1\,\text{MHz}}{2} = 500\,\text{kHz}$ (metà di un buffer unitario).
 
 </details>
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-12-2" title="Esercizio 12.2 — Compensazione delle Correnti di Bias" level="Intermedio">
+<Exercise client:load lang="it" id="ex-12-2" title="Esercizio 12.2 — Resistenze Reali R_out / R_in e CMRR" level="Intermedio">
 
-In uno stadio amplificatore basato su Op-Amp a BJT ($I_B = 200\,\text{nA}$, $I_{OS} = 20\,\text{nA}$) con $R_1 = 10\,\text{k}\Omega$ e $R_2 = 90\,\text{k}\Omega$, il progettista inserisce il resistore $R_3 = R_1 \parallel R_2 = 9.0\,\text{k}\Omega$ tra il morsetto non invertente e massa.
+Un Op-Amp reale avente $A_0 = 2 \times 10^4$, $R_{id} = 1\,\text{M}\Omega$, $R_o = 200\,\Omega$ e $\text{CMRR}_{\text{dB}} = 80\,\text{dB}$ viene configurato come **amplificatore non invertente** con $R_1 = 1\,\text{k}\Omega$ e $R_2 = 9\,\text{k}\Omega$ (quindi $1/\beta = 10$ e $T = \beta A_0 = 2000$).
 
-<StepCheck client:load lang="it" mode="choice" prompt="Qual è l'effetto fisico di $R_3$ sull'errore DC prodotto dalle correnti di ingresso?" options={["Annulla completamente sia il contributo di $I_B$ sia quello di $I_{OS}$, portando l'errore di corrente a zero", "Compensa esattamente il contributo della corrente media $I_B$ grazie all'uguaglianza delle resistenze DC viste dai due ingressi, lasciando solo il contributo residuo $\\pm R_2 I_{OS}$", "Riduce l'errore di tensione di offset $V_{OS}$ di un fattore $10$", "Serve solo negli Op-Amp CMOS e peggiora l'errore nei BJT"]} correctIndex={1} explanation="Con $R_3 = R_1 \parallel R_2$, la caduta generata da $I_{B1}$ su $v^+$ viene amplificata di $(1 + R_2/R_1)$ fino a cancellare $-R_2 I_{B1}$ contro $+R_2 I_{B2}$: resta solo la differenza $\pm R_2 I_{OS}$." />
+<StepCheck client:load lang="it" mode="choice" prompt="Come trasforma la retroazione negativa le resistenze d'ingresso $R_{in}$ e d'uscita $R_{out}$ dello stadio non invertente rispetto ai parametri interni $R_{id}$ e $R_o$?" options={["$R_{in}$ si riduce a $R_{id}/(1+T)$ e $R_{out}$ cresce a $R_o(1+T)$", "$R_{in} \\approx R_{id}(1+T) \\approx 2\\,\\text{G}\\Omega$ e $R_{out} \\approx R_o/(1+T) \\approx 0.1\\,\\Omega$", "Entrambe rimangono uguali a $R_{id}$ e $R_o$ perché la retroazione agisce solo sul guadagno", "$R_{in} = R_1 = 1\\,\\text{k}\\Omega$ e $R_{out} = R_2 = 9\\,\\text{k}\\Omega$"]} correctIndex={1} explanation="Nello stadio non invertente la retroazione moltiplica l'impedenza d'ingresso per $(1+T)$ ($1\,\text{M}\Omega \cdot 2001 \approx 2\,\text{G}\Omega$) e divide l'impedenza d'uscita per $(1+T)$ ($200\,\Omega / 2001 \approx 0.1\,\Omega$)." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. Senza $R_3$, il morsetto $+$ è a massa ($v^+ = 0\,\text{V} = v^-$): in $R_1$ non scorre corrente e tutta la corrente $I_{B2}$ entra/esce attraverso $R_2$, creando un errore d'uscita pari a $\pm R_2 I_B$ ($90\,\text{k}\Omega \cdot 200\,\text{nA} = 18\,\text{mV}$).
-2. Inserendo $R_3 = R_1 \parallel R_2$ sul morsetto $+$, entrambi gli ingressi vedono verso massa in continua la stessa resistenza equivalente. La corrente $I_{B1}$ produce su $R_3$ una caduta $-R_3 I_{B1}$ che, amplificata dal guadagno non invertente $(1 + R_2/R_1)$, genera in uscita $-R_2 I_{B1}$.
-3. Sommando i due contributi si ottiene $V_{o,\text{residuo}} = R_2(I_{B2} - I_{B1}) = \pm R_2 I_{OS}$ ($90\,\text{k}\Omega \cdot 20\,\text{nA} = 1.8\,\text{mV}$), abbattendo di dieci volte l'errore dovuto alle correnti di polarizzazione.
+1. **Resistenza d'uscita:** $R_{out} = \frac{R_o}{1+T} \parallel (R_1 + R_2) \approx \frac{200\,\Omega}{2001} \approx 0.10\,\Omega$ (molto più piccola di $R_1 + R_2 = 10\,\text{k}\Omega$).
+2. **Resistenza d'ingresso:** nello stadio non invertente $R_{in} = [R_{id} + (R_1 \parallel R_2)](1+T) \approx (1\,\text{M}\Omega)(2001) \approx 2\,\text{G}\Omega$, rendendo l'assorbimento sulla sorgente praticamente nullo.
+3. **Effetto del $\text{CMRR}$:** poiché entrambi gli ingressi seguono $v_{in}$ ($v_{icm} \approx v_{in}$), un $\text{CMRR} = 10^{80/20} = 10^4$ introduce un piccolo errore equivalente d'ingresso $v_{in}/10^4$ (cosa che non accadrebbe nello stadio invertente, dove $v_{icm} = 0$).
 
 </details>
 
@@ -309,7 +335,7 @@ Un amplificatore non invertente con $A_{v,\text{ideale}} = 20$ utilizza un Op-Am
 <summary>Mostra Risposta Orale Modello</summary>
 
 1. **Origine dei due limiti:** la banda $f_{3\text{dB}} = \text{GBW}/A_{v,\text{ideale}} = 4\,\text{MHz}/20 = 200\,\text{kHz}$ deriva dal polo dominante in regime lineare di piccolo segnale: sopra $200\,\text{kHz}$ l'ampiezza diminuisce di $-20\,\text{dB/decade}$ senza deformare la forma d'onda sinusoidale.
-2. Lo **Slew-Rate** ($SR = I_{\max}/C_c$) nasce invece dalla saturazione dello stadio differenziale d'ingresso per segnali ampi e rapidi, che limita la massima pendenza d'uscita a $5\,\text{V}/\mu\text{s}$.
+2. Lo **Slew-Rate** ($SR = \max |dv_o/dt|$) è invece un limite non lineare di grande segnale: quando la pendenza richiesta supera $5\,\text{V}/\mu\text{s}$, l'uscita insegue con rampe rettilinee a pendenza costante $\pm SR$.
 3. **Calcolo di $f_M$:** eguagliando la pendenza massima di $V_p \sin(2\pi f t)$, cioè $2\pi f V_p$, al limite $SR$:
 
 $$

@@ -49,8 +49,8 @@
     - [x] `04-amplificatori-frequenza/14-common-drain.mdx` — Amplificatore Common Drain
     - [x] `04-amplificatori-frequenza/15-common-gate-multistadio.mdx` — Common Gate e Multistadio
 - [x] Area 7: Carichi Attivi e Risposta in Frequenza
-  - [x] Modulo: Specchi e Banda Passante
-    - [x] `04-amplificatori-frequenza/16-specchi-corrente.mdx` — Specchi di Corrente MOS
+  - [x] Modulo: Banda Passante
+    - [ ] *Capitolo 16: (Vuoto — Specchi di corrente esclusi dal programma d'esame)*
     - [x] `04-amplificatori-frequenza/17-risposta-frequenza.mdx` — Risposta in Frequenza
 
 ---

@@ -116,14 +116,14 @@ export const FISICA_NODES: OralTopicNode[] = [
     openers: [
       {
         id: 'fis-bn-op1',
-        prompt: 'Spiega il modello a bande di energia di un semiconduttore (banda di valenza, banda di conduzione, gap $E_G$) e come il drogaggio introduce livelli energetici e sposta il livello di Fermi.',
+        prompt: 'Spiega il modello a bande di energia di un semiconduttore (banda di valenza, banda di conduzione, gap $E_G$), come i drogaggi donore e accettore introducono livelli nel gap e cosa accade nei semiconduttori compensati.',
         angle: 'Domanda Principale',
-        hint: 'Confronta isolante, semiconduttore ($E_G \\approx 1.12\\,\\text{eV}$ nel Si) e conduttore, poi posiziona $E_D, E_A$ ed $E_F$.',
+        hint: 'Confronta isolante, semiconduttore ($E_G \\approx 1.12\\,\\text{eV}$ nel Si) e conduttore, poi posiziona i livelli $E_D$ (sotto $E_C$) ed $E_A$ (sopra $E_V$) e applica la neutralità $n + N_A = p + N_D$.',
         keyPoints: [
-          'Banda di valenza ($E_V$, legami covalenti) e banda di conduzione ($E_C$, elettroni liberi) separate dal bandgap $E_G = E_C - E_V$ ($\\approx 1.12\\,\\text{eV}$ nel Si).',
-          'Nel silicio intrinseco il livello di Fermi $E_{Fi}$ è vicino al centro del gap.',
-          'Drogaggio tipo $N$: i donori creano un livello $E_D$ appena sotto $E_C$ (facile ionizzazione) e $E_F$ si sposta verso $E_C$.',
-          'Drogaggio tipo $P$: gli accettori creano un livello $E_A$ appena sopra $E_V$ e $E_F$ si sposta verso $E_V$.',
+          'Banda di valenza ($E_V$, elettroni legati nei legami covalenti) e banda di conduzione ($E_C$, elettroni liberi) separate dal bandgap $E_G = E_C - E_V$ ($\\approx 1.12\\,\\text{eV}$ nel Si).',
+          'Drogaggio tipo $N$: i donori introducono stati permessi $E_D$ appena sotto $E_C$ (bassa energia di ionizzazione $\\approx 0.045\\,\\text{eV}$ $\\implies$ elettroni facilmente promossi in conduzione).',
+          'Drogaggio tipo $P$: gli accettori introducono stati $E_A$ appena sopra $E_V$ (catturano facilmente elettroni dalla valenza lasciando lacune mobili).',
+          'Semiconduttore compensato (sia $N_D$ sia $N_A$): vale $p + N_D = n + N_A$ insieme a $n\\cdot p = n_i^2$; il comportamento dipende dal drogaggio netto $|N_D - N_A|$.',
         ],
       },
     ],

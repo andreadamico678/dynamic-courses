@@ -12,9 +12,9 @@ $A_v = -g_m (R_D \parallel r_o \parallel R_L)$, $R_{in} = R_1 \parallel R_2$, $R
 
 ---
 
-Quali effetti produce una resistenza di degenerazione $R_S$ non bypassata nello stadio Common Source?
+Quali sono i limiti di escursione dinamica (swing) e di linearità (distorsione quadratica) nello stadio Common Source?
 ?
-Riduce e stabilizza il guadagno ($A_v \approx -\frac{g_m (R_D \parallel R_L)}{1 + g_m R_S}$ trascurando $r_o$), linearizza lo stadio e moltiplica la resistenza vista nel Drain ($R_{out,\text{drain}} \approx r_o(1 + g_m R_S)$).
+Verso l'alto l'uscita è limitata dall'interdizione ($V_{DD}$), verso il basso dall'ingresso in triodo ($v_G - V_{th}$); per restare in regime lineare senza forte distorsione di seconda armonica occorre $|v_{gs}| \ll 2 V_{OV}$.
 
 ---
 
@@ -26,19 +26,13 @@ Guadagno non invertente leggermente inferiore a $1$ ($A_v = \frac{g_m R_{Leq}}{1
 
 Quali sono le proprietà distintive dello stadio Common Gate (CG)?
 ?
-Bassa resistenza d'ingresso ($R_{in} \approx \frac{1}{g_m} \parallel R_S$), guadagno di tensione non invertente ($A_v \approx +g_m (R_D \parallel R_L)$), funzione di buffer di corrente e assenza di effetto Miller su $C_{gd}$.
-
----
-
-Come si esprime la resistenza d'uscita approssimata di uno specchio di corrente Cascode a 4 MOSFET?
-?
-$$R_{out} \approx g_m r_o^2$$
+Bassa resistenza d'ingresso ($R_{in} = R_S \parallel \frac{1}{g_m}$, regola delle impedenze: $1/g_m$ nel Source e $\infty$ nel Drain), $R_{out} = R_D$ (con $r_o \to \infty$), guadagno $A_{vs} \approx \frac{g_m(R_D \parallel R_L)}{1 + g_m R_{sig}}$, pilotaggio in modalità corrente (Norton) e assenza di effetto Miller.
 
 ---
 
 Cosa stima il metodo delle costanti di tempo in cortocircuito (SCTC) e come combina le costanti di tempo?
 ?
-Stima la frequenza di taglio inferiore $f_L$ dovuta ai condensatori grandi esterni, sommando gli **inversi** delle costanti di tempo: $f_L \approx \frac{1}{2\pi}\sum_j \frac{1}{R_{j,sc} C_j}$.
+Stima la frequenza di taglio inferiore $f_L$ in garanzia (confine conservativo) dovuta ai condensatori grandi esterni, sommando gli **inversi** delle costanti di tempo: $f_L \approx \frac{1}{2\pi}\sum_j \frac{1}{R_{j,sc} C_j}$.
 
 ---
 
@@ -50,4 +44,4 @@ La capacità di retroazione $C_{gd}$ vista dal nodo d'ingresso equivale a una ca
 
 Cosa stima il metodo delle costanti di tempo a circuito aperto (OCTC) e come combina le costanti di tempo?
 ?
-Stima la frequenza di taglio superiore $f_H$ dovuta alle capacità parassite interne, sommando direttamente le costanti di tempo: $f_H \approx \frac{1}{2\pi \sum_k R_{k0} C_k}$.
+Stima la frequenza di taglio superiore $f_H$ in garanzia (confine conservativo) dovuta alle capacità parassite interne, sommando direttamente le costanti di tempo: $f_H \approx \frac{1}{2\pi \sum_k R_{k0} C_k}$.

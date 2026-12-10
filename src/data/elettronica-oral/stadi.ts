@@ -27,12 +27,12 @@ export const STADI_NODES: OralTopicNode[] = [
     followUps: [
       {
         id: 'st-cs-f1',
-        prompt: 'Cosa cambia nel Common Source se rimuovi il condensatore di bypass $C_S$ lasciando $R_S$ attiva in AC (degenerazione di Source)?',
-        angle: 'What-If',
-        hint: "Il guadagno scende a $-\\frac{g_m R_L'}{1 + g_m R_S}$, ma diventa più lineare/stabile e $R_{out}$ cresce.",
+        prompt: 'Quali sono i limiti di escursione dinamica (swing) dell’amplificatore Common Source verso l’alto e verso il basso, e cosa impone il vincolo di distorsione quadratica su $v_{gs}$?',
+        angle: 'Meccanismo',
+        hint: 'Verso l’alto: interdizione ($V_{DD}$); verso il basso: uscita dalla saturazione ($v_D < v_G - V_{th}$); linearità: $|v_{gs}| \\ll 2 V_{OV}$.',
         keyPoints: [
-          "Il guadagno si riduce: $A_v \\approx -\\frac{g_m R_L'}{1 + g_m R_S} \\approx -\\frac{R_L'}{R_S}$ (per $g_m R_S \\gg 1$ dipende quasi solo dal rapporto di due resistori, diventando molto stabile e lineare).",
-          'La resistenza d’uscita vista nel Drain aumenta drasticamente a $r_o(1 + g_m R_S) + R_S$.',
+          'Verso l’alto l’uscita è limitata dall’interdizione del MOSFET ($V_{o,\\max} = V_{DD}$ quando $i_D \\to 0$); verso il basso è limitata dall’ingresso in triodo ($V_{o,\\min} = v_G - V_{th}$).',
+          'La transcaratteristica quadratica genera un termine di distorsione di seconda armonica proporzionale a $v_{gs}^2$: per rimanere in regime lineare di piccolo segnale occorre $|v_{gs}| \\ll 2 V_{OV}$.',
         ],
       },
       {
@@ -93,14 +93,14 @@ export const STADI_NODES: OralTopicNode[] = [
     openers: [
       {
         id: 'st-cg-op1',
-        prompt: 'Descrivi l’amplificatore Common Gate, calcola $A_v$, $R_{in}$ e $R_{out}$ a centro banda e confrontalo con Common Source e Common Drain.',
+        prompt: 'Descrivi l’amplificatore Common Gate (trascurando $r_o$ e $g_{mb}$), ricava le impedenze viste ai terminali e il guadagno complessivo $A_{vs}$, e spiega il suo impiego in modalità corrente (equivalente di Norton).',
         angle: 'Domanda Principale',
-        hint: 'Gate a massa AC, ingresso al Source, uscita al Drain; $R_{in} \\approx (1/g_m) \\parallel R_S$ bassa, $A_v = +g_m (R_D \\parallel R_L)$ non invertente, nessun effetto Miller.',
+        hint: 'Gate a massa AC; nel Source si vede $1/g_m$, nel Drain $\\infty$; $R_{in} = R_S \\parallel (1/g_m)$, $R_{out} = R_D$, $A_{vs} \\approx \\frac{g_m(R_D\\parallel R_L)}{1+g_m R_{sig}}$.',
         keyPoints: [
-          'Gate a massa AC (schermo elettrostatico), ingresso applicato al Source, uscita prelevata al Drain.',
-          '**Guadagno di tensione:** $A_v \\approx +g_m (R_D \\parallel R_L)$ (non invertente, stesso modulo del CS).',
-          '**Resistenza d’ingresso:** molto bassa, $R_{in} \\approx \\frac{1}{g_m} \\parallel R_S$ (ideale come **buffer di corrente** o per adattamento a sorgenti a bassa impedenza come linee RF a $50\\,\\Omega$).',
-          '**Alta frequenza:** il Gate a massa separa fisicamente Source e Drain, eliminando l’effetto Miller e garantendo un’ampia banda superiore.',
+          'Gate a massa AC, ingresso applicato al Source, uscita prelevata al Drain (con $r_o \\to \\infty$, $g_{mb} \\approx 0$).',
+          '**Regola delle impedenze ai terminali:** guardando dentro al Source si vede $1/g_m$ (bassa impedenza); guardando dentro al Drain si vede $\\infty \\implies R_{in} = R_S \\parallel (1/g_m)$ e $R_{out} = R_D$.',
+          '**Guadagno di tensione:** $A_v = +g_m(R_D \\parallel R_L)$ non invertente, ma tenendo conto del partitore in ingresso con $R_{sig}$ il guadagno sorgente–carico è $A_{vs} \\approx \\frac{g_m(R_D\\parallel R_L)}{1 + g_m R_{sig}}$.',
+          '**Modalità corrente:** con una sorgente rappresentata in Norton ($i_{sig}$ in parallelo a $R_{sig}$), la bassa impedenza d’ingresso $1/g_m$ cattura quasi tutta la corrente trasferendola sul Drain ad alta impedenza (nessun effetto Miller).',
         ],
       },
     ],
@@ -111,9 +111,9 @@ export const STADI_NODES: OralTopicNode[] = [
         angle: 'Confronto',
         hint: 'CS: alto $-A_v$, alta $R_{in}$, Miller forte; CD: $A_v \\approx +1$, alta $R_{in}$, bassa $R_{out}$; CG: alto $+A_v$, bassa $R_{in}$, no Miller.',
         keyPoints: [
-          '**CS:** $|A_v|$ alto (invertente), $R_{in}$ alta, $R_{out}$ medio–alta, soffre effetto Miller.',
-          '**CD:** $A_v \\approx +1$ (non invertente), $R_{in}$ alta, $R_{out} \\approx 1/g_m$ bassa, no Miller.',
-          '**CG:** $|A_v|$ alto (non invertente), $R_{in} \\approx 1/g_m$ bassa, $R_{out}$ medio–alta, no Miller.',
+          '**CS:** $|A_v|$ alto (invertente), $R_{in}$ alta, $R_{out} = R_D \\parallel r_o$, soffre effetto Miller.',
+          '**CD:** $A_v \\approx +1$ (non invertente), $R_{in}$ alta, $R_{out} \\approx (1/g_m)\\parallel R_S \\parallel r_o$ bassa, no Miller.',
+          '**CG:** $|A_v|$ alto (non invertente), $R_{in} = R_S \\parallel (1/g_m)$ bassa, $R_{out} = R_D$ (con $r_o \\to \\infty$), no Miller.',
         ],
       },
     ],
@@ -166,8 +166,8 @@ export const STADI_NODES: OralTopicNode[] = [
         angle: 'Confronto',
         hint: 'In banda bassa ($f_L$) gli altri condensatori grandi dovrebbero già essere in conduzione (corto); in banda alta ($f_H$) le altre parassite dovrebbero ancora essere aperte.',
         keyPoints: [
-          'In **SCTC** (stima di $f_L$): si valuta il polo di un condensatore esterno assumendo che gli altri condensatori esterni lavorino già a centro banda (corto circuito ideale).',
-          'In **OCTC** (stima di $f_H$): si valuta il polo di una capacità parassita assumendo che le altre parassite siano ancora trascurabili (circuito aperto ideale).',
+          'In **SCTC** (stima di $f_L$): si valuta il polo di un condensatore esterno assumendo che gli altri condensatori esterni siano già in corto circuito; la somma $f_L$ sovrastima il taglio inferiore fornendo una stima conservativa (*in garanzia*).',
+          'In **OCTC** (stima di $f_H$): si valuta la costante di tempo di una capacità parassita aprendo le altre; la somma $\\sum R_{k0} C_k$ sovrastima la costante di tempo e quindi sottostima $f_H$, offrendo una banda garantita conservativa (*in garanzia*).',
         ],
       },
       {

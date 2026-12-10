@@ -102,6 +102,16 @@ export const DIODI_NODES: OralTopicNode[] = [
           'L’approssimazione lineare vale solo se l’ampiezza del segnale ai capi del diodo soddisfa $|v_d| \\ll 2\\eta V_T$ (tipicamente $< 5\\text{--}10\\,\\text{mV}$); altrimenti subentra distorsione non lineare.',
         ],
       },
+      {
+        id: 'dio-ms-f2',
+        prompt: 'Cosa succede ai capi di un diodo a giunzione $p$-$n$ quando commuta bruscamente dalla conduzione diretta all’interdizione (tempo di immagazzinamento $\\tau_s$)?',
+        angle: 'Meccanismo',
+        hint: 'Prima che il diodo si blocchi occorre estrarre la carica minoritaria accumulata ($i_R = -V_R/R$).',
+        keyPoints: [
+          'Durante la conduzione diretta si accumula carica minoritaria ai bordi della giunzione.',
+          'Invertendo bruscamente la tensione applicata, finché tale carica non viene estratta scorre una corrente inversa quasi costante $I_R$ e la tensione sul diodo resta bloccata attorno a $+0.7\\,\\text{V}$ per la durata $\\tau_s$ (*storage time*).',
+        ],
+      },
     ],
     neighbors: ['diodi-giunzione-iv', 'diodi-raddrizzatori', 'diodi-zener'],
   },
@@ -159,14 +169,14 @@ export const DIODI_NODES: OralTopicNode[] = [
     openers: [
       {
         id: 'dio-zen-op1',
-        prompt: 'Disegna e spiega il funzionamento del regolatore di tensione a diodo Zener, indicando il modello dello Zener in breakdown e i due casi peggiori per dimensionare il resistore serie $R_{\\text{serie}}$.',
+        prompt: 'Disegna e spiega il funzionamento del regolatore shunt a diodo Zener, indicando il modello lineare a tratti dello Zener ($V_Z = V_{Z0} + r_z I_Z$), il ruolo di $R_{\\text{serie}}$ e la condizione minima di carico $R_{L,\\min}$.',
         angle: 'Domanda Principale',
-        hint: 'Zener in parallelo al carico ($V_Z = V_{Z0} + r_z I_Z$); caso peggiore spegnimento ($V_{S,\\min}, I_{L,\\max}$) e massima potenza ($V_{S,\\max}, I_L = 0$).',
+        hint: 'Zener in parallelo al carico ($V_Z = V_{Z0} + r_z I_Z$); partitore di corrente su $R_{\\text{serie}}$ e spegnimento sotto $R_{L,\\min}$.',
         keyPoints: [
-          'Lo Zener è collegato in polarizzazione inversa in parallelo al carico $R_L$, con $R_{\\text{serie}}$ a monte; in breakdown si modella con $V_{Z0}$ in serie a una bassa resistenza $r_z$.',
-          'KCL al nodo di uscita: $I_{\\text{serie}} = (V_S - V_Z)/R_{\\text{serie}} = I_Z + I_L$.',
-          'Limite superiore $R_{\\text{serie},\\max}$ (evitare spegnimento): si valuta a $V_{S,\\min}$ e $I_{L,\\max}$ imponendo $I_Z \\ge I_{Z,\\min}$.',
-          'Limite inferiore $R_{\\text{serie},\\min}$ (evitare sovradissipazione): si valuta a $V_{S,\\max}$ e carico scollegato ($I_L = 0$) imponendo $I_Z \\le I_{Z,\\max} = P_{Z,\\max}/V_Z$.',
+          'Lo Zener è collegato in polarizzazione inversa in parallelo al carico $R_L$, alimentato da $V_S$ tramite $R_{\\text{serie}}$; in breakdown si modella con $V_{Z0}$ in serie a una bassa resistenza incrementale $r_z$.',
+          'KCL al nodo di uscita: $I_{\\text{serie}} = (V_S - V_Z)/R_{\\text{serie}} = I_Z + I_L$: lo Zener assorbe le variazioni di corrente mantenendo quasi costante $V_o \\approx V_Z$.',
+          'Limite di carico minimo $R_{L,\\min}$: se $R_L$ scende troppo, il carico assorbe tutta la corrente di $R_{\\text{serie}}$, facendo scendere $I_Z \\to 0$ e portando lo Zener fuori dalla regolazione.',
+          'Regolazione di linea $\\frac{\\Delta V_o}{\\Delta V_S} \\approx \\frac{r_z}{R_{\\text{serie}} + r_z}$ e regolazione di carico $\\frac{\\Delta V_o}{\\Delta I_L} \\approx -r_z$.',
         ],
       },
     ],

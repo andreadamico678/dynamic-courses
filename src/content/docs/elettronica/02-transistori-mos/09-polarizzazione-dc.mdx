@@ -13,7 +13,7 @@ import MosfetExplorer from "@components/MosfetExplorer.tsx";
 
 ## Introduzione
 
-Nel [Capitolo 7](/dynamic-courses/elettronica/02-transistori-mos/07-modello-piccolo-segnale/) abbiamo visto che per amplificare fedelmente un segnale occorre prima fissare un punto di lavoro statico $Q(I_D, V_{GS}, V_{DS})$ nella regione di saturazione. Nella produzione reale, tuttavia, la tensione di soglia $V_{th}$ e il parametro di transconduttanza $K_n$ variano anche del $20\% \div 30\%$ tra esemplari diversi e al variare della temperatura. Tutte le reti di polarizzazione sfruttano il fatto che in continua il Gate non assorbe corrente ($I_G = 0$), ma differiscono radicalmente per la **stabilità del punto $Q$**: partendo dalla procedura generale in 5 passi, confrontiamo la rete elementare a 3 resistori (a $V_{GS}$ fissa, molto sensibile alle derive), la rete a 4 resistori stabilizzata da retroazione su $R_S$ e la configurazione compatta Drain-Gate (*self-biasing*).
+Nel [Capitolo 7](/dynamic-courses/elettronica/02-transistori-mos/07-modello-piccolo-segnale/) abbiamo visto che per amplificare fedelmente un segnale occorre prima fissare un punto di lavoro statico $Q(I_D, V_{GS}, V_{DS})$ nella regione di saturazione. Nella produzione reale, tuttavia, la tensione di soglia $V_{th}$ e il parametro di transconduttanza $K_n$ variano anche del $20\% \div 30\%$ tra esemplari diversi e al variare della temperatura. Tutte le reti di polarizzazione sfruttano il fatto che in continua il Gate non assorbe corrente ($I_G = 0$), ma differiscono radicalmente per la **stabilità del punto $Q$**: partendo dalla procedura generale in 5 passi, confrontiamo la rete elementare a 3 resistori (a $V_{GS}$ fissa, molto sensibile alle derive) con la rete a 4 resistori stabilizzata dalla retroazione locale su $R_S$ (nelle versioni duali NMOS e PMOS).
 
 <Divider label="1 · Procedura Generale e Rete a 3 Resistori" />
 
@@ -90,13 +90,19 @@ $$
 V_{EQ} = V_{GS} + R_S I_D, \qquad V_{DS} = V_{DD} - (R_D + R_S) I_D
 $$
 
-Ipotizzando la saturazione ($I_D = \frac{K_n}{2}(V_{GS} - V_{th})^2$) e sostituendo $V_{GS} = V_{EQ} - R_S I_D$, otteniamo un'equazione di secondo grado in $I_D$:
+Ipotizzando la saturazione ($I_D = \frac{K_n}{2}(V_{GS} - V_{th})^2$), esprimiamo l'equazione di maglia d'ingresso direttamente nell'incognita $V_{GS}$ oppure in $I_D$:
 
 $$
-I_D = \frac{K_n}{2} \left( V_{EQ} - R_S I_D - V_{th} \right)^2
+V_{EQ} = V_{GS} + \frac{K_n R_S}{2} (V_{GS} - V_{th})^2
 $$
 
-Questa equazione quadratica produce sempre due radici matematiche positive, ma **solo una è fisicamente valida**: va scelta la **radice minore**, scartando la maggiore perché renderebbe $R_S I_D$ così grande da portare $V_{GS} = V_{EQ} - R_S I_D < V_{th}$ (cioè a canale spento, dove l'equazione di saturazione non è applicabile).
+Risolvendo questa equazione di secondo grado per $V_{GS}$ (e scegliendo la soluzione fisica con $V_{GS} > V_{th}$) si ottiene la formula chiusa esatta per $V_{GS}$ e $I_D$:
+
+$$
+V_{GS} = V_{th} + \frac{\sqrt{1 + 2 K_n R_S (V_{EQ} - V_{th})} - 1}{K_n R_S}, \qquad I_D = \frac{\left(\sqrt{1 + 2 K_n R_S (V_{EQ} - V_{th})} - 1\right)^2}{2 K_n R_S^2}
+$$
+
+Analogamente, risolvendo direttamente per $I_D$ ($I_D = \frac{K_n}{2}(V_{EQ} - R_S I_D - V_{th})^2$), l'equazione quadratica produce sempre due radici matematiche positive, di cui **solo la radice minore è fisicamente valida** (coincidente con la formula chiusa sopra): va scartata la maggiore perché renderebbe $R_S I_D$ così grande da portare $V_{GS} = V_{EQ} - R_S I_D < V_{th}$ (cioè a canale spento, dove l'equazione di saturazione non è applicabile).
 
 Verifichiamo sui numeri: con $V_{DD} = 12\,\text{V}$, $V_{EQ} = 4.0\,\text{V}$, $R_S = 1.0\,\text{k}\Omega$, $R_D = 2.0\,\text{k}\Omega$, $K_n = 2.0\,\text{mA/V}^2$ e $V_{th} = 1.0\,\text{V}$, l'equazione diventa $I_D = (3.0 - I_D)^2 \implies I_D^2 - 7I_D + 9 = 0$, con radici $5.30\,\text{mA}$ (da scartare perché darebbe $V_{GS} = -1.30\,\text{V} < 1.0\,\text{V}$) e **$I_D \approx 1.70\,\text{mA}$** ($V_{GS} = 2.30\,\text{V}$, $V_{OV} = 1.30\,\text{V}$).
 
@@ -126,58 +132,27 @@ Nei transistori discreti dello stesso lotto commerciale, $V_{th}$ e $K_n$ posson
 
 #### Configurazione Duale per PMOS
 
-Nella **rete a 4 resistori per PMOS** ([la figura](#fig-bias-four-resistors)(c)), il Source è collegato verso l'alimentazione positiva $V_{DD}$ tramite $R_S$ e il Drain scende verso massa tramite $R_D$. Le equazioni di maglia e la verifica di saturazione diventano semplicemente duali:
+Nella **rete a 4 resistori per PMOS** ([la figura](#fig-bias-four-resistors)(c)), il Source è collegato verso l'alimentazione positiva $V_{DD}$ tramite $R_S$ e il Drain scende verso massa tramite $R_D$. Le equazioni di maglia e la soluzione chiusa diventano semplicemente duali:
 
 $$
 V_{DD} - V_{EQ} = V_{SG} + R_S I_D, \qquad V_{SD} = V_{DD} - (R_D + R_S) I_D \ge V_{SG} - |V_{TP}|
 $$
 
-con $I_D = \frac{K_p}{2}(V_{SG} - |V_{TP}|)^2$ (scegliendo ancora la radice minore affinché valga $V_{SG} > |V_{TP}|$).
-
-<StepCheck client:load lang="it" mode="choice" prompt="Risolvendo l'equazione quadratica $I_D = \frac{K_n}{2}(V_{EQ} - R_S I_D - V_{th})^2$ della rete a 4 resistori si ottengono sempre due radici positive. Come si distingue e perché si scarta quella non fisica?" options={["Si scarta sempre la radice maggiore perché produce una caduta $R_S I_D$ troppo elevata, portando $V_{GS} = V_{EQ} - R_S I_D < V_{th}$ (canale spento)", "Si scarta sempre la radice minore perché dà una corrente negativa sul Source", "Si scarta la radice che rende $V_{DS} > V_{DD}$", "Sono entrambe valide e il circuito oscilla tra le due"]} correctIndex={0} explanation="La parabola matematica di saturazione continua formalmente anche per $V_{GS} < V_{th}$, dove in realtà il canale è spento. La radice maggiore supera il limite fisico dando $V_{GS} < V_{th}$ e va quindi scartata." />
-
-<Divider label="3 · Polarizzazione Drain-Gate (Self-Biasing)" />
-
-### Concetto — Auto-Polarizzazione Drain-Gate
-
-Collegando il Drain al Gate attraverso un resistore $R_G$ si elimina il partitore di ingresso sfruttando il fatto che in continua $I_G = 0$: su $R_G$ non cade tensione, quindi $V_{GS} = V_{DS}$. Questa topologia garantisce la saturazione per costruzione finché il MOSFET ad arricchimento è acceso ($V_{DS} > V_{GS} - V_{th}$) e stabilizza la corrente tramite retroazione negativa, poiché un aumento di $I_D$ accresce la caduta su $R_D$ abbassando contemporaneamente $V_D$ e $V_G$.
-
-### Teoria — Connessione $V_{DS} = V_{GS}$ e Saturazione Intrinseca
-
-Nel circuito di **polarizzazione con retroazione Drain-Gate** ([la figura](#fig-drain-feedback)), un resistore $R_G$ di valore molto elevato (tipicamente dell'ordine dei $\text{M}\Omega$) collega il Drain al Gate, con il Source a massa (o con un eventuale $R_S$).
-
-<figure id="fig-drain-feedback" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-drain-feedback.svg" alt="Circuito di polarizzazione con retroazione Drain-Gate (*self-biasing*)." />
-  <figcaption>Circuito di polarizzazione con retroazione Drain-Gate (*self-biasing*).</figcaption>
-</figure>
-
-Poiché in continua la corrente di Gate è nulla ($I_G = 0$), attraverso $R_G$ non scorre corrente e non vi è alcuna caduta di tensione ai suoi capi. Con Source a massa ($V_S = 0$), ciò impone:
-
 $$
-V_G = V_D \implies V_{GS} = V_{DS} = V_{DD} - R_D I_D
+V_{SG} = |V_{TP}| + \frac{\sqrt{1 + 2 K_p R_S (V_{DD} - V_{EQ} - |V_{TP}|)} - 1}{K_p R_S}, \qquad I_D = \frac{\left(\sqrt{1 + 2 K_p R_S (V_{DD} - V_{EQ} - |V_{TP}|)} - 1\right)^2}{2 K_p R_S^2}
 $$
 
-Confrontando questa identità con la disuguaglianza di pinch-off, per qualunque MOSFET ad arricchimento ($V_{th} > 0$) si ha automaticamente:
+(corrispondente ancora alla radice minore dell'equazione quadratica in $I_D$, affinché valga $V_{SG} > |V_{TP}|$).
 
-$$
-V_{DS} = V_{GS} > V_{GS} - V_{th}
-$$
+<Callout type="tip" title="Transistore Connesso a Diodo (V_DS = V_GS)">
 
-Ne discende una proprietà preziosa: finché il transistore è acceso ($V_{GS} > V_{th}$), esso opera **sempre in regione di saturazione** e non può mai entrare in triodo. Inoltre la rete possiede una naturale **retroazione negativa**: se $I_D$ cresce, aumenta la caduta $R_D I_D$, scende $V_D = V_G$ e quindi si abbassa $V_{GS}$, riportando la corrente verso l'equilibrio.
-
-Sostituendo $V_{GS} = V_{DD} - R_D I_D$ nell'equazione di saturazione si ricava ancora una quadratica in $I_D$, di cui si accetta la radice minore (l'unica con $V_{GS} > V_{th}$). Ad esempio, con $V_{DD} = 5.0\,\text{V}$, $R_D = 1.0\,\text{k}\Omega$, $K_n = 2.0\,\text{mA/V}^2$ e $V_{th} = 1.0\,\text{V}$, da $I_D = (4.0 - I_D)^2 \implies I_D^2 - 9I_D + 16 = 0$ si ottiene $I_D \approx 2.44\,\text{mA}$ e $V_{DS} = V_{GS} \approx 2.56\,\text{V} > V_{th}$.
-
-Il resistore $R_G$ serve a isolare il Gate dal Drain alle frequenze di segnale AC (mantenendo elevata la resistenza d'ingresso); quando invece Drain e Gate sono cortocircuitati direttamente ($R_G = 0$), il bipolo risultante si chiama **transistore connesso a diodo**.
-
-<Callout type="tip" title="Connessione a Diodo e Specchi di Corrente">
-
-Il transistore connesso a diodo ($V_{DS} = V_{GS}$) è estremamente compatto perché elimina il partitore resistivo e garantisce la saturazione in ogni condizione di accensione. Nei circuiti integrati analogici costituisce il ramo di riferimento fondamentale di tutti gli **specchi di corrente**.
+Quando Drain e Gate di un MOSFET ad arricchimento vengono cortocircuitati direttamente insieme ($V_D = V_G$, quindi $V_{DS} = V_{GS}$), il dispositivo a due terminali risultante si chiama **transistore connesso a diodo**. Poiché $V_{th} > 0$, finché il transistore è acceso la disuguaglianza $V_{DS} = V_{GS} > V_{GS} - V_{th}$ è sempre soddisfatta: il MOSFET connesso a diodo lavora quindi automaticamente in **saturazione** senza mai poter entrare in triodo.
 
 </Callout>
 
-<StepCheck client:load lang="it" mode="choice" prompt="Perché un MOSFET ad arricchimento ($V_{th} > 0$) in configurazione self-biasing Drain-Gate ($V_D = V_G$ tramite $R_G$) è sempre garantito in saturazione quando è acceso?" options={["Perché $I_G = 0$ impone $V_D = V_G$, ovvero $V_{DS} = V_{GS}$, che per $V_{th} > 0$ soddisfa sempre $V_{DS} > V_{GS} - V_{th}$", "Perché $R_G$ blocca la corrente di Drain impedendo a $V_D$ di scendere sotto $V_{DD}$", "Perché l'effetto Body annulla la tensione di soglia $V_{th}$", "Perché $V_{DS}$ viene mantenuta uguale a zero in continua"]} correctIndex={0} explanation="Non essendoci corrente in $R_G$ in DC ($I_G = 0$), risulta $V_G = V_D$ e quindi $V_{DS} = V_{GS}$. Essendo $V_{th} > 0$, la condizione di saturazione $V_{DS} \ge V_{GS} - V_{th}$ è sempre verificata." />
+<StepCheck client:load lang="it" mode="choice" prompt="Risolvendo l'equazione quadratica $I_D = \frac{K_n}{2}(V_{EQ} - R_S I_D - V_{th})^2$ della rete a 4 resistori si ottengono sempre due radici positive. Come si distingue e perché si scarta quella non fisica?" options={["Si scarta sempre la radice maggiore perché produce una caduta $R_S I_D$ troppo elevata, portando $V_{GS} = V_{EQ} - R_S I_D < V_{th}$ (canale spento)", "Si scarta sempre la radice minore perché dà una corrente negativa sul Source", "Si scarta la radice che rende $V_{DS} > V_{DD}$", "Sono entrambe valide e il circuito oscilla tra le due"]} correctIndex={0} explanation="La parabola matematica di saturazione continua formalmente anche per $V_{GS} < V_{th}$, dove in realtà il canale è spento. La radice maggiore supera il limite fisico dando $V_{GS} < V_{th}$ e va quindi scartata." />
 
-<Divider label="4 · Sintesi" />
+<Divider label="3 · Sintesi" />
 
 ### Tabella di Riferimento Rapido
 
@@ -186,22 +161,21 @@ Il transistore connesso a diodo ($V_{DS} = V_{GS}$) è estremamente compatto per
 | **Rete a 3 Resistori** | $V_{GS} = V_{EQ}$ | $V_{DS} = V_{DD} - R_D I_D$ | Bassa stabilità rispetto a $V_{th}, K_n$; verificare $V_{DS} \ge V_{OV}$ |
 | **Rete 4 Resistori NMOS** | $V_{EQ} = V_{GS} + R_S I_D$ | $V_{DS} = V_{DD} - (R_D + R_S) I_D$ | Alta stabilità per retroazione su $R_S$; verificare $V_D \ge V_G - V_{th}$ |
 | **Rete 4 Resistori PMOS** | $V_{DD} - V_{EQ} = V_{SG} + R_S I_D$ | $V_{SD} = V_{DD} - (R_D + R_S) I_D$ | Alta stabilità; verificare $V_{SD} \ge V_{SG} - \lvert V_{TP}\rvert$ |
-| **Self-Biasing / Diodo** | $V_{GS} = V_{DS} = V_{DD} - R_D I_D$ | $V_{DS} = V_{DD} - R_D I_D$ | Saturazione intrinseca garantita per $V_{th} > 0$; retroazione su $R_D$ |
+| **Connessione a Diodo** | $V_{GS} = V_{DS}$ | $I_D = \frac{K_n}{2}(V_{DS} - V_{th})^2$ | Saturazione intrinseca garantita per $V_{th} > 0$ |
 
 ### Procedura di Analisi
 
 1. **Tensione di Gate:** aprire i condensatori e, con $I_G = 0$, calcolare l'equivalente di Thévenin del partitore di ingresso ($V_{EQ}$).
-2. **Ipotesi di saturazione:** sostituire la KVL di ingresso ($V_{GS} = V_{EQ} - R_S I_D$) nell'equazione di saturazione $I_D = \frac{K_n}{2}(V_{GS} - V_{th})^2$.
-3. **Scelta della radice:** risolvere l'equazione di secondo grado in $I_D$ e scartare la radice maggiore (che porterebbe $V_{GS} < V_{th}$).
-4. **Verifica finale:** calcolare $V_{DS}$ e controllare che $V_{DS} \ge V_{GS} - V_{th}$ (ovvero $V_D \ge V_G - V_{th}$); se la verifica fallisce, ricalcolare il punto $Q$ con l'equazione del triodo.
+2. **Ipotesi di saturazione:** sostituire la KVL di ingresso ($V_{GS} = V_{EQ} - R_S I_D$) nell'equazione di saturazione e applicare la formula chiusa risolutiva (o risolvere la quadratica scegliendo la radice minore, l'unica con $V_{GS} > V_{th}$).
+3. **Verifica finale:** calcolare $V_{DS}$ e controllare che $V_{DS} \ge V_{GS} - V_{th}$ (ovvero $V_D \ge V_G - V_{th}$); se la verifica fallisce, ricalcolare il punto $Q$ con l'equazione del triodo.
 
 <Callout type="warning" title="Errori Comuni">
 
-Quando risolvi la quadratica della rete a 4 resistori o del *self-biasing*, ottieni due radici positive per $I_D$: **solo la radice minore** corrisponde a $V_{GS} > V_{th}$, mentre quella maggiore è una soluzione matematica spuria a canale spento. Inoltre, non saltare mai la verifica finale $V_D \ge V_G - V_{th}$: se $R_D$ è troppo grande, il Drain scende troppo e spinge il MOSFET in regione di triodo.
+Quando risolvi la quadratica della rete a 4 resistori, ottieni due radici positive per $I_D$: **solo la radice minore** (corrispondente alla formula chiusa con il segno $+\sqrt{\cdot} - 1$ per $V_{GS} - V_{th}$) soddisfa $V_{GS} > V_{th}$, mentre quella maggiore è una soluzione matematica spuria a canale spento. Inoltre, non saltare mai la verifica finale $V_D \ge V_G - V_{th}$: se $R_D$ è troppo grande, il Drain scende troppo e spinge il MOSFET in regione di triodo.
 
 </Callout>
 
-<Divider label="5 · Esercizi" />
+<Divider label="4 · Esercizi" />
 
 <Exercise client:load lang="it" id="ex-9-1" title="Esercizio 9.1 — Stabilità della Rete a 4 Resistori contro la Rete a 3 Resistori" level="Base">
 
@@ -237,23 +211,33 @@ Un circuito di polarizzazione è stato risolto ipotizzando inizialmente il MOSFE
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-9-3" title="Esercizio 9.3 — Verifica Rapida del Punto di Lavoro in Self-Biasing" level="Base" hint="Con $I_G = 0$, si ha $V_{GS} = V_{DS} = V_{DD} - R_D I_D$; sostituisci nella legge di saturazione e scegli la radice con $V_{GS} > V_{th}$.">
+<Exercise client:load lang="it" id="ex-9-3" title="Esercizio 9.3 — Verifica Rapida del Punto di Lavoro a 4 Resistori" level="Base" hint="Applica la formula chiusa $V_{GS} = V_{th} + \frac{\sqrt{1 + 2K_n R_S (V_{EQ} - V_{th})} - 1}{K_n R_S}$ oppure risolvi l'equazione quadratica scegliendo la radice minore.">
 
-Un transistore NMOS ad arricchimento ($K_n = 2.0\,\text{mA/V}^2$, $V_{th} = 1.0\,\text{V}$, $\lambda = 0$) è polarizzato in configurazione *self-biasing* Drain-Gate con Source a massa, $V_{DD} = 5.0\,\text{V}$, $R_D = 1.0\,\text{k}\Omega$ e $R_G = 1.0\,\text{M}\Omega$.
+Una rete di polarizzazione a 4 resistori per NMOS ha $V_{DD} = 10\,\text{V}$, $V_{EQ} = 4.0\,\text{V}$, $R_S = 39\,\text{k}\Omega$, $R_D = 75\,\text{k}\Omega$, $K_n = 25\,\mu\text{A/V}^2$ e $V_{th} = 1.0\,\text{V}$.
 
-<StepCheck client:load lang="it" prompt="Calcola la corrente di Drain $I_D$ al punto di lavoro $Q$ (in $\text{mA}$):" expected={2.44} tolerance={0.05} unit="mA" explanation="Con $V_{GS} = V_{DS} = 5.0 - I_D$, da $I_D = (4.0 - I_D)^2$ si ottiene $I_D^2 - 9I_D + 16 = 0$, la cui radice minore fisica vale $I_D = \frac{9 - \sqrt{17}}{2} \approx 2.44\,\text{mA}$." />
+<StepCheck client:load lang="it" prompt="Calcola la corrente di Drain $I_D$ al punto di lavoro $Q$ (in $\mu\text{A}$):" expected={34.4} tolerance={1.0} unit="$\mu\text{A}$" explanation="Con $K_n R_S = 25\,\mu\text{A/V}^2 \cdot 39\,\text{k}\Omega = 0.975\,\text{V}^{-1}$, si ha $V_{GS} = 1 + \frac{\sqrt{1 + 2(0.975)(3)} - 1}{0.975} \approx 2.66\,\text{V}$ e $I_D = \frac{4.0 - 2.66}{39\,\text{k}\Omega} \approx 34.4\,\mu\text{A}$." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. Poiché $I_G = 0$, attraverso $R_G$ non scorre corrente e risulta $V_{GS} = V_{DS} = V_{DD} - R_D I_D = 5.0 - I_D$ (con $I_D$ in $\text{mA}$). Essendo $V_{th} = 1.0\,\text{V} > 0$, la saturazione è automaticamente garantita.
-2. Sostituendo nella legge di saturazione:
+1. Calcoliamo il prodotto adimensionale in $\text{V}^{-1}$: $K_n R_S = 25 \times 10^{-6} \times 39 \times 10^3 = 0.975\,\text{V}^{-1}$, e $2 K_n R_S (V_{EQ} - V_{th}) = 2 \times 0.975 \times (4.0 - 1.0) = 5.85$.
+2. Applicando la formula chiusa (o scegliendo la radice minore della quadratica):
 
 $$
-I_D = \frac{1}{2}(2.0)(5.0 - I_D - 1.0)^2 = (4.0 - I_D)^2 \implies I_D^2 - 9I_D + 16 = 0
+V_{GS} = 1.0 + \frac{\sqrt{1 + 5.85} - 1}{0.975} = 1.0 + \frac{2.617 - 1}{0.975} \approx 2.659\,\text{V}
 $$
 
-3. Delle due radici $I_D = \frac{9 \pm \sqrt{17}}{2}$ ($6.56\,\text{mA}$ e $2.44\,\text{mA}$), la maggiore darebbe $V_{GS} = 5.0 - 6.56 = -1.56\,\text{V} < V_{th}$ (non fisica). Il punto di lavoro è quindi **$I_D \approx 2.44\,\text{mA}$**, con $V_{DS} = V_{GS} \approx 2.56\,\text{V}$.
+$$
+I_D = \frac{V_{EQ} - V_{GS}}{R_S} = \frac{4.0 - 2.659}{39\,\text{k}\Omega} \approx 34.4\,\mu\text{A}
+$$
+
+3. Verifichiamo infine la saturazione sulla maglia d'uscita:
+
+$$
+V_{DS} = V_{DD} - I_D(R_D + R_S) = 10 - 34.4\,\mu\text{A} \times 114\,\text{k}\Omega \approx 6.08\,\text{V} \ge V_{OV} = 1.66\,\text{V}
+$$
+
+   L'ipotesi di saturazione è confermata.
 
 </details>
 

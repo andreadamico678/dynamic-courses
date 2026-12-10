@@ -12,7 +12,7 @@ import StepCheck from "@components/StepCheck.tsx";
 
 ## Introduzione
 
-Nel mondo digitale ragioniamo in termini di simboli discreti (`0` e `1`), ma dentro un circuito integrato i segnali sono pur sempre tensioni analogiche continue. Lungo le interconnessioni metalliche raccolgono disturbi elettrici, impiegano un tempo finito a caricare e scaricare le capacità dei nodi e dissipano energia a ogni commutazione. Per valutare in modo oggettivo se una famiglia logica è affidabile, rapida ed efficiente servono tre categorie di metriche: i **margini di rumore** ($NM_H, NM_L$) per l'immunità statica ai disturbi, i **ritardi di propagazione** ($t_p$) per la velocità e la **potenza dissipata** ($P_{tot}$) insieme alle figure di merito **PDP** ed **EDP** per il compromesso tra energia e prestazioni.
+Nel mondo digitale ragioniamo in termini di simboli discreti (`0` e `1`), ma dentro un circuito integrato i segnali sono pur sempre tensioni analogiche continue. Lungo le interconnessioni metalliche raccolgono disturbi elettrici, impiegano un tempo finito a caricare e scaricare le capacità dei nodi e dissipano energia a ogni commutazione. Per valutare in modo oggettivo se una famiglia logica è affidabile, rapida ed efficiente servono tre categorie di metriche: i **margini di rumore** ($NM_H, NM_L$) insieme a **fan-in** e **fan-out** per l'immunità e la connettività, i **ritardi di propagazione** ($t_p$) con la **frequenza massima** $f_{\max}$ per la velocità, e la **potenza dissipata** ($P_{tot}$) insieme alla figura di merito **PDP** per il compromesso tra energia e velocità.
 
 <Divider label="1 · Caratteristica VTC e Margini di Rumore" />
 
@@ -70,6 +70,10 @@ $$
 
 Nel caso limite ideale di una VTC a gradino verticale centrata a $V_{DD}/2$, entrambi i margini raggiungerebbero $V_{DD}/2$. Nelle porte CMOS reali la transizione ha pendenza finita ma elevata, per cui $V_{IL}$ e $V_{IH}$ restano vicini al centro e i margini superano tipicamente il $40\%\text{--}45\%$ di $V_{DD}$. Ad esempio, per una porta a $V_{DD} = 1.8\,\text{V}$ con $V_{OH} = 1.8\,\text{V}$, $V_{OL} = 0\,\text{V}$, $V_{IL} = 0.75\,\text{V}$ e $V_{IH} = 1.05\,\text{V}$, si ottengono margini simmetrici $NM_L = 0.75\,\text{V}$ e $NM_H = 1.8 - 1.05 = 0.75\,\text{V}$ ($41.7\%$ dell'alimentazione).
 
+Accanto ai margini di tensione, ogni famiglia logica si caratterizza anche per capacità di connessione:
+* **Fan-in:** il numero massimo di ingressi logici indipendenti che una porta può ricevere.
+* **Fan-out:** il numero massimo di ingressi di porte identiche a valle che l'uscita della porta può pilotare mantenendo validi i livelli logici e senza degradare eccessivamente velocità e margini (limitato nei CMOS soprattutto dalle capacità capacitive d'ingresso dei gate).
+
 <figure id="fig-noise-margins" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-noise-margins.svg" alt="Definizione geometrica dei margini di rumore alto (NM_H) e basso (NM_L) nell'interconnessione tra due stadi logici." />
   <figcaption>Definizione geometrica dei margini di rumore alto ($NM_H$) e basso ($NM_L$) nell'interconnessione tra due stadi logici.</figcaption>
@@ -117,7 +121,7 @@ Questa espressione mette in luce un legame critico: se $V_{DD}$ viene ridotta av
   <figcaption>Modello equivalente a interruttore RC dell'Inverter CMOS durante (a) la transizione alto-basso attraverso $R_n$ e (b) la transizione basso-alto attraverso $R_p$.</figcaption>
 </figure>
 
-#### Derivazione di $t_p$ e dei Tempi di Transizione $t_r, t_f$
+#### Derivazione di $t_p$ e Frequenza Massima $f_{\max}$
 
 Considerando un gradino ideale in ingresso che commuta istantaneamente, l'uscita si comporta come un semplice circuito RC del primo ordine caricato su $C_L$:
 
@@ -127,23 +131,25 @@ $$
 0.5 = e^{-t_{pHL}/(R_n C_L)} \implies t_{pHL} = \ln(2)\,R_n C_L \approx 0.69\,R_n C_L
 $$
 
-  Valutando invece l'intervallo compreso tra il $90\%$ ($0.9\,V_{DD}$) e il $10\%$ ($0.1\,V_{DD}$) si ottiene il tempo di discesa:
+* **Transizione basso-alto (carica attraverso $R_p$):** la legge di salita verso $V_{DD}$ è speculare, $v_{out}(t) = V_{DD}\big(1 - e^{-t/(R_p C_L)}\big)$, ottenendo:
 
 $$
-t_f = R_n C_L \ln\left(\frac{0.9}{0.1}\right) = \ln(9)\,R_n C_L \approx 2.2\,R_n C_L
+t_{pLH} = \ln(2)\,R_p C_L \approx 0.69\,R_p C_L
 $$
 
-* **Transizione basso-alto (carica attraverso $R_p$):** la legge di salita verso $V_{DD}$ è speculare, $v_{out}(t) = V_{DD}\big(1 - e^{-t/(R_p C_L)}\big)$, per cui compaiono le stesse costanti logaritmiche moltiplicate per $\tau_p = R_p C_L$:
+Da queste formule emerge immediatamente che per ottenere ritardi uguali ($t_{pHL} = t_{pLH}$) occorre dimensionare la porta in modo che sia $R_n = R_p$ (in stime pratiche rapide si approssima spesso $t_{pHL} \approx R_n C_L$ e $t_{pLH} \approx R_p C_L$).
+
+Il tempo minimo per compiere un ciclo completo alto-basso e basso-alto fissa il periodo minimo $T_{\min} = t_{pHL} + t_{pLH} = 2\,t_p$, da cui discende il limite superiore teorico per la **frequenza di commutazione**:
 
 $$
-t_{pLH} = \ln(2)\,R_p C_L \approx 0.69\,R_p C_L, \qquad t_r = \ln(9)\,R_p C_L \approx 2.2\,R_p C_L
+f_{\max} = \frac{1}{T_{\min}} = \frac{1}{2\,t_p}
 $$
 
-Da queste formule emerge immediatamente che per ottenere fronti simmetrici e ritardi uguali ($t_{pHL} = t_{pLH}$) occorre dimensionare la porta in modo che sia $R_n = R_p$. Ad esempio, con $V_{DD} = 1.8\,\text{V}$, $V_{tn} = 0.6\,\text{V}$, $K_n = 556\,\mu\text{A/V}^2$ e $C_L = 40\,\text{fF}$, risulta $R_n \approx 1.5\,\text{k}\Omega$, quindi $t_{pHL} \approx 0.69 \times 1.5\,\text{k}\Omega \times 40\,\text{fF} = 41.4\,\text{ps}$ e $t_f \approx 2.2 \times 1.5\,\text{k}\Omega \times 40\,\text{fF} = 132\,\text{ps}$.
+Nei sistemi reali si opera a frequenze $10\text{--}20$ volte inferiori a $f_{\max}$, perché più stadi combinatori e piste d'interconnessione si sommano entro un singolo periodo di clock. Ad esempio, con $V_{DD} = 1.8\,\text{V}$, $V_{tn} = 0.6\,\text{V}$, $K_n = 556\,\mu\text{A/V}^2$ e $C_L = 40\,\text{fF}$, risulta $R_n \approx 1.5\,\text{k}\Omega$, quindi $t_{pHL} \approx 0.69 \times 1.5\,\text{k}\Omega \times 40\,\text{fF} = 41.4\,\text{ps}$.
 
-<StepCheck client:load lang="it" mode="choice" prompt="Nel modello RC di una porta CMOS, perché ridurre troppo $V_{DD}$ verso la tensione di soglia rallenta bruscamente il ritardo di propagazione $t_p$?" options={["Perché $C_L$ aumenta in modo quadratico al calare di $V_{DD}$", "Perché l'overdrive $(V_{DD} - V_{th})$ diminuisce, facendo salire le resistenze equivalenti $R_n$ ed $R_p$", "Perché il fattore $\\ln(2) \\approx 0.69$ cresce al diminuire della tensione"]} correctIndex={1} explanation="Poiché $R_n = [K_n(V_{DD} - V_{tn})]^{-1}$ e $R_p = [K_p(V_{DD} - |V_{tp}|)]^{-1}$, avvicinare $V_{DD}$ alla soglia riduce il denominatore e fa crescere rapidamente le resistenze equivalenti dei transistori." />
+<StepCheck client:load lang="it" mode="choice" prompt="Nel modello RC di una porta CMOS, perché ridurre troppo $V_{DD}$ verso la tensione di soglia rallenta bruscamente il ritardo di propagazione $t_p$ e riduce $f_{\max}$?" options={["Perché $C_L$ aumenta in modo quadratico al calare di $V_{DD}$", "Perché l'overdrive $(V_{DD} - V_{th})$ diminuisce, facendo salire le resistenze equivalenti $R_n$ ed $R_p$", "Perché il fattore $\\ln(2) \\approx 0.69$ cresce al diminuire della tensione"]} correctIndex={1} explanation="Poiché $R_n = [K_n(V_{DD} - V_{tn})]^{-1}$ e $R_p = [K_p(V_{DD} - |V_{tp}|)]^{-1}$, avvicinare $V_{DD}$ alla soglia riduce il denominatore e fa crescere rapidamente le resistenze equivalenti dei transistori." />
 
-<Divider label="3 · Dissipazione di Potenza ed Efficienza PDP / EDP" />
+<Divider label="3 · Dissipazione di Potenza e Prodotto Potenza-Ritardo (PDP)" />
 
 ### Costo Energetico delle Commutazioni
 
@@ -172,19 +178,13 @@ $$
    Tuttavia, sul condensatore carico resta immagazzinata soltanto l'energia elettrostatica $E_{cap} = \frac{1}{2} C_L V_{DD}^2$. La differenza, pari esattamente all'altra metà ($\frac{1}{2} C_L V_{DD}^2$), viene inevitabilmente dissipata in calore nella resistenza del transistore PMOS durante la carica, **indipendentemente dal valore di $R_p$**.
 2. **Fase di scarica ($V_{DD} \to 0$):** quando l'uscita torna a zero attraverso l'NMOS, l'energia $\frac{1}{2} C_L V_{DD}^2$ precedentemente accumulata su $C_L$ si scarica verso massa e viene interamente convertita in calore nel canale dell'NMOS, ancora una volta **indipendentemente da $R_n$**.
 
-In totale, ogni ciclo completo $0 \to 1 \to 0$ consuma sempre l'energia:
+In totale, ogni ciclo completo $0 \to 1 \to 0$ consuma sempre l'energia $E_{cycle} = C_L V_{DD}^2$. Commutando con frequenza $f$ ($T = 1/f$), la potenza dinamica media vale:
 
 $$
-E_{cycle} = C_L V_{DD}^2
+P_{dyn} = C_L\,V_{DD}^2\,f
 $$
 
-In un circuito sincrono con frequenza di clock $f_{clk}$, un nodo non commuta necessariamente a ogni colpo di clock. Definendo il **fattore di attività** $\alpha \in [0, 1]$ come la probabilità media che in un periodo di clock si verifichi una transizione $0 \to 1$ (cioè un ciclo completo di carica e scarica), il numero medio di cicli al secondo è $\alpha f_{clk}$, da cui segue la formula fondamentale della potenza dinamica:
-
-$$
-P_{dyn} = \alpha\,C_L\,V_{DD}^2\,f_{clk}
-$$
-
-Ad esempio, con $V_{DD} = 1.8\,\text{V}$, $C_L = 40\,\text{fF}$, $\alpha = 0.5$ e $f_{clk} = 500\,\text{MHz}$, l'energia di ciclo vale $E_{cycle} = 40\,\text{fF} \times (1.8\,\text{V})^2 = 129.6\,\text{fJ}$ e la potenza dinamica è $P_{dyn} = 0.5 \times 129.6\,\text{fJ} \times 500\,\text{MHz} = 32.4\,\mu\text{W}$.
+Ad esempio, con $V_{DD} = 1.8\,\text{V}$, $C_L = 40\,\text{fF}$ e $f = 500\,\text{MHz}$, l'energia di ciclo vale $E_{cycle} = 40\,\text{fF} \times (1.8\,\text{V})^2 = 129.6\,\text{fJ}$ e la potenza dinamica è $P_{dyn} = 129.6\,\text{fJ} \times 500\,\text{MHz} = 64.8\,\mu\text{W}$.
 
 <Callout type="tip" title="Riduzione della Tensione di Alimentazione">
 
@@ -192,34 +192,23 @@ Poiché l'energia di commutazione dipende dal **quadrato** di $V_{DD}$ e non dal
 
 </Callout>
 
-#### Potenza di Cortocircuito ($P_{sc}$) e Potenza Statica ($P_{stat}$)
+#### Potenza Statica ($P_{stat}$) e Prodotto Potenza-Ritardo ($\text{PDP}$)
 
-Accanto alla carica di $C_L$, esistono due ulteriori meccanismi di dissipazione:
-
-* **Potenza di cortocircuito ($P_{sc}$):** poiché i segnali reali hanno tempi di salita e discesa finiti, durante la commutazione esiste una breve finestra temporale in cui $V_{tn} < v_{in}(t) < V_{DD} - |V_{tp}|$. In quell'intervallo sia l'NMOS sia il PMOS conducono contemporaneamente, aprendo un percorso diretto tra $V_{DD}$ e massa che fa scorrere una corrente transitoria e dissipa $P_{sc} = I_{sc,\text{media}}\,V_{DD}$.
-* **Potenza statica di perdita ($P_{stat}$):** anche quando la porta è a riposo e uno dei due transistori dovrebbe essere spento, nei MOSFET reali scorrono piccole correnti parassite (conduzione sottosoglia e correnti inverse delle giunzioni di drain/source). La somma di questi contributi forma la corrente di perdita $I_{leak}$, responsabile della potenza statica:
+Accanto alla carica di $C_L$ compaiono due contributi secondari: durante i fronti non nulli una breve **potenza di cortocircuito** ($P_{sc}$) scorre quando NMOS e PMOS conducono insieme, mentre negli stati stazionari le correnti residue di perdita (*leakage*, $I_{OL}$ in stato basso e $I_{OH}$ in stato alto) determinano la **potenza statica**:
 
 $$
-P_{stat} = V_{DD}\,I_{leak}
+P_{stat} = V_{DD} \frac{I_{OL} + I_{OH}}{2}
 $$
 
-Per una singola porta $P_{stat}$ è dell'ordine dei nanowatt, ma in modalità *stand-by* su miliardi di transistori diventa una voce critica per l'autonomia dei dispositivi a batteria.
+Nei circuiti CMOS $I_{OL}$ e $I_{OH}$ sono minuscole (nanoampere o meno per singola porta), rendendo $P_{stat}$ trascurabile rispetto ad altre famiglie logiche, ma rilevante in *stand-by* quando si integrano miliardi di transistori.
 
-#### Figure di Merito Energetiche (PDP ed EDP)
-
-Ridurre $V_{DD}$ abbassa drasticamente $P_{dyn}$, ma come visto nella sezione precedente aumenta le resistenze $R_n, R_p$ e quindi il ritardo $t_p$. Per confrontare in modo equo tecnologie o punti di lavoro diversi servono grandezze che combinino consumo e velocità:
-
-* **Power-Delay Product ($\text{PDP}$):** è il prodotto tra potenza totale e ritardo di propagazione, quindi ha le dimensioni di un'energia e misura l'energia spesa per una singola transizione logica (a metà del ciclo completo):
+Ridurre $V_{DD}$ abbassa drasticamente $P_{dyn}$, ma aumenta le resistenze $R_n, R_p$ e quindi il ritardo $t_p$. Per confrontare tecnologie diverse misurando l'efficienza complessiva si definisce il **Prodotto Potenza–Ritardo** (**PDP**, *Power-Delay Product*), che ha le dimensioni di un'energia (joule) e quantifica l'energia spesa per singola operazione logica:
 
 $$
-\text{PDP} = P_{tot} \times t_p \approx \frac{1}{2} C_L V_{DD}^2
+\text{PDP} = P_{tot} \times t_p = (P_{stat} + P_{dyn}) \times t_p \approx \frac{1}{2} C_L V_{DD}^2
 $$
 
-* **Energy-Delay Product ($\text{EDP}$):** moltiplica il $\text{PDP}$ per un ulteriore fattore $t_p$, penalizzando esplicitamente le scelte che risparmiano energia al prezzo di diventare troppo lente:
-
-$$
-\text{EDP} = \text{PDP} \times t_p = P_{tot}\,t_p^2
-$$
+Su un diagramma potenza–ritardo ($P$ vs. $t_p$), ogni tecnologia di riferimento giace lungo un'**iperbole a $\text{PDP}$ costante** ($P \cdot t_p = \text{cost}$): tanto più questa curva è vicina all'origine, tanto migliore è la famiglia logica, perché permette di scambiare velocità e consumo con minore dispendio energetico.
 
 <StepCheck client:load lang="it" mode="choice" prompt="Se in una porta CMOS si raddoppia la larghezza dei transistori riducendo $R_p$ ed $R_n$ a parità di $C_L$ e $V_{DD}$, come varia l'energia prelevata dall'alimentazione per ogni ciclo completo $0 \to 1 \to 0$?" options={["Dimezza perché si riduce la perdita joule nei canali", "Resta invariata a $E_{cycle} = C_L V_{DD}^2$", "Raddoppia perché scorre una corrente di picco doppia"]} correctIndex={1} explanation="Nel transitorio RC di carica e scarica, l'energia dissipata complessivamente su PMOS e NMOS vale sempre $C_L V_{DD}^2$ indipendentemente dal valore di $R_p$ ed $R_n$: resistenze minori accelerano il processo ma non riducono l'energia di ciclo." />
 
@@ -230,22 +219,21 @@ $$
 | Metrica | Significato Fisico | Formula |
 | :--- | :--- | :--- |
 | **Margini di Rumore** | Immunità statica ai disturbi | $NM_H = V_{OH} - V_{IH}$, $NM_L = V_{IL} - V_{OL}$ |
-| **Ritardi al $50\%$** | Velocità di commutazione RC | $t_{pHL} \approx 0.69\,R_n C_L$, $t_{pLH} \approx 0.69\,R_p C_L$, $t_p = \frac{t_{pHL}+t_{pLH}}{2}$ |
-| **Tempi di Transizione** | Pendenza dei fronti ($10\% \leftrightarrow 90\%$) | $t_f \approx 2.2\,R_n C_L$, $t_r \approx 2.2\,R_p C_L$ |
-| **Potenza Dinamica** | Carica e scarica ciclica di $C_L$ | $P_{dyn} = \alpha\,C_L\,V_{DD}^2\,f_{clk}$ |
-| **Potenza Statica** | Correnti di perdita a riposo | $P_{stat} = V_{DD}\,I_{leak}$ |
-| **PDP ed EDP** | Energia per evento e compromesso velocità | $\text{PDP} = P_{tot}\,t_p$, $\text{EDP} = \text{PDP}\,t_p = P_{tot}\,t_p^2$ |
+| **Fan-in e Fan-out** | Ingressi accettati / porte pilotabili | Limitati dalle capacità d'ingresso |
+| **Ritardi al $50\%$ e $f_{\max}$** | Velocità di commutazione RC e limite teorico | $t_{pHL} \approx 0.69\,R_n C_L$, $t_{pLH} \approx 0.69\,R_p C_L$, $f_{\max} = \frac{1}{2 t_p}$ |
+| **Potenza Dinamica** | Carica e scarica ciclica di $C_L$ | $P_{dyn} = C_L\,V_{DD}^2\,f$ |
+| **Potenza Statica** | Correnti di perdita a riposo | $P_{stat} = V_{DD}\frac{I_{OL} + I_{OH}}{2}$ |
+| **Prodotto Potenza-Ritardo ($\text{PDP}$)** | Energia per operazione logica (iperbole $P\cdot t_p = \text{cost}$) | $\text{PDP} = P_{tot}\,t_p \approx \frac{1}{2} C_L V_{DD}^2$ |
 
 ### Procedura di Valutazione
 
 1. **Estrarre i livelli statici della VTC:** individuare $V_{OH}, V_{OL}$ e i punti a pendenza $-1$ ($V_{IL}, V_{IH}$) per ricavare i margini di rumore $NM_H$ e $NM_L$.
-2. **Stimare le resistenze equivalenti:** calcolare $R_n$ e $R_p$ in regione lineare con $V_{GS} = V_{DD}$ e ricavare $t_{pHL}$, $t_{pLH}$ e $t_p$.
-3. **Quantificare le potenze:** valutare $P_{dyn} = \alpha\,C_L\,V_{DD}^2\,f_{clk}$ e sommare eventuali contributi di cortocircuito e leakage.
-4. **Confrontare i punti di lavoro:** calcolare $\text{PDP}$ ed $\text{EDP}$ per pesare insieme risparmio energetico e ritardo.
+2. **Stimare le resistenze equivalenti:** calcolare $R_n$ e $R_p$ in regione lineare con $V_{GS} = V_{DD}$ e ricavare $t_{pHL}$, $t_{pLH}$, $t_p$ ed $f_{\max} = 1/(2t_p)$.
+3. **Quantificare le potenze e il PDP:** valutare $P_{dyn} = C_L\,V_{DD}^2\,f$, sommare l'eventuale $P_{stat}$ e ricavare $\text{PDP} = P_{tot}\,t_p$.
 
 <Callout type="warning" title="Errori Comuni">
 
-Nella formula $P_{dyn} = \alpha\,C_L\,V_{DD}^2\,f_{clk}$, il fattore di attività $\alpha$ indica la probabilità di un **ciclo completo** ($0 \to 1 \to 0$) per periodo di clock (per un segnale che alterna a ogni colpo di clock vale $\alpha = 0.5$; se non diversamente specificato si assume $\alpha = 1$). Ricorda inoltre che $E_{cycle} = C_L V_{DD}^2$ non dipende da $R_n$ ed $R_p$, e che abbassare $V_{DD}$ riduce $P_{dyn}$ al quadrato ma allunga $t_p$ facendo crescere le resistenze equivalenti.
+Nella formula $P_{dyn} = C_L\,V_{DD}^2\,f$, ricorda che l'energia spesa per ogni ciclo completo $0 \to 1 \to 0$ ($E_{cycle} = C_L V_{DD}^2$) **non dipende** dalle resistenze $R_n$ ed $R_p$: variare le resistenze cambia solo la durata $t_p$ e la potenza istantanea di picco, non l'energia dissipata nel ciclo. Inoltre, abbassare $V_{DD}$ riduce $P_{dyn}$ al quadrato ma allunga $t_p$ facendo crescere le resistenze equivalenti.
 
 </Callout>
 
@@ -272,18 +260,18 @@ I margini di rumore $NM_L = V_{IL} - V_{OL}$ e $NM_H = V_{OH} - V_{IH}$ quantifi
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-18-2" title="Esercizio 18.2 — Compromesso Tensione-Velocità e Figure di Merito" level="Intermedio" hint="Osserva come $V_{DD}$ compare sia in $P_{dyn}$ sia nelle resistenze equivalenti $R_n, R_p$ del modello RC.">
+<Exercise client:load lang="it" id="ex-18-2" title="Esercizio 18.2 — Compromesso Tensione-Velocità e Prodotto Potenza-Ritardo (PDP)" level="Intermedio" hint="Osserva come $V_{DD}$ compare sia in $P_{dyn}$ sia nelle resistenze equivalenti $R_n, R_p$ del modello RC.">
 
-Si desidera ridurre i consumi di un circuito CMOS abbassando la tensione di alimentazione $V_{DD}$ a parità di frequenza di clock $f_{clk}$ e capacità di carico $C_L$.
+Si desidera ridurre i consumi di un circuito CMOS abbassando la tensione di alimentazione $V_{DD}$ a parità di frequenza di commutazione $f$ e capacità di carico $C_L$.
 
-<StepCheck client:load lang="it" mode="choice" prompt="Qual è l'effetto qualitativo della riduzione di $V_{DD}$ sulle prestazioni del circuito e perché si introduce l'EDP oltre al PDP?" options={["Riduce $P_{dyn}$ in modo quadratico e riduce anche il ritardo $t_p$, quindi PDP ed EDP migliorano sempre insieme", "Riduce $P_{dyn}$ in modo quadratico, ma fa crescere $R_n$ ed $R_p$ aumentando $t_p$; l'EDP pesa un fattore $t_p$ aggiuntivo per penalizzare soluzioni troppo lente", "Lascia invariata $P_{dyn}$ perché aumenta la corrente di perdita statica"]} correctIndex={1} explanation="Abbassare $V_{DD}$ riduce l'energia di commutazione ($\text{PDP} \propto V_{DD}^2$), ma riduce l'overdrive $(V_{DD} - V_{th})$ rallentando $t_p$: $\text{EDP} = \text{PDP} \cdot t_p$ mette in evidenza se il guadagno energetico costa una perdita eccessiva di velocità." />
+<StepCheck client:load lang="it" mode="choice" prompt="Qual è l'effetto qualitativo della riduzione di $V_{DD}$ sulle prestazioni del circuito e cosa misura la figura di merito PDP?" options={["Riduce $P_{dyn}$ e l'energia per ciclo $C_L V_{DD}^2$, ma fa crescere $R_n$ ed $R_p$ rallentando $t_p$; il $\\text{PDP} = P_{tot} \\cdot t_p$ misura l'energia spesa per singola operazione logica", "Riduce $P_{dyn}$ in modo quadratico e riduce anche il ritardo $t_p$", "Lascia invariata $P_{dyn}$ perché aumenta la frequenza massima $f_{\\max}$"]} correctIndex={0} explanation="Abbassare $V_{DD}$ riduce la potenza dinamica al quadrato, ma contrae $(V_{DD} - V_{th})$ rallentando i ritardi $t_p$ e riducendo $f_{\max} = 1/(2t_p)$; il PDP sintetizza l'energia per transizione." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-La potenza dinamica vale $P_{dyn} = \alpha\,C_L\,V_{DD}^2\,f_{clk}$: dimezzando $V_{DD}$, la potenza (e l'energia per transizione $\text{PDP} \approx \frac{1}{2} C_L V_{DD}^2$) scende a un quarto. Tuttavia, nel modello a interruttore RC le resistenze equivalenti dei MOSFET valgono $R_n = [K_n(V_{DD} - V_{tn})]^{-1}$ e $R_p = [K_p(V_{DD} - |V_{tp}|)]^{-1}$.
+La potenza dinamica vale $P_{dyn} = C_L\,V_{DD}^2\,f$: dimezzando $V_{DD}$, la potenza scende a un quarto. Tuttavia, nel modello a interruttore RC le resistenze equivalenti dei MOSFET valgono $R_n = [K_n(V_{DD} - V_{tn})]^{-1}$ e $R_p = [K_p(V_{DD} - |V_{tp}|)]^{-1}$.
 
-Avvicinando $V_{DD}$ alla tensione di soglia, l'overdrive cala, le resistenze crescono e i ritardi di propagazione $t_{pHL} \approx 0.69\,R_n C_L$ e $t_{pLH} \approx 0.69\,R_p C_L$ aumentano. Poiché il solo $\text{PDP} = P_{tot}\,t_p \approx \frac{1}{2} C_L V_{DD}^2$ non riflette quanto il circuito sia rallentato, si utilizza l'**Energy-Delay Product** ($\text{EDP} = \text{PDP} \times t_p = P_{tot}\,t_p^2$), che penalizza le alimentazioni talmente basse da compromettere la frequenza massima di lavoro.
+Avvicinando $V_{DD}$ alla tensione di soglia, l'overdrive cala, le resistenze crescono e i ritardi di propagazione $t_{pHL} \approx 0.69\,R_n C_L$ e $t_{pLH} \approx 0.69\,R_p C_L$ aumentano (abbassando anche $f_{\max} = 1/(2t_p)$). Per confrontare in modo equo tecnologie e scelte progettuali si utilizza il **Power-Delay Product** ($\text{PDP} = P_{tot} \times t_p \approx \frac{1}{2} C_L V_{DD}^2$), che misura l'energia spesa per singola operazione logica e definisce sul piano $(P, t_p)$ un'iperbole caratteristica di efficienza.
 
 </details>
 
@@ -291,20 +279,20 @@ Avvicinando $V_{DD}$ alla tensione di soglia, l'overdrive cala, le resistenze cr
 
 <Exercise client:load lang="it" id="ex-18-3" title="Esercizio 18.3 — Bilancio Energetico di Ciclo e Verifica su V_DD" level="Base" hint="Ricorda che $E_{cycle} = C_L V_{DD}^2$ si divide esattamente a metà tra carica e scarica, e che $P_{dyn} \propto V_{DD}^2$.">
 
-Una porta CMOS pilota un nodo capacitivo $C_L$ e consuma $P_{dyn,1} = 32.4\,\mu\text{W}$ quando alimentata a $V_{DD,1} = 1.8\,\text{V}$ con $\alpha$, $C_L$ e $f_{clk}$ fissati.
+Una porta CMOS pilota un nodo capacitivo $C_L$ e consuma $P_{dyn,1} = 64.8\,\mu\text{W}$ quando alimentata a $V_{DD,1} = 1.8\,\text{V}$ con $C_L$ e frequenza $f$ fissati.
 
 <StepCheck client:load lang="it" mode="choice" prompt="Durante un ciclo completo $0 \to 1 \to 0$, quanta energia viene dissipata in calore complessivamente nei canali del PMOS e dell'NMOS?" options={["Solo $\\frac{1}{2} C_L V_{DD}^2$ durante la scarica nell'NMOS, perché la carica nel PMOS è senza perdite", "Esattamente $C_L V_{DD}^2$: metà durante la carica nel PMOS e metà durante la scarica nell'NMOS", "Dipende proporzionalmente dal valore delle resistenze $R_n$ ed $R_p$"]} correctIndex={1} explanation="In carica il generatore eroga $C_L V_{DD}^2$, di cui metà si accumula su $C_L$ e metà si dissipa nel PMOS; in scarica l'energia accumulata su $C_L$ si dissipa interamente nell'NMOS, sempre indipendentemente da $R_n$ ed $R_p$." />
 
-<StepCheck client:load lang="it" prompt="Se l'alimentazione viene dimezzata a $V_{DD,2} = 0.9\,\text{V}$ mantenendo invariati $\alpha$, $C_L$ e $f_{clk}$, quanto vale la nuova potenza dinamica $P_{dyn,2}$ (in $\mu\text{W}$)?" expected={8.1} tolerance={0.2} unit="$\mu\text{W}$" explanation="Poiché $P_{dyn} = \alpha C_L V_{DD}^2 f_{clk} \propto V_{DD}^2$, dimezzare $V_{DD}$ riduce la potenza a un quarto: $32.4 / 4 = 8.1\,\mu\text{W}$." />
+<StepCheck client:load lang="it" prompt="Se l'alimentazione viene dimezzata a $V_{DD,2} = 0.9\,\text{V}$ mantenendo invariati $C_L$ e $f$, quanto vale la nuova potenza dinamica $P_{dyn,2}$ (in $\mu\text{W}$)?" expected={16.2} tolerance={0.3} unit="$\mu\text{W}$" explanation="Poiché $P_{dyn} = C_L V_{DD}^2 f \propto V_{DD}^2$, dimezzare $V_{DD}$ riduce la potenza a un quarto: $64.8 / 4 = 16.2\,\mu\text{W}$." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
 1. **Bilancio energetico di ciclo:** caricando $C_L$ da $0$ a $V_{DD}$, il generatore sposta la carica $Q = C_L V_{DD}$ alla tensione costante $V_{DD}$, erogando $E_{VDD} = C_L V_{DD}^2$. Poiché l'energia elettrostatica immagazzinata sul condensatore è soltanto $\frac{1}{2} C_L V_{DD}^2$, la prima metà ($0.5\,C_L V_{DD}^2$) si dissipa inevitabilmente nel PMOS indipendentemente da $R_p$. Nella successiva scarica verso massa, tutta l'energia immagazzinata su $C_L$ si dissipa nell'NMOS indipendentemente da $R_n$. In totale ogni ciclo completo costa esattamente $E_{cycle} = C_L V_{DD}^2$.
-2. **Effetto di $V_{DD}$ dimezzata:** a parità di $\alpha$, $C_L$ e $f_{clk}$, la potenza dinamica scala come $V_{DD}^2$:
+2. **Effetto di $V_{DD}$ dimezzata:** a parità di $C_L$ e frequenza $f$, la potenza dinamica scala come $V_{DD}^2$:
 
 $$
-P_{dyn,2} = P_{dyn,1}\left(\frac{V_{DD,2}}{V_{DD,1}}\right)^2 = 32.4\,\mu\text{W} \times \left(\frac{0.9}{1.8}\right)^2 = \frac{32.4}{4}\,\mu\text{W} = 8.1\,\mu\text{W}
+P_{dyn,2} = P_{dyn,1}\left(\frac{V_{DD,2}}{V_{DD,1}}\right)^2 = 64.8\,\mu\text{W} \times \left(\frac{0.9}{1.8}\right)^2 = \frac{64.8}{4}\,\mu\text{W} = 16.2\,\mu\text{W}
 $$
 
 </details>

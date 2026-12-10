@@ -15,12 +15,12 @@ export const DIGITALE_NODES: OralTopicNode[] = [
         id: 'dig-met-op1',
         prompt: 'Definisci i livelli logici ($V_{OH}, V_{OL}, V_{IH}, V_{IL}$) e i margini di rumore dalla curva VTC, poi spiega tempi di salita/discesa, ritardo di propagazione e dissipazione di potenza nei circuiti digitali CMOS.',
         angle: 'Domanda Principale',
-        hint: 'Punti a pendenza $-1$ sulla VTC; $10\\%\\text{--}90\\%$ per $t_r/t_f$; $50\\%$ per $\\tau_p$; $P_{\\text{dyn}} = C_L V_{DD}^2 f$.',
+        hint: 'Punti a pendenza $-1$ sulla VTC; $10\\%\\text{--}90\\%$ per $t_r/t_f$; $50\\%$ per $\\tau_p$; $P_{\\text{dyn}} = C_L V_{DD}^2 f$, $f_{\\max} = 1/(2\\tau_p)$.',
         keyPoints: [
           '**Margini di rumore:** $V_{IL}$ e $V_{IH}$ si individuano nei punti della VTC con pendenza $dv_{out}/dv_{in} = -1$; $NM_H = V_{OH} - V_{IH}$ e $NM_L = V_{IL} - V_{OL}$.',
           '**Tempi di salita/discesa ($t_r, t_f$):** intervallo tra il $10\\%$ e il $90\\%$ dell’escursione in uscita.',
-          '**Ritardo di propagazione:** $\\tau_{PHL}, \\tau_{PLH}$ misurati tra il $50\\%$ dell’ingresso e il $50\\%$ dell’uscita; $\\tau_P = (\\tau_{PHL} + \\tau_{PLH})/2$.',
-          '**Dissipazione di potenza CMOS:** potenza statica quasi nulla (solo leakage), potenza di corto circuito durante la commutazione, e **potenza dinamica** dominante $P_{\\text{dyn}} = \\alpha C_L V_{DD}^2 f$.',
+          '**Ritardo di propagazione:** $\\tau_{PHL}, \\tau_{PLH}$ misurati tra il $50\\%$ dell’ingresso e il $50\\%$ dell’uscita; $\\tau_P = (\\tau_{PHL} + \\tau_{PLH})/2$ e frequenza massima $f_{\\max} \\approx 1/(2\\tau_P)$.',
+          '**Dissipazione di potenza CMOS:** potenza statica $P_{\\text{stat}} = V_{DD}(I_{OL}+I_{OH})/2$ quasi nulla nei CMOS, potenza di corto circuito in commutazione, e **potenza dinamica** dominante $P_{\\text{dyn}} = C_L V_{DD}^2 f$ (iperbole $P\\cdot\\tau_P = \\text{cost}$).',
         ],
       },
     ],
@@ -58,14 +58,13 @@ export const DIGITALE_NODES: OralTopicNode[] = [
     openers: [
       {
         id: 'dig-inv-op1',
-        prompt: 'Disegna lo schema dell’Inverter CMOS, descrivi le cinque regioni di funzionamento dei transistori NMOS e PMOS lungo la curva VTC e ricava la condizione di simmetria per centrare la soglia logica $V_M = V_{DD}/2$.',
+        prompt: 'Disegna lo schema dell’Inverter CMOS, descrivi le cinque regioni di funzionamento dei transistori NMOS e PMOS lungo la curva VTC (con i confini grafici di saturazione) e spiega come si dimensiona la simmetria.',
         angle: 'Domanda Principale',
-        hint: 'PMOS in Pull-Up, NMOS in Pull-Down; in $V_M$ entrambi sono in saturazione; uguaglia $I_{Dn} = |I_{Dp}|$.',
+        hint: 'PMOS in Pull-Up, NMOS in Pull-Down; confini $v_{out} = v_{in} + |V_{tp}|$ e $v_{out} = v_{in} - V_{tn}$; $(W/L)_p \\approx 2\\text{--}3\\,(W/L)_n$.',
         keyPoints: [
           'Struttura complementare: PMOS verso $V_{DD}$ (PUN) e NMOS verso massa (PDN), Gate in comune ($v_{in}$) e Drain in comune ($v_{out}$).',
-          'Cinque regioni al crescere di $v_{in}$: (A) NMOS OFF / PMOS triodo ($v_o = V_{DD}$); (B) NMOS sat / PMOS triodo; (C) entrambi in **saturazione** attorno a $V_M$ (massima pendenza); (D) NMOS triodo / PMOS sat; (E) NMOS triodo / PMOS OFF ($v_o = 0$).',
-          'Imponendo $I_{Dn} = |I_{Dp}|$ in saturazione si ottiene $V_M = \\frac{V_{DD} - |V_{tp}| + r V_{tn}}{1 + r}$ con $r = \\sqrt{K_n / K_p}$.',
-          'Per avere $V_M = V_{DD}/2$ (simmetria e margini massimi) serve $K_n = K_p \\implies (W/L)_p \\approx (\\mu_n/\\mu_p)(W/L)_n \\approx 2.5\\text{--}3\\,(W/L)_n$.',
+          'Cinque regioni al crescere di $v_{in}$: (A) NMOS OFF / PMOS triodo ($v_o = V_{DD}$); (B) NMOS sat / PMOS triodo (fino a $v_{out} = v_{in} + |V_{tp}|$); (C) entrambi in **saturazione** attorno alla soglia $V_M$ (massima pendenza); (D) NMOS triodo / PMOS sat (sotto $v_{out} = v_{in} - V_{tn}$); (E) NMOS triodo / PMOS OFF ($v_o = 0$).',
+          'Per centrare graficamente la soglia a $V_{DD}/2$ e bilanciare la corrente di salita/discesa si compensa la minore mobilità delle lacune dimensionando $(W/L)_p \\approx 2\\text{--}3\\,(W/L)_n$ (compromesso area vs simmetria).',
         ],
       },
     ],
@@ -76,7 +75,7 @@ export const DIGITALE_NODES: OralTopicNode[] = [
         angle: 'What-If',
         hint: '$K_n > K_p \\implies r > 1 \\implies V_M$ si sposta verso massa.',
         keyPoints: [
-          'Poiché $\\mu_n > \\mu_p$, si ha $K_n > K_p$ ($r > 1$), quindi la soglia $V_M$ si sposta al di sotto di $V_{DD}/2$ (verso sinistra).',
+          'Poiché $\\mu_n > \\mu_p$, la rete PDN conduce più della PUN: la curva VTC e la soglia logica si spostano verso sinistra (sotto $V_{DD}/2$).',
           'Di conseguenza $NM_L$ si riduce (e la transizione basso–alto diventa più lenta di quella alto–basso).',
         ],
       },
@@ -146,7 +145,7 @@ export const DIGITALE_NODES: OralTopicNode[] = [
           '**Latch SR (NOR):** retroazione positiva tra due NOR; $(0,0)$ memoria, $(1,0)$ Set, $(0,1)$ Reset, $(1,1)$ stato proibito ($Q = \\overline{Q} = 0$, corsa incerta al rilascio).',
           '**Flip-flop JK:** aggiunge retroazione da $Q, \\overline{Q}$ agli ingressi trasformando $(1,1)$ in **toggle** ($Q^+ = \\overline{Q}$). Se il clock resta alto più del ritardo interno, l’uscita oscilla ripetutamente (**race-around**).',
           '**Flip-flop T e D:** $T$ ($J = K = T$) commuta a ogni fronte utile (divisore di frequenza); $D$ ($K = \\overline{J}$) copia l’ingresso eliminando stati proibiti.',
-          '**Master-Slave ed Edge-Triggered:** il Master-Slave usa due stadi in controfase ($CLK$ e $\\overline{CLK}$) così ingresso e uscita non sono mai collegati insieme; l’Edge-Triggered campiona esclusivamente sul fronte attivo di clock (rispettando $t_{setup}$ e $t_{hold}$).',
+          '**Master-Slave ed Edge-Triggered ($\\Delta\\tau$):** il Master-Slave usa due stadi in controfase ($CLK$ e $\\overline{CLK}$) così ingresso e uscita non sono mai collegati insieme; l’Edge-Triggered sfrutta il ritardo di una porta per generare un impulso strettissimo $\\Delta\\tau$ solo sul fronte attivo (PET o NET).',
         ],
       },
       {
@@ -155,8 +154,8 @@ export const DIGITALE_NODES: OralTopicNode[] = [
         angle: 'Domanda Principale',
         hint: 'Registri = cascata di FF D con clock comune; Contatori = cascata di FF T (o JK con $J=K=1$) come divisori per $2$.',
         keyPoints: [
-          '**Registri:** $N$ Flip-flop D sincronizzati dallo stesso clock memorizzano una parola di $N$ bit; collegando $Q_i \\to D_{i+1}$ si ottiene uno **shift register** (SI-SO, SI-PO, PI-SO, PI-PO).',
-          '**Contatori binari:** usano Flip-flop **T** (con $T = 1$, o JK con $J = K = 1$) perché ogni stadio divide per $2$ la frequenza del segnale di clock applicato.',
+          '**Registri:** $N$ Flip-flop D sincronizzati dallo stesso clock memorizzano una parola di $N$ bit; collegando $Q_i \\to D_{i+1}$ (con MUX 2:1 per il caricamento parallelo in PI-SO) si realizzano gli **shift register** (SI-SO, SI-PO, PI-SO, PI-PO).',
+          '**Contatori binari (ripple):** usano Flip-flop **T** **Negative-Edge-Triggered (NET)** (o JK con $J = K = 1$) in cascata perché ogni stadio commuta sul fronte di discesa di $Q$ del precedente e divide per $2$ la frequenza.',
           'Nel contatore asincrono (ripple) l’uscita $Q$ di uno stadio funge da clock per il successivo (semplice ma i ritardi si accumulano); nel sincrono tutti i FF condividono lo stesso clock.',
         ],
       },
@@ -164,12 +163,12 @@ export const DIGITALE_NODES: OralTopicNode[] = [
     followUps: [
       {
         id: 'dig-seq-f1',
-        prompt: 'Cosa significa esattamente "edge-triggered" rispetto a un latch trasparente (level-sensitive), e cosa sono $t_{setup}$ e $t_{hold}$?',
+        prompt: 'In cosa differiscono il Flip-Flop Master-Slave e il Flip-Flop Edge-Triggered a ritardo $\\Delta\\tau$ nel risolvere il race-around del JK?',
         angle: 'Confronto',
-        hint: 'Level-sensitive copia per tutta la durata di $CLK = 1$ (passano i glitch); edge-triggered solo nell’istante del fronte.',
+        hint: 'Master-Slave: due stadi in controfase ($CK$ e $\\overline{CK}$); Edge-Triggered: generatore di impulso breve $\\Delta\\tau$ tramite ritardo d’invertitore.',
         keyPoints: [
-          'Un latch trasparente lascia passare qualsiasi variazione (o glitch) su $D$ per tutta la durata del livello attivo di clock; un FF **edge-triggered** acquisisce $D$ solo sul fronte di salita (o discesa).',
-          '$t_{setup}$ è il tempo minimo in cui $D$ deve restare stabile *prima* del fronte; $t_{hold}$ è il tempo minimo in cui $D$ deve restare stabile *dopo* il fronte per evitare metastabilità.',
+          'Nel **Master-Slave**, due Flip-Flop in cascata lavorano su fasi opposte del clock ($CK$ e $\\overline{CK}$): mentre il Master campiona l’ingresso lo Slave è isolato, e viceversa sul fronte opposto.',
+          'Nell’**Edge-Triggered**, un invertitore (o catena dispari) e una porta AND/NAND generano un impulso stretto di durata $\\Delta\\tau$ (inferiore al ritardo interno del FF) esclusivamente sul fronte di salita (PET) o di discesa (NET).',
         ],
       },
       {
@@ -210,9 +209,8 @@ export const DIGITALE_NODES: OralTopicNode[] = [
         angle: 'Domanda Principale',
         hint: 'Mask ROM = presenza/assenza NMOS; EEPROM e Flash = MOSFET a Floating Gate (cancellazione a byte vs a blocchi).',
         keyPoints: [
-          '**ROM (Mask ROM):** matrice di NMOS fissata in fabbrica; la presenza o assenza del transistore all’incrocio $(WL, BL)$ codifica `0` o `1` in modo permanente.',
-          '**EEPROM:** usa un MOSFET a **Floating Gate** isolato nell’ossido; intrappolando elettroni nel Floating Gate si innalza la soglia $V_{th}$ (così a tensione di lettura intermedia la cella non conduce). Si programma e cancella elettricamente a singolo byte.',
-          '**Flash:** stessa fisica a **Floating Gate**, ma esegue la **cancellazione elettrica a blocchi**, semplificando il layout e raggiungendo densità molto più elevate (NOR per accesso casuale, NAND per massima densità).',
+          '**ROM (Mask ROM):** matrice di NMOS a coppie speculari con GND condiviso e pull-up PMOS; la presenza o assenza del transistore all’incrocio $(WL, BL)$ codifica `0` o `1` in modo permanente.',
+          '**EEPROM e Flash:** usano un MOSFET a **Floating Gate** programmato tramite iniezione di elettroni caldi / **tunneling di Fowler–Nordheim** (pompa di carica integrata da $10\\text{--}20\\,\\text{V}$), che alza la soglia sopra la tensione di lettura intermedia $V_{GS}^*$. EEPROM cancella a singolo byte; Flash cancella a blocchi (anche **MLC** multi-bit con controllo *write-verify* ed **ECC**).',
         ],
       },
     ],

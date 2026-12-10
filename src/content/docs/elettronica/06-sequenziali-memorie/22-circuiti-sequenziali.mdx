@@ -14,7 +14,7 @@ import StepCheck from "@components/StepCheck.tsx";
 
 Le porte logiche combinatorie del [Capitolo 20](/dynamic-courses/elettronica/05-logica-cmos/20-porte-logiche-cmos/) calcolano l'uscita esclusivamente in funzione degli ingressi presenti in quell'istante: appena gli ingressi cambiano, l'uscita si aggiorna senza conservare memoria del passato. Per realizzare registri, memorie di stato e contatori occorre invece un circuito capace di **trattenere un bit** nel tempo e di aggiornarlo soltanto in istanti controllati dal segnale di **clock ($CLK$)**.
 
-Tutta la logica sequenziale statica poggia su un'idea semplice: chiudere due stadi invertenti in un **anello a retroazione positiva** che possiede due stati di equilibrio stabili (`0` e `1`). Partendo da questo anello elementare si aggiungono prima ingressi di scrittura asincroni (**Latch SR**), poi il controllo sincrono e l'eliminazione degli stati proibiti (**Flip-Flop JK, T e D**), fino alle celle CMOS compatte a **Transmission Gate** (**D-Latch** e **Flip-Flop D Master-Slave**), mattoni base per **registri a scorrimento** e **contatori**.
+Tutta la logica sequenziale statica poggia su un'idea semplice: chiudere due stadi invertenti in un **anello a retroazione positiva** che possiede due stati di equilibrio stabili (`0` e `1`). Partendo da questo anello elementare si aggiungono prima ingressi di scrittura asincroni (**Latch SR**), poi la sincronizzazione su clock e l'eliminazione degli stati proibiti (**Flip-Flop JK, T e D**), superando il fenomeno del *race-around* tramite architetture **Master-Slave** e **Edge-Triggered ($\Delta\tau$)**, mattoni base per tutti i quattro tipi di **registri a scorrimento** e i **contatori asincroni a fronte negativo (NET)**.
 
 <Divider label="1 · Anello Bistabile e Latch SR" />
 
@@ -94,118 +94,70 @@ Dal Flip-Flop JK si ricavano due varianti di uso universale ([la figura](#fig-ga
 
 <StepCheck client:load lang="it" mode="choice" prompt="In che modo il Flip-Flop JK elimina lo stato proibito del Latch SR e perché, se pilotato sul livello $CLK=1$, soffre di race-around quando $J=K=1$?" options={["Riportando $Q$ e $\\overline{Q}$ in retroazione sulle porte d'ingresso: solo un ramo è attivo alla volta, ma se $CLK=1$ dura più del ritardo interno l'uscita invertita rientra in retroazione generando commutazioni multiple", "Sostituendo le porte NOR con condensatori che si scaricano dopo un ciclo", "Collegando $J$ e $K$ direttamente a massa durante la lettura"]} correctIndex={0} explanation="La retroazione di $Q$ e $\overline{Q}$ trasforma $(1,1)$ nell'operazione di Toggle, ma in una cella sensibile al livello la nuova uscita rientra subito negli ingressi causando oscillazioni finché $CLK=1$." />
 
-<Divider label="3 · Transmission Gate e D-Latch Statico" />
+<Divider label="3 · Architetture Master-Slave ed Edge-Triggered (Δτ)" />
 
-### Interruttore Complementare e Commutazione Trasparente/Memoria
+### Isolamento sul Fronte contro il Race-Around
 
-In tecnologia CMOS un **D-Latch statico** compatto si realizza controllando direttamente l'anello a due Inverter mediante **Transmission Gate (TG)** pilotati in controfase dal clock, evitando la complessità di reti AND-NOR a molti transistori.
+Per impedire al Flip-Flop JK (o SR) di commutare più volte durante un impulso di clock ampio ($t_{\text{impulso}} > t_p$), esistono due soluzioni circuitali classiche basate su porte logiche ([la figura](#fig-ms-et-jk-ff)):
 
-Un singolo NMOS o PMOS non basta come interruttore bidirezionale perché soffre della perdita di una tensione di soglia ($V_{DD} - V_{tn}$ sullo `'1'` per l'NMOS, $\lvert V_{tp}\rvert$ sullo `'0'` per il PMOS). Accoppiandoli in parallelo con comandi opposti ($C, \overline{C}$), il TG trasmette entrambi i livelli logici a piena escursione *rail-to-rail* e consente di alternare la cella tra fase trasparente (ingresso connesso direttamente al primo Inverter) e fase di memoria (anello bistabile richiuso su sé stesso).
+1. **Architettura Master-Slave ([la figura](#fig-ms-et-jk-ff)a):** collega in cascata due stadi *Gated SR* pilotati da segnali di clock complementari ($CLK$ sul **Master**, $\overline{CLK}$ sullo **Slave**), riportando le uscite finali $Q$ e $\overline{Q}$ dello Slave in retroazione sulle porte AND d'ingresso del Master. Quando $CLK = 1$, il Master campiona gli ingressi $(J, K)$ ma lo Slave è isolato e mantiene fermo $Q$; sul **fronte di discesa** ($CLK: 1 \to 0$) il Master si congela e lo Slave si apre trasferendo il bit su $Q$. Poiché Master e Slave non sono mai trasparenti insieme, l'uscita finale può commutare **una sola volta per ciclo** evitando il *race-around*.
+2. **Architettura Edge-Triggered a impulso $\Delta\tau$ ([la figura](#fig-ms-et-jk-ff)b):** interpone sull'ingresso di clock una rete logica a ritardo differenziale (es. $CLK$ e $\overline{CLK}$ ritardato di $\Delta\tau$ in una porta AND/NAND) che genera un impulso strettissimo di durata $\Delta\tau < t_p$ esclusivamente in corrispondenza del **fronte di salita (PET, *Positive Edge-Triggered*)** oppure del **fronte di discesa (NET, *Negative Edge-Triggered*)**. Abilitando le porte d'ingresso solo durante questa finestra brevissima, le uscite $Q, \overline{Q}$ non fanno in tempo a ripropagarsi indietro prima della chiusura dell'impulso. *(Occorre però che $\Delta\tau$ sia abbastanza largo da consentire la commutazione interna, ma sempre minore del ritardo di retroazione.)*
 
-### Teoria — Transmission Gate e Funzionamento del D-Latch
+### Teoria — Funzionamento Master-Slave ed Edge-Triggered
 
-<figure id="fig-transmission-gate" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-transmission-gate.svg" alt="Schema elettrico del Transmission Gate (TG) CMOS complementare a piena escursione logica." />
-  <figcaption>Schema elettrico del Transmission Gate (TG) CMOS complementare a piena escursione logica.</figcaption>
+<figure id="fig-ms-et-jk-ff" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-ms-et-jk-ff.svg" alt="Soluzioni contro il race-around nel Flip-Flop JK: (a) architettura Master-Slave SR/JK; (b) architettura Edge-Triggered a finestra di impulso Delta tau (PET/NET)." />
+  <figcaption>Eliminazione del *race-around* nel Flip-Flop JK: (a) architettura Master-Slave e (b) principio *Edge-Triggered* con finestra stretta $\Delta\tau$.</figcaption>
 </figure>
 
-#### Perché Serve il Transmission Gate
+Confrontando le tre famiglie sincrone di Flip-Flop JK per uno stesso segnale di ingresso:
+* **Master-Slave:** è sensibile al valore di $(J, K)$ presente mentre $CLK = 1$, ma aggiorna l'uscita $Q$ sul fronte $1 \to 0$.
+* **Positive Edge-Triggered (PET):** campiona gli ingressi e aggiorna l'uscita istantaneamente nella finestra $\Delta\tau$ attorno al **fronte di salita ($0 \to 1$)**.
+* **Negative Edge-Triggered (NET):** campiona e aggiorna esclusivamente attorno al **fronte di discesa ($1 \to 0$)**.
 
-Come visto nelle [caratteristiche statiche del MOSFET](/dynamic-courses/elettronica/02-transistori-mos/06-caratteristiche-corrente/) e nel [Capitolo 20](/dynamic-courses/elettronica/05-logica-cmos/20-porte-logiche-cmos/), un singolo *pass-transistor* soffre di degradazione di tensione su uno dei due livelli logici:
+<StepCheck client:load lang="it" mode="choice" prompt="In che modo un Flip-Flop JK Master-Slave elimina il fenomeno del race-around durante la modalità Toggle ($J=K=1$)?" options={["Master e Slave ricevono rispettivamente $CLK$ e $\\overline{CLK}$ (mai trasparenti nello stesso istante): la nuova uscita $Q$ dello Slave si aggiorna solo quando $CLK$ scende a `0` e il Master è già isolato", "Eliminando completamente la retroazione tra uscita $Q$ e ingressi $J, K$", "Mantenendo aperto il percorso tra ingresso e uscita durante tutto $CLK = 1$"]} correctIndex={0} explanation="Finché $CLK=1$ solo il Master risponde agli ingressi mentre lo Slave resta bloccato; sul fronte $1 \to 0$ il Master si chiude prima che lo Slave aggiorni $Q$, impedendo alla variazione di rientrare nel ciclo stesso." />
 
-- **Singolo NMOS:** con il gate a $V_{DD}$, trasmette uno `'0'` forte fino a $0\,\text{V}$ (perché il terminale che funge da Source resta a $0\,\text{V}$ e $V_{GS} = V_{DD} > V_{tn}$), ma mentre cerca di caricare l'uscita verso `'1'` il suo Source sale fino a $V_{DD} - V_{tn}$, punto in cui $V_{GS} = V_{tn}$ e il transistore si spegne (**`'1'` debole**).
-- **Singolo PMOS:** con il gate a $0\,\text{V}$, trasmette un `'1'` forte fino a $V_{DD}$, ma mentre cerca di scaricare l'uscita verso `'0'` si spegne non appena la tensione scende a $|V_{tp}|$ (**`'0'` debole**).
+<Divider label="4 · Shift Register e Contatori Asincroni (NET)" />
 
-Mettendo un NMOS e un PMOS in parallelo e pilotandoli in controfase con $C$ sull'NMOS e $\overline{C}$ sul PMOS ([la figura](#fig-transmission-gate)), si realizza il **Transmission Gate**: quando $C = 1$ ($\overline{C} = 0$), l'NMOS garantisce la scarica completa a $0\,\text{V}$ e il PMOS garantisce la carica completa a $V_{DD}$, assicurando l'intera escursione *rail-to-rail* ($0\,\text{V} \div V_{DD}$); quando $C = 0$ ($\overline{C} = 1$), entrambi i transistori sono interdetti e l'interruttore è aperto.
+### Architetture dei Registri e Regola del Fronte Negativo nei Contatori
 
-#### D-Latch Statico e Trasparenza
+Un **registro** memorizza una parola binaria di $n$ bit affiancando $n$ Flip-Flop D e si classifica in quattro configurazioni in base all'accesso in scrittura e lettura (**PI-PO**, **SI-SO**, **SI-PO**, **PI-SO**): per risparmiare piedini verso l'esterno del chip si ricorre all'accesso seriale, scambiando un singolo ciclo parallelo con $n$ cicli di clock consecutivi (e usando **Multiplexer 2:1** per caricare in parallelo e poi far scorrere i bit in serie nella configurazione **PI-SO**).
 
-Collegando due Inverter in cascata tramite due Transmission Gate comandati in opposizione da $CLK$ e $\overline{CLK}$ si ottiene un **D-Latch statico CMOS**:
+In un **contatore asincrono (*Ripple Counter*)**, $n$ **Flip-Flop T** (ottenuti da JK **Negative Edge-Triggered — NET** con $J = K = 1$) vengono posti in cascata collegando l'uscita $Q_i$ di ciascuno stadio direttamente all'ingresso di clock dello stadio successivo. È fondamentale usare dispositivi sensibili al **fronte di discesa (NET)**: poiché $Q_i$ commuta sul fronte $1 \to 0$ dello stadio precedente, la sequenza binaria $(Q_{n-1}\dots Q_1 Q_0)$ avanza correttamente in senso crescente (`000 -> 001 -> 010 -> ...`), dividendo la frequenza di ingresso per $2^n$.
 
-- **Fase trasparente ($CLK = 1$):** il TG d'ingresso è **chiuso** e collega direttamente $D$ al primo Inverter, mentre il TG di retroazione è **aperto**. In questa fase l'uscita $Q$ copia continuamente qualunque variazione di $D$: il circuito è *trasparente*, quindi anche eventuali disturbi impulsivi (*glitch*) su $D$ passano subito su $Q$.
-- **Fase di memoria ($CLK = 0$):** il TG d'ingresso si **apre** isolando $D$, e contemporaneamente il TG di retroazione si **chiude**, ricomponendo l'anello bistabile a due Inverter che mantiene indefinitamente l'ultimo bit campionato.
-
-<StepCheck client:load lang="it" mode="choice" prompt="Perché un D-Latch CMOS utilizza Transmission Gate (NMOS + PMOS in parallelo) invece di un singolo pass-transistor NMOS?" options={["Perché un solo NMOS degrada lo `'1'` logico fermandosi a $V_{DD} - V_{tn}$, mentre l'NMOS + PMOS garantisce l'intera escursione da $0$ a $V_{DD}$", "Perché il Transmission Gate elimina la fase trasparente rendendo il latch insensibile ai glitch", "Perché un solo NMOS non è in grado di trasmettere lo `'0'` logico"]} correctIndex={0} explanation="L'NMOS trasmette senza attenuazione lo `'0'` e il PMOS trasmette senza attenuazione l'`'1'`: insieme evitano la perdita di soglia $V_{tn}$ o $|V_{tp}|$." />
-
-<Divider label="4 · Flip-Flop D Master-Slave e Vincoli Temporali" />
-
-### Isolamento a Due Fasi e Campionamento sul Fronte
-
-Poiché un singolo D-Latch rimane trasparente durante tutto il semiperiodo attivo di clock, i disturbi (*glitch*) sull'ingresso passerebbero direttamente all'uscita e i registri in cascata correrebbero lungo più stadi nello stesso ciclo.
-
-L'architettura **Master-Slave** risolve il problema ponendo in serie due D-Latch pilotati su fasi opposte del clock: durante $CLK = 0$ lo stadio *Master* campiona l'ingresso $D$ mentre lo *Slave* è isolato e mantiene stabile $Q$; sul fronte di salita $0 \to 1$ il *Master* si isola dall'ingresso congelando il dato e lo trasferisce istantaneamente allo *Slave*, garantendo immunità ai *glitch* durante tutto il resto del periodo e imponendo i vincoli di stabilità $t_{setup}$ e $t_{hold}$.
-
-### Teoria — Architettura Master-Slave, Setup, Hold e Periodo Minimo
-
-<figure id="fig-master-slave-dff" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-master-slave-dff.svg" alt="Architettura interna del Flip-Flop D Master-Slave CMOS a porte di trasmissione (*positive-edge triggered*)." />
-  <figcaption>Architettura interna del Flip-Flop D Master-Slave CMOS a porte di trasmissione (*positive-edge triggered*).</figcaption>
-</figure>
-
-#### Funzionamento Fase per Fase (*Positive-Edge Triggered*)
-
-Il **Flip-Flop D Master-Slave** ([la figura](#fig-master-slave-dff)) collega in serie uno stadio **Master** (che campiona durante $CLK = 0$) e uno stadio **Slave** (che trasferisce all'uscita durante $CLK = 1$), mediante quattro Transmission Gate pilotati in controfase:
-
-1. **Fase $CLK = 0$ (acquisizione nel Master, isolamento su $Q$):** $TG_1$ è **chiuso** e $TG_2$ è **aperto**, quindi il Master è trasparente e segue l'ingresso $D$. Nello stesso tempo $TG_3$ è **aperto** e $TG_4$ è **chiuso**: lo Slave è scollegato dal Master e mantiene stabile su $Q$ il bit memorizzato al ciclo precedente.
-2. **Fronte di salita ($CLK: 0 \to 1$):** $TG_1$ si **apre** istantaneamente isolando l'ingresso $D$, mentre $TG_2$ si **chiude** chiudendo l'anello del Master che congela il bit presente sull'ingresso al momento del fronte. Contemporaneamente $TG_3$ si **chiude** e $TG_4$ si **apre**: il dato appena congelato dal Master attraversa lo Slave e aggiorna l'uscita $Q$.
-3. **Fase $CLK = 1$ (immunità ai glitch):** poiché $TG_1$ è aperto, qualunque variazione o disturbo (*glitch*) su $D$ durante tutto il livello alto di clock rimane bloccato fuori dal Master e non può in alcun modo perturbare $Q$.
-
-Poiché $TG_1$ e $TG_3$ non sono mai chiusi nello stesso istante, non esiste mai un percorso trasparente diretto tra $D$ e $Q$: il dispositivo è **sensibile esclusivamente al fronte di salita** (*positive-edge triggered*).
-
-#### Tempi di Setup, Hold e Frequenza Massima
-
-Per evitare errori di campionamento o cadute del nodo interno in **metastabilità**, il segnale $D$ deve rispettare due finestre di stabilità attorno al fronte attivo di $CLK$:
-
-- **Tempo di Setup ($t_{setup}$):** è il tempo minimo per cui $D$ deve restare stabile *prima* del fronte di salita affinché il segnale riesca a propagarsi attraverso $TG_1$ e il primo Inverter del Master, caricando correttamente il nodo interno prima che $TG_1$ si apra.
-- **Tempo di Hold ($t_{hold}$):** è il tempo minimo per cui $D$ deve restare stabile *dopo* il fronte di salita affinché $TG_1$ faccia in tempo a spegnersi completamente (tenendo conto anche del ritardo dell'Inverter che genera $\overline{CLK}$), evitando che il nuovo valore di $D$ si infiltri nel Master mentre la porta si sta chiudendo.
-
-Considerando infine due Flip-Flop collegati attraverso una rete combinatoria con ritardo di propagazione $t_{\text{comb}}$, un bit lanciato dal primo registro sul fronte di clock impiega il ritardo uscita-clock $t_{p,cq}$ per apparire su $Q_1$, attraversa la rete combinatoria in $t_{\text{comb}}$ e deve arrivare sull'ingresso $D_2$ del secondo registro almeno $t_{setup}$ prima del fronte successivo. Il periodo minimo di clock è quindi vincolato da:
-
-$$
-T_{clk,\min} = t_{p,cq} + t_{\text{comb}} + t_{setup}
-$$
-
-da cui discende la frequenza massima di funzionamento $f_{clk,\max} = 1 / T_{clk,\min}$.
-
-<StepCheck client:load lang="it" mode="choice" prompt="In un Flip-Flop D Master-Slave positive-edge triggered, perché eventuali disturbi su $D$ durante $CLK = 1$ non alterano l'uscita $Q$?" options={["Perché con $CLK = 1$ il Transmission Gate d'ingresso $TG_1$ è aperto e isola il Master da $D$", "Perché durante $CLK = 1$ anche lo Slave si spegne completamente", "Perché l'uscita $Q$ è collegata a massa durante $CLK = 1$"]} correctIndex={0} explanation="Durante $CLK = 1$ il Master ha $TG_1$ aperto e $TG_2$ chiuso (in memoria): i cambiamenti su $D$ non possono entrare né nel Master né nello Slave." />
-
-<Divider label="5 · Registri e Contatori" />
-
-### Propagazione Seriale e Divisione di Frequenza
-
-Collegando in cascata più Flip-Flop D sensibili al fronte si ottengono due blocchi sequenziali fondamentali. In uno **Shift Register**, tutti gli stadi condividono lo stesso clock e l'uscita $Q_i$ alimenta l'ingresso $D_{i+1}$ successivo, facendo avanzare la parola binaria di una posizione a ogni ciclo di clock.
-
-In un **contatore asincrono (*Ripple Counter*)**, ciascuno stadio chiude la propria uscita negata $\overline{Q}$ su $D$ (modalità *Toggle*) dimezzando la frequenza del proprio clock d'ingresso e pilotando lo stadio seguente: $N$ stadi generano così le divisioni $f_{clk}/2, f_{clk}/4, \dots, f_{clk}/2^N$, al prezzo di un ritardo cumulativo a cascata tra i bit d'uscita.
-
-### Teoria — Shift Register e Contatori Asincroni vs Sincroni
+### Teoria — Quattro Tipi di Shift Register e Contatori Asincroni NET
 
 <figure id="fig-shift-register-counter" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-shift-register-counter.svg" alt="Applicazioni a cascata di Flip-Flop D: (a) registro a scorrimento (Shift Register) a 4 bit; (b) contatore binario asincrono (Ripple Counter) a 3 bit." />
-  <figcaption>Applicazioni a cascata di Flip-Flop D: (a) registro a scorrimento (*Shift Register*) a 4 bit; (b) contatore binario asincrono (*Ripple Counter*) a 3 bit.</figcaption>
+  <img src="/dynamic-courses/diagrams/elettronica/fig-shift-register-counter.svg" alt="Architetture sequenziali a cascata: (a) Shift Register PI-SO con Multiplexer 2:1 di selezione Load/Shift; (b) Ripple Counter binario a 3 bit con Flip-Flop T Negative Edge-Triggered (NET) e diagramma temporale." />
+  <figcaption>Applicazioni sequenziali a cascata: (a) *Shift Register* PI–SO con Multiplexer 2:1 (*Load/Shift*); (b) *Ripple Counter* a 3 bit con Flip-Flop T *Negative Edge-Triggered* (NET) e relative forme d'onda.</figcaption>
 </figure>
 
-#### Registro a Scorrimento (*Shift Register*)
+#### I Quattro Tipi di *Shift Register* (Registri a Scorrimento)
 
-Collegando $N$ Flip-Flop D in serie con l'uscita $Q_i$ connessa all'ingresso $D_{i+1}$ dello stadio successivo e pilotandoli tutti con un **clock comune** ([la figura](#fig-shift-register-counter)a), a ogni fronte attivo ciascuno stadio copia il bit tenuto dal precedente. Un flusso seriale applicato all'ingresso $D_{\text{in}}$ avanza così di una posizione per ciclo di clock, rendendo disponibili contemporaneamente gli $N$ bit sulle uscite parallele (conversione seriale-parallelo e linee di ritardo digitali).
+Per immagazzinare una parola di $n$ bit (tipicamente $8, 16, 32, 64$ bit) servono $n$ Flip-Flop D (tutti pilotati dallo stesso clock comune). In base a come i dati vengono scritti e letti si distinguono quattro architetture:
 
-#### Contatore Asincrono (*Ripple Counter*) e Divisione di Frequenza
+1. **PI–PO (*Parallel Input – Parallel Output*):** ogni Flip-Flop ha il proprio ingresso dati $D_i$ e la propria uscita $Q_i$ separati. Lettura e scrittura avvengono simultaneamente in un solo ciclo di clock, al prezzo di $n$ linee fisiche (piedini) sia in ingresso sia in uscita.
+2. **SI–SO (*Serial Input – Serial Output*):** un solo ingresso dati alimenta il primo Flip-Flop e l'uscita $Q_i$ di ogni stadio entra in $D_{i+1}$ del successivo, prelevando l'uscita finale dall'ultimo stadio. Riduce i piedini al minimo ma richiede $n$ colpi di clock per caricare o leggere la parola (inoltre la lettura seriale svuota/distrugge il contenuto se non reinserito).
+3. **SI–PO (*Serial Input – Parallel Output*):** i bit entrano serialmente uno per ciclo di clock lungo la catena ($Q_i \to D_{i+1}$), ma tutte le uscite parallele $(Q_{n-1}\dots Q_0)$ vengono lette contemporaneamente (conversione seriale-parallelo).
+4. **PI–SO (*Parallel Input – Serial Output*, [la figura](#fig-shift-register-counter)a):** richiede di poter collegare gli ingressi $D_i$ sia al bus parallelo di carico sia all'uscita $Q_{i+1}$ dello stadio precedente per lo scorrimento. Ciò si realizza interponendo davanti a ogni Flip-Flop un **Multiplexer 2:1** ($y = a \cdot sel + b \cdot \overline{sel}$) comandato dal segnale *Load/Shift*: quando *Load* è attivo, tutti i bit vengono caricati in parallelo in $1$ colpo di clock; commutando in *Shift*, i bit scorrono fuori in serie sull'uscita finale nei successivi $n$ cicli. *(Nota: lo scorrimento di $1$ bit equivale aritmeticamente a moltiplicare o dividere per $2$ in binario.)*
 
-Collegando l'uscita negata $\overline{Q}$ di un Flip-Flop D al proprio ingresso $D$ (equivalente a un Flip-Flop T con $T = 1$), lo stadio inverte il proprio stato una volta per ogni fronte attivo del proprio ingresso di clock: per compiere un ciclo completo (`0 -> 1 -> 0`) impiega quindi **due** periodi del clock d'ingresso, dimezzandone la frequenza.
+#### Contatore Asincrono (*Ripple Counter*) con Flip-Flop T (NET)
 
-In un **contatore asincrono (*Ripple Counter*)** a $N$ stadi ([la figura](#fig-shift-register-counter)b), il primo stadio riceve il clock esterno $f_{clk}$ e ciascuno stadio successivo riceve come clock l'uscita dello stadio precedente. Ne derivano due proprietà:
+Un **contatore binario asincrono** a $n$ bit ([la figura](#fig-shift-register-counter)b) collega $n$ **Flip-Flop JK Negative Edge-Triggered (NET)** in configurazione *Toggle* ($J = K = T = 1$):
 
-- **Divisione per $2^N$:** dopo $N$ stadi, la frequenza sull'uscita più significativa $Q_{N-1}$ vale:
+* **Collegamento a cascata:** il primo Flip-Flop ($Q_0$, bit meno significativo LSB) riceve il clock esterno $CK$; ogni stadio successivo riceve come ingresso di clock **l'uscita $Q$ dello stadio precedente** ($Q_0 \to CK_1$, $Q_1 \to CK_2$, ...).
+* **Perché servono Flip-Flop NET (fronte di discesa $1 \to 0$):** partendo da $(Q_2 Q_1 Q_0) = 000$, sul primo fronte di discesa del clock $CK$ solo $Q_0$ commuta ($0 \to 1$). Poiché $0 \to 1$ è un fronte di **salita**, lo stadio successivo ($Q_1$, sensibile solo ai fronti di discesa!) resta fermo a $0$, dando `001`. Al secondo fronte di discesa di $CK$, $Q_0$ passa da $1 \to 0$ generando finalmente un **fronte di discesa su $Q_0$**, che fa commutare $Q_1$ ($0 \to 1$) ottenendo `010`. Prosecuzioni identiche generano il conteggio ordinato crescente `000 -> 001 -> 010 -> 011 -> 100 -> ...` fino a $2^n - 1$. *(Se si usassero invece Flip-Flop a fronte positivo collegati su $Q$, il contatore non conterebbe in avanti ma all'indietro!)*
+* **Divisione di frequenza e *Ripple Delay*:** ogni stadio dimezza la frequenza del precedente, per cui l'ultima uscita $Q_{n-1}$ oscilla a:
 
 $$
-f_{Q_{N-1}} = \frac{f_{clk}}{2^N}
+f_{Q_{n-1}} = \frac{f_{clk}}{2^n}
 $$
 
-  e la parola binaria $(Q_{N-1}, \dots, Q_1, Q_0)$ avanza ciclicamente da $0$ a $2^N - 1$. Per esempio, con $N = 4$ stadi e $f_{clk} = 32\,\text{MHz}$, sull'uscita $Q_3$ si misura $f_{Q3} = 32 / 2^4 = 2\,\text{MHz}$.
-- **Limite del *Ripple Delay* vs. Contatori Sincroni:** poiché il secondo stadio deve attendere che commuti il primo, il terzo che commuti il secondo e così via, i ritardi si sommano a cascata (*ripple delay* pari fino a $N \cdot t_{p,cq}$), generando brevi stati transitori spuri tra una cifra e la successiva e limitando la frequenza massima. Nei **contatori sincroni**, invece, tutti i Flip-Flop ricevono lo **stesso clock comune** e commutano simultaneamente guidati da una rete combinatoria che calcola in anticipo lo stato futuro.
+  Ad esempio, con $n = 3$ stadi e $f_{clk} = 32\,\text{MHz}$, $Q_2$ oscilla a $32 / 8 = 4\,\text{MHz}$. Lo svantaggio di questa semplicità è il **ritardo cumulativo (*ripple delay*)**: poiché ogni stadio attende il fronte dello stadio precedente, i ritardi si sommano a cascata fino a $n \cdot t_p$, generando brevi stati transitori spuri e limitando la frequenza massima (problema eliminato nei contatori **sincroni**, dove tutti i Flip-Flop ricevono lo stesso clock comune e una rete combinatoria calcola lo stato successivo).
 
-<StepCheck client:load lang="it" mode="choice" prompt="Qual è il principale svantaggio di un contatore asincrono (Ripple Counter) rispetto a un contatore sincrono?" options={["I ritardi di propagazione dei Flip-Flop si sommano a cascata generando stati transitori spuri e riducendo la frequenza massima", "Non riesce a dividere la frequenza per potenze di due", "Richiede che tutti i Flip-Flop commutino simultaneamente sullo stesso clock"]} correctIndex={0} explanation="Nel Ripple Counter ogni stadio attende la commutazione del precedente (ritardo totale proporzionale a $N \cdot t_{p,cq}$), mentre nel contatore sincrono tutti i Flip-Flop commutano insieme sul clock comune." />
+<StepCheck client:load lang="it" mode="choice" prompt="In un Ripple Counter binario crescente a 3 bit (uscite $Q_2 Q_1 Q_0$ con $Q_0$ collegato al clock di $Q_1$ e $Q_1$ al clock di $Q_2$), quale tipo di Flip-Flop T è indispensabile e perché?" options={["Flip-Flop T Negative Edge-Triggered (NET), perché $Q_1$ deve commutare solo quando $Q_0$ scende da `1` a `0` (`001` → `010`) e non quando sale da `0` a `1`", "Flip-Flop T Positive Edge-Triggered (PET), così tutti i bit salgono a `1` sul primo fronte", "Gated SR Latch sensibile al livello `1`"]} correctIndex={0} explanation="Nel conteggio crescente, passando da `001` a `010` il bit meno significativo $Q_0$ scende da `1` a `0` e fa scattare $Q_1$; ciò richiede un Flip-Flop T sensibile al fronte di discesa (NET)." />
 
-<Divider label="6 · Sintesi" />
+<Divider label="5 · Sintesi" />
 
 ### Tabella Riassuntiva degli Elementi Sequenziali
 
@@ -213,17 +165,18 @@ $$
 | :--- | :--- | :--- | :--- |
 | **Latch SR (NOR)** | Livello ($S, R$) | $S=1, R=1$ | Memoria elementare asincrona ($Q=\overline{Q}=0$ proibito) |
 | **Latch $\overline{S}\overline{R}$ (NAND)** | Livello ($\overline{S}, \overline{R}$) | $\overline{S}=0, \overline{R}=0$ | Memoria elementare attiva bassa ($Q=\overline{Q}=1$ proibito) |
-| **Flip-Flop JK** | Fronte (ideale) | Nessuno | $J=K=1$ inverte lo stato (*Toggle*); su livello soffre di *race-around* |
-| **D-Latch (TG)** | Livello ($CLK = 1$) | Nessuno | Trasparente se $CLK=1$, memoria se $CLK=0$ |
-| **Flip-Flop D Master-Slave** | Fronte ($0 \to 1$) | Nessuno | Campiona $D$ solo sul fronte; immune ai *glitch* |
+| **Flip-Flop JK Master-Slave** | Master $CLK=1$, Slave $1 \to 0$ | Nessuno | Elimina stato proibito e *race-around* tramite due stadi in controfase |
+| **Flip-Flop Edge-Triggered ($\Delta\tau$)** | Fronte ($0 \to 1$ PET / $1 \to 0$ NET) | Nessuno | Abilita gli ingressi solo per $\Delta\tau < t_p$ sul fronte |
+| **Shift Register (PI-PO/SI-SO/SI-PO/PI-SO)** | Fronte + eventuale MUX 2:1 | Nessuno | Memorizzazione a $n$ bit e conversione parallelo/seriale |
+| **Ripple Counter (NET T-FF)** | Fronte negativo ($1 \to 0$) a cascata | Nessuno | Conteggio crescente modulo $2^n$ e divisione $f_{clk}/2^n$ |
 
 <Callout type="warning" title="Errori Comuni">
 
-Non confondere un **D-Latch** (sensibile a tutto il livello $CLK = 1$, quindi trasparente e vulnerabile ai *glitch* sull'ingresso) con un **Flip-Flop D Master-Slave** (sensibile esclusivamente al fronte di clock perché $TG_1$ e $TG_3$ lavorano in controfase). Ricorda inoltre che la frequenza massima di una catena sincrona dipende da $T_{clk,\min} = t_{p,cq} + t_{\text{comb}} + t_{setup}$, mentre il rispetto del tempo di *hold* ($t_{hold}$) riguarda la stabilità del dato subito dopo il fronte e non si migliora rallentando il clock.
+Nel **Ripple Counter** collegato sull'uscita $Q_i \to CK_{i+1}$, l'errore più frequente è disegnare Flip-Flop sensibili al fronte di **salita** anziché **Negative Edge-Triggered (NET)**: tracciando il diagramma temporale di $CLK, Q_0, Q_1, Q_2$, assicurati sempre di segnare ogni transizione esclusivamente in corrispondenza dei **fronti di discesa** dell'ingresso di clock di ciascuno stadio.
 
 </Callout>
 
-<Divider label="7 · Esercizi" />
+<Divider label="6 · Esercizi" />
 
 <Exercise client:load lang="it" id="ex-22-1" title="Esercizio 22.1 — Bistabilità, Metastabilità e Race-Around" level="Base" hint="Collega il guadagno dei due Inverter in V_M alla crescita dei disturbi e osserva cosa accade al ritardo interno rispetto alla durata di CLK = 1.">
 
@@ -231,53 +184,52 @@ Verifica i concetti fondamentali dell'anello bistabile e dell'evoluzione dal Lat
 
 <StepCheck client:load lang="it" mode="choice" prompt="1. In un Latch SR a porte NOR inizialmente in Hold ($S=0, R=0$) con $Q=1$, cosa succede portando $S=1, R=1$ e poi riportando entrambi gli ingressi a `0` nello stesso istante?" options={["Durante $S=R=1$ entrambe le uscite vanno a `0`, rompendo la complementarità; al ritorno simultaneo a `0` i due rami competono e lo stato finale diventa imprevedibile", "Il latch mantiene sicuramente $Q=1$ in entrambi i passaggi", "Il latch commuta in modo deterministico a $Q=0, \\overline{Q}=1$"]} correctIndex={0} explanation="Con $S=R=1$ entrambe le NOR sono forzate a `0`; togliendo i due comandi insieme si innesca una corsa simmetrica tra le porte il cui esito dipende dalle asimmetrie di processo o dal rumore." />
 
-<StepCheck client:load lang="it" mode="choice" prompt="2. Perché il Flip-Flop JK pilotato sul livello alto ($CLK=1$) risolve lo stato proibito ma introduce il problema del race-around?" options={["Perché con $J=K=1$ la retroazione di $Q$ e $\\overline{Q}$ provoca un'inversione dopo il ritardo interno $t_p$, che rientra subito agli ingressi facendo oscillare l'uscita finché $CLK=1$", "Perché le porte AND d'ingresso hanno uno stato proibito quando $J=K=1$", "Perché il Transmission Gate d'ingresso rimane chiuso anche quando $CLK=0$"]} correctIndex={0} explanation="Se la durata dell'impulso $CLK=1$ supera il ritardo interno $t_p$ della cella, l'uscita commutata rientra in retroazione e fa commutare nuovamente il circuito in modo incontrollato." />
+<StepCheck client:load lang="it" mode="choice" prompt="2. Perché il Flip-Flop JK pilotato sul livello alto ($CLK=1$) risolve lo stato proibito ma introduce il problema del race-around?" options={["Perché con $J=K=1$ la retroazione di $Q$ e $\\overline{Q}$ provoca un'inversione dopo il ritardo interno $t_p$, che rientra subito agli ingressi facendo oscillare l'uscita finché $CLK=1$", "Perché le porte AND d'ingresso hanno uno stato proibito quando $J=K=1$", "Perché la retroazione su $J$ e $K$ spegne il segnale di clock"]} correctIndex={0} explanation="Se la durata dell'impulso $CLK=1$ supera il ritardo interno $t_p$ della cella, l'uscita commutata rientra in retroazione e fa commutare nuovamente il circuito in modo incontrollato." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
 1. **Bistabilità e stato proibito del Latch SR:** Due Inverter in anello presentano due punti di equilibrio stabili agli estremi della VTC (dove il guadagno d'anello è minore di $1$) e un punto centrale **metastabile** in $V_M$ (dove entrambi gli Inverter sono in saturazione ad alto guadagno e amplificano qualunque disturbo). Sostituendo gli Inverter con due porte NOR, $(S=0, R=0)$ mantiene lo stato, $(1,0)$ esegue il *Set* e $(0,1)$ il *Reset*; $(1,1)$ invece forza entrambe le uscite a `0`, distruggendo la complementarità $Q/\overline{Q}$ e causando una corsa incerta se $S$ e $R$ si azzerano insieme.
-2. **Dal Latch SR al JK e *race-around*:** Portando $\overline{Q}$ e $Q$ in retroazione sulle AND di $J$ e $K$, solo uno dei due rami è attivo alla volta e la combinazione $J=K=1$ diventa un *Toggle* pulito ($Q^+ = \overline{Q}$). Se però il circuito è sensibile all'intero livello $CLK=1$ e l'impulso di clock dura più del ritardo interno $t_p$, l'uscita invertita ritorna agli ingressi causando commutazioni multiple (*race-around*). Per questo si passa a celle sensibili al solo fronte (*edge-triggered*).
+2. **Dal Latch SR al JK e *race-around*:** Portando $\overline{Q}$ e $Q$ in retroazione sulle AND di $J$ e $K$, solo uno dei due rami è attivo alla volta e la combinazione $J=K=1$ diventa un *Toggle* pulito ($Q^+ = \overline{Q}$). Se però il circuito è sensibile all'intero livello $CLK=1$ e l'impulso di clock dura più del ritardo interno $t_p$, l'uscita invertita ritorna agli ingressi causando commutazioni multiple (*race-around*). Per questo si ricorre a celle **Master-Slave** o **Edge-Triggered ($\Delta\tau$)**.
 
 </details>
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-22-2" title="Esercizio 22.2 — D-Latch vs Master-Slave e Vincoli Temporali" level="Intermedio" hint="Confronta la chiusura di TG_1 e TG_3 nelle due fasi di clock e ricorda il percorso del segnale tra due registri.">
+<Exercise client:load lang="it" id="ex-22-2" title="Esercizio 22.2 — Master-Slave, Edge-Triggered (Δτ) e Shift Register PI–SO" level="Intermedio" hint="Confronta la durata della finestra attiva rispetto a t_p e ricorda il ruolo del Multiplexer 2:1 tra carico parallelo e scorrimento seriale.">
 
-Analizza il funzionamento CMOS del Flip-Flop D Master-Slave e le cause fisiche dei vincoli temporali:
+Analizza le due tecniche che eliminano il *race-around* e l'architettura dei registri a scorrimento a caricamento parallelo:
 
-<StepCheck client:load lang="it" mode="choice" prompt="1. Cosa distingue operativamente un D-Latch statico da un Flip-Flop D Master-Slave?" options={["Il D-Latch è trasparente durante tutto $CLK=1$ lasciando passare eventuali glitch su $D$, mentre il Master-Slave isola sempre $D$ da $Q$ e aggiorna $Q$ solo sul fronte di clock", "Il D-Latch usa un solo Inverter mentre il Master-Slave ne usa uno solo in retroazione", "Il Master-Slave non ha tempi di setup né di hold"]} correctIndex={0} explanation="Nel Master-Slave i Transmission Gate $TG_1$ e $TG_3$ lavorano in controfase e non sono mai chiusi contemporaneamente: $Q$ è sempre isolata da cambiamenti successivi di $D$." />
+<StepCheck client:load lang="it" mode="choice" prompt="1. Cosa garantisce che in un Flip-Flop Edge-Triggered a impulso $\Delta\tau$ non si verifichino commutazioni multiple nella modalità Toggle ($J=K=1$)?" options={["L'impulso di abilitazione ha durata $\\Delta\\tau$ inferiore al ritardo interno di propagazione della cella, quindi gli ingressi si chiudono prima che la nuova uscita $Q$ rientri in retroazione", "Il Flip-Flop raddoppia la frequenza di clock rispetto al segnale d'ingresso", "L'ingresso $J$ viene collegato a massa durante il fronte"]} correctIndex={0} explanation="Limitando la finestra attiva attorno al fronte a $\Delta\tau < t_p$, l'uscita non fa in tempo a ripropagarsi indietro prima dello spegnimento delle porte d'ingresso." />
 
-<StepCheck client:load lang="it" mode="choice" prompt="2. Perché è necessario rispettare i tempi di setup ($t_{setup}$) e hold ($t_{hold}$) attorno al fronte attivo di clock?" options={["$t_{setup}$ serve a caricare il nodo interno del Master prima che $TG_1$ si apra; $t_{hold}$ serve ad attendere che $TG_1$ si spenga completamente dopo il fronte evitando infiltrazioni del nuovo dato", "Entrambi servono solo a ridurre il consumo statico degli Inverter", "$t_{setup}$ riguarda il solo Slave e $t_{hold}$ solo la rete combinatoria"]} correctIndex={0} explanation="Violare $t_{setup}$ o $t_{hold}$ impedisce al Master di risolvere con certezza il bit prima della chiusura dell'anello, esponendo il circuito alla metastabilità." />
+<StepCheck client:load lang="it" mode="choice" prompt="2. Perché uno Shift Register di tipo PI–SO (*Parallel Input – Serial Output*) richiede un Multiplexer 2:1 davanti ai Flip-Flop D?" options={["Per selezionare tra i dati del bus parallelo in fase di caricamento (*Load*) e l'uscita $Q$ dello stadio precedente in fase di scorrimento (*Shift*)", "Per convertire i livelli logici CMOS da $5\\,\\text{V}$ a $1.8\\,\\text{V}$", "Per generare automaticamente il fronte di discesa NET"]} correctIndex={0} explanation="Il MUX 2:1 ($y = a \cdot sel + b \cdot \overline{sel}$) commuta l'ingresso $D$ di ogni Flip-Flop tra il dato parallelo esterno (modalità Load) e l'uscita dello stadio adiacente (modalità Shift)." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. **D-Latch vs. Master-Slave:** Entrambi usano **Transmission Gate** (NMOS + PMOS in parallelo in controfase) per trasmettere senza perdite l'intera escursione $0 \div V_{DD}$. Tuttavia, nel D-Latch singolo, finché $CLK=1$ il TG d'ingresso è chiuso e l'anello di memoria è aperto, per cui $Q$ segue $D$ in tempo reale (*trasparenza*) propagando eventuali *glitch*. Il **Master-Slave** mette in cascata due D-Latch pilotati su fasi opposte: per $CLK=0$ il Master campiona $D$ ($TG_1$ chiuso) ma lo Slave isola $Q$ ($TG_3$ aperto); sul fronte $0 \to 1$, $TG_1$ si apre congelando il dato nel Master e $TG_3$ si chiude portandolo su $Q$.
-2. **Significato fisico di $t_{setup}$ e $t_{hold}$:** Prima del fronte ($t_{setup}$), $D$ deve restare fermo affinché il segnale attraversi $TG_1$ e porti il nodo interno del Master oltre la soglia di decisione; subito dopo il fronte ($t_{hold}$), $D$ deve restare fermo finché $TG_1$ non è completamente spento (considerando anche il ritardo dell'Inverter che genera $\overline{CLK}$). Tra due registri collegati da una rete combinatoria di ritardo $t_{\text{comb}}$, il periodo minimo di clock vale $T_{clk,\min} = t_{p,cq} + t_{\text{comb}} + t_{setup}$.
+1. **Master-Slave vs. Edge-Triggered ($\Delta\tau$):** Nel **Master-Slave** due latch sono pilotati in controfase ($CLK$ e $\overline{CLK}$): il Master legge su $CLK=1$, si isola e aggiorna lo Slave su $1 \to 0$. Nell'**Edge-Triggered** un generatore a ritardo crea una finestra $\Delta\tau < t_p$ attorno al singolo fronte (PET o NET), chiudendo le porte prima che l'uscita possa rientrare in retroazione.
+2. **Shift Register PI–SO:** per evitare di dover leggere/scrivere su $n$ piedini esterni si usano ingressi/uscite seriali; nel tipo PI–SO un **Multiplexer 2:1** seleziona se collegare $D_i$ al bus parallelo (*Load* in $1$ ciclo) oppure all'uscita $Q$ dello stadio precedente (*Shift* seriale nei cicli successivi).
 
 </details>
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-22-3" title="Esercizio 22.3 — Contatori Asincroni e Periodo Minimo di Clock" level="Base" hint="Ricorda che ogni stadio di un contatore asincrono divide per 2 la frequenza ricevuta e che T_clk,min = t_p,cq + t_comb + t_setup.">
+<Exercise client:load lang="it" id="ex-22-3" title="Esercizio 22.3 — Contatore Asincrono NET e Divisione di Frequenza" level="Base" hint="Ogni Flip-Flop T NET divide per 2 la frequenza del proprio ingresso di clock: traccia prima i fronti di discesa di CLK, poi di Q_0, poi di Q_1.">
 
-Considera un sistema sincrono con due Flip-Flop D collegati da una rete combinatoria ($t_{p,cq} = 100\,\text{ps}$, $t_{\text{comb}} = 350\,\text{ps}$, $t_{setup} = 50\,\text{ps}$) e un contatore asincrono a $3$ bit:
+Un contatore binario asincrono (*Ripple Counter*) a $3$ bit è costruito collegando tre Flip-Flop T **Negative Edge-Triggered (NET)** con $T = 1$, $Q_0$ pilotato da un clock a $f_{clk} = 32\,\text{MHz}$, $Q_1$ pilotato da $Q_0$ e $Q_2$ pilotato da $Q_1$.
 
-<StepCheck client:load lang="it" mode="choice" prompt="1. In un contatore asincrono a $3$ bit costruito con Flip-Flop D in configurazione Toggle ($\overline{Q}$ su $D$), come varia la frequenza tra ingresso di clock e terza uscita $Q_2$?" options={["Ogni stadio dimezza la frequenza del precedente, quindi su $Q_2$ la frequenza vale $f_{clk}/2^3 = f_{clk}/8$", "Tutte le uscite oscillano alla stessa frequenza $f_{clk}$", "La frequenza triplica a $3\\,f_{clk}$"]} correctIndex={0} explanation="Con $\overline{Q}$ collegata a $D$, ogni Flip-Flop commuta a ogni fronte attivo dimezzando la frequenza: $N$ stadi in cascata dividono per $2^N$." />
+<StepCheck client:load lang="it" mode="choice" prompt="1. Partendo da $(Q_2 Q_1 Q_0) = 011$ (valore $3$), quale stato assume il contatore subito dopo il successivo fronte di discesa di $CLK$?" options={["`100` (valore $4$), perché $Q_0$ scende $1\\to 0$ generando un fronte negativo che fa commutare $Q_1$ ($1\\to 0$), il quale a sua volta scatta $Q_2$ ($0\\to 1$)", "`010` (valore $2$), perché tutti e tre i bit commutano sul fronte di salita", "`111` (valore $7$), perché il ritardo di propagazione annulla gli zeri"]} correctIndex={0} explanation="Da `011`, il fronte negativo di $CLK$ manda $Q_0: 1 \to 0$; questo fronte di discesa fa scattare $Q_1: 1 \to 0$, che genera il fronte di discesa su $Q_1$ commutando $Q_2: 0 \to 1$, portando l'uscita a `100`." />
 
-<StepCheck client:load lang="it" prompt="2. Calcola il periodo minimo di clock $T_{clk,\min}$ (in $\text{ps}$) per la catena sincrona data ($t_{p,cq} = 100\,\text{ps}$, $t_{\text{comb}} = 350\,\text{ps}$, $t_{setup} = 50\,\text{ps}$):" expected={500} tolerance={5} unit="$\text{ps}$" explanation="$T_{clk,\min} = t_{p,cq} + t_{\text{comb}} + t_{setup} = 100 + 350 + 50 = 500\,\text{ps}$ (corrispondente a $f_{clk,\max} = 2\,\text{GHz}$)." />
+<StepCheck client:load lang="it" prompt="2. Qual è la frequenza del segnale disponibile sull'uscita più significativa $Q_2$ (in $\text{MHz}$) con $f_{clk} = 32\,\text{MHz}$?" expected={4} tolerance={0.1} unit="$\text{MHz}$" explanation="Ogni stadio divide per $2$ la frequenza del precedente: con $N=3$ stadi, $f_{Q2} = f_{clk} / 2^3 = 32 / 8 = 4\,\text{MHz}$." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. **Divisione di frequenza e confronto asincrono/sincrono:** Collegando $\overline{Q}$ a $D$, l'uscita di ogni Flip-Flop inverte stato a ogni fronte di salita del proprio clock, impiegando due fronti per compiere un periodo completo e dividendo quindi la frequenza per $2$. Dopo $3$ stadi in cascata si ottiene $f_{Q2} = f_{clk}/2^3 = f_{clk}/8$. Poiché però ogni stadio fa da clock al successivo, i ritardi si accumulano (*ripple delay*) a differenza di un contatore sincrono in cui tutti i Flip-Flop condividono lo stesso clock.
-2. **Periodo minimo di clock:** Nel percorso critico tra due registri il segnale deve uscire dal primo Flip-Flop ($t_{p,cq}$), attraversare la logica combinatoria ($t_{\text{comb}}$) e giungere stabile al secondo almeno $t_{setup}$ prima del fronte successivo:
-
-$$
-T_{clk,\min} = t_{p,cq} + t_{\text{comb}} + t_{setup} = 100 + 350 + 50 = 500\,\text{ps} \implies f_{clk,\max} = \frac{1}{500\,\text{ps}} = 2\,\text{GHz}
-$$
+1. **Sequenza di conteggio con NET:** poiché ciascun Flip-Flop T ($T=1$) commuta esclusivamente sul **fronte di discesa ($1 \to 0$)** del proprio ingresso di clock:
+   - da `011`, al fronte negativo di $CLK$ commuta $Q_0$ ($1 \to 0$);
+   - la discesa di $Q_0$ è il fronte negativo per il secondo FF, che commuta $Q_1$ ($1 \to 0$);
+   - la discesa di $Q_1$ fa scattare il terzo FF ($Q_2: 0 \to 1$), completando la transizione `011 -> 100`.
+2. **Divisione di frequenza:** ogni stadio impiega due fronti negativi del proprio clock per completare un periodo, dimezzando la frequenza: $f_{Q0} = 16\,\text{MHz}$, $f_{Q1} = 8\,\text{MHz}$ e $f_{Q2} = 32\,\text{MHz}/2^3 = 4\,\text{MHz}$.
 
 </details>
 

@@ -78,6 +78,12 @@ Nel ponte di Graetz la frequenza di scarica raddoppia a $2f$, dimezzando il ripp
 
 ---
 
-In quale condizione di carico e alimentazione si dimensiona il limite massimo $R_{\text{serie},\max}$ di un regolatore Zener?
+Cosa accade nel regolatore shunt a diodo Zener se la resistenza di carico $R_L$ scende al di sotto della soglia minima $R_{L,\min}$?
 ?
-Nel caso peggiore di tensione di ingresso minima ($V_{S,\min}$) e corrente di carico massima ($I_{L,\max}$), garantendo $I_Z \ge I_{Z,\min}$.
+Il carico assorbe tutta la corrente proveniente da $R_{\text{serie}}$, azzerando $I_Z$; lo Zener esce dalla zona di breakdown e la tensione regolata crolla seguendo un semplice partitore resistivo.
+
+---
+
+Durante la commutazione ON $\to$ OFF di un diodo a giunzione $p$-$n$, perché la tensione ai suoi capi resta bloccata attorno a $+0.7\,\text{V}$ per un intervallo $\tau_s$ prima di diventare negativa?
+?
+Perché prima che la giunzione possa bloccarsi occorre estrarre tramite la corrente inversa $I_R$ la carica minoritaria immagazzinata in conduzione diretta (*storage time* $\tau_s$).

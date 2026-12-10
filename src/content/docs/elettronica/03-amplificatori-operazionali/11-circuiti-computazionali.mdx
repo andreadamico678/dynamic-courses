@@ -163,7 +163,13 @@ Nel **derivatore** (condensatore in ingresso, resistore in retroazione), l'uscit
 
 ### Teoria — Integratore di Miller, Integratore Smorzato e Derivatore
 
-Sostituendo uno dei due resistori dello stadio invertente con un condensatore $C$ (governato dalla legge $i_C = C\,\frac{dv_C}{dt}$), il circuito esegue operazioni differenziali nel dominio del tempo e modella la risposta in frequenza.
+Sostituendo i resistori dello stadio invertente con impedenze generiche $Z_1(s)$ e $Z_2(s)$, la funzione di trasferimento ad anello chiuso generalizza direttamente il guadagno invertente nel dominio di Laplace ($s = j\omega$ in regime sinusoidale):
+
+$$
+\frac{V_o(s)}{V_i(s)} = -\frac{Z_2(s)}{Z_1(s)}
+$$
+
+Impiegando un condensatore $C$ (governato dalla legge $i_C = C\,\frac{dv_C}{dt}$), il circuito esegue operazioni differenziali nel dominio del tempo e modella la risposta in frequenza.
 
 #### Integratore di Miller Ideale e Smorzato
 
@@ -180,20 +186,25 @@ Consideriamo dapprima il circuito **senza $R_f$** (integratore ideale):
 2. Dato che $i^- = 0$, l'intera corrente $i_R$ carica il condensatore $C$, ai cui capi la tensione vale $v_C = v^- - v_o = -v_o$. Uguagliando le correnti:
 
 $$
-\frac{v_i(t)}{R} = -C \frac{dv_o(t)}{dt} \implies v_o(t) = -\frac{1}{RC} \int_0^t v_i(\tau)\,d\tau + v_o(0)
+\frac{v_i(t)}{R} = -C \frac{dv_o(t)}{dt} \implies v_o(t) = -\frac{1}{RC} \int_0^t v_i(\tau)\,d\tau + v_o(0) \qquad \text{dove } v_o(0) = -V_C(0)
 $$
 
-3. Nel dominio di Laplace ($Z_C(s) = 1/(sC)$), la funzione di trasferimento vale $H(s) = -\frac{1}{sRC}$: il modulo del guadagno scende con pendenza costante di $-20\,\text{dB/decade}$ e attraversa $0\,\text{dB}$ alla frequenza $f_{int} = \frac{1}{2\pi RC}$.
+3. Nel dominio di Laplace ($Z_1(s) = R$, $Z_2(s) = \frac{1}{sC}$), la funzione di trasferimento vale $H(s) = -\frac{1}{sRC}$ (ossia $H(j\omega) = -\frac{1}{j\omega RC}$): il modulo scende con pendenza costante di $-20\,\text{dB/decade}$ e attraversa $0\,\text{dB}$ alla pulsazione $\omega_{int} = \frac{1}{RC}$ ($f_{int} = \frac{1}{2\pi RC}$).
 
-**Perché in pratica serve il resistore di smorzamento $R_f$:** in corrente continua ($s = 0$, $f = 0\,\text{Hz}$), un condensatore ideale è un circuito aperto. Senza $R_f$, l'Op-Amp si ritrova **ad anello aperto in DC**: qualunque minima tensione di offset interna $V_{OS}$ (anche pochi millivolt) carica ininterrottamente $C$ nel tempo, portando inevitabilmente l'uscita in saturazione contro $+V_{CC}$ o $-V_{EE}$.
+**Perché in pratica serve il resistore di smorzamento $R_f$:** in corrente continua ($s = 0$, $f = 0\,\text{Hz}$), un condensatore ideale è un circuito aperto. Senza $R_f$ (a meno che l'integratore non sia racchiuso in un anello di retroazione esterno), l'Op-Amp si ritrova **ad anello aperto in DC**: qualunque minima tensione continua o offset $V_{OS}$ carica ininterrottamente $C$ nel tempo, portando l'uscita in saturazione contro $+V_{CC}$ o $-V_{EE}$.
 
-Inserendo un resistore $R_f$ in parallelo a $C$ (**integratore smorzato**, [la figura](#fig-miller-integrator)), l'impedenza di retroazione diventa $Z_f(s) = R_f \parallel \frac{1}{sC} = \frac{R_f}{1 + s R_f C}$, trasformando il circuito in un filtro passa-basso del primo ordine:
+Inserendo un resistore $R_f$ in parallelo a $C$ (**integratore smorzato**, [la figura](#fig-miller-integrator)), l'impedenza di retroazione diventa $Z_2(s) = R_f \parallel \frac{1}{sC} = \frac{R_f}{1 + s R_f C}$, trasformando il circuito in un filtro passa-basso del primo ordine:
 
 $$
-H(s) = -\frac{Z_f(s)}{R} = -\frac{R_f / R}{1 + s R_f C}
+H(s) = -\frac{Z_2(s)}{R} = -\frac{R_f / R}{1 + s R_f C}
 $$
 
-Al di sotto della frequenza di polo $f_0 = \frac{1}{2\pi R_f C}$, l'anello DC è chiuso da $R_f$ e il guadagno statico rimane finito e pari a $-R_f/R$, impedendo la saturazione da offset. Alle frequenze ben superiori ($f \gg f_0$), la reattanza capacitiva $1/(2\pi f C)$ diventa molto più piccola di $R_f$, che risulta trascurabile: il circuito torna così a comportarsi come un integratore ideale.
+Al di sotto della frequenza di polo $f_0 = \frac{1}{2\pi R_f C}$ ($\omega_0 = \frac{1}{R_f C}$), l'anello DC è chiuso da $R_f$ e il guadagno statico rimane finito e pari a $-R_f/R$, impedendo la saturazione da offset ([la figura seguente](#fig-integrator-bode)). Alle frequenze ben superiori ($f \gg f_0$), la reattanza capacitiva $1/(2\pi f C)$ diventa molto più piccola di $R_f$, che risulta trascurabile: il circuito torna così a comportarsi come un integratore ideale.
+
+<figure id="fig-integrator-bode" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-integrator-bode.svg" alt="Diagramma di Bode in modulo dell'integratore di Miller ideale rispetto all'integratore smorzato." />
+  <figcaption>Confronto di Bode: l'integratore ideale sale verso l'infinito per $\omega \to 0$; l'integratore smorzato si stabilizza sul guadagno finito $R_f/R$ sotto $\omega_0 = 1/(R_f C)$.</figcaption>
+</figure>
 
 #### Circuito Derivatore
 
@@ -210,7 +221,7 @@ $$
 v_o(t) = -RC \frac{dv_i(t)}{dt}, \qquad H(s) = -sRC
 $$
 
-Per esempio, applicando una rampa lineare in ingresso (onda triangolare), l'uscita produce un gradino costante (onda quadra). Tuttavia, il derivatore puro ha un grave limite pratico: il modulo $|H(j\omega)| = \omega RC$ cresce indefinitamente di $+20\,\text{dB/decade}$ con la frequenza. Ciò amplifica enormemente il rumore ad alta frequenza sovrapposto al segnale e favorisce l'instabilità dell'Op-Amp; per limitare il guadagno in alta frequenza, nella pratica si inserisce un piccolo resistore in serie a $C$.
+Il modulo $|H(j\omega)| = \omega RC$ cresce indefinitamente con pendenza $+20\,\text{dB/decade}$ (attraversando $0\,\text{dB}$ a $\omega = 1/RC$): ciò amplifica fortemente il rumore ad alta frequenza e rende il derivatore puro soggetto a instabilità, motivo per cui viene usato raramente.
 
 <StepCheck client:load lang="it" mode="choice" prompt="Qual è la funzione fisica del resistore $R_f$ collegato in parallelo al condensatore $C$ nell'integratore di Miller reale?" options={["Aumentare il guadagno alle alte frequenze per compensare il calo di $-20\\,\\text{dB/decade}$", "Chiudere l'anello di retroazione in corrente continua ($f = 0$) limitando il guadagno DC a $-R_f/R$ per evitare la saturazione dovuta all'offset", "Annullare la resistenza d'ingresso $R$ del circuito", "Trasformare l'integratore in un derivatore sopra la frequenza $f_0$"]} correctIndex={1} explanation="In continua $C$ è un circuito aperto: senza $R_f$ l'Op-Amp sarebbe ad anello aperto in DC e integrerebbe la propria tensione di offset fino a saturare. Con $R_f$ in parallelo, il guadagno statico resta limitato a $-R_f/R$, mentre per $f \gg f_0 = 1/(2\pi R_f C)$ il circuito integra normalmente." />
 
@@ -220,7 +231,7 @@ Per esempio, applicando una rampa lineare in ingresso (onda triangolare), l'usci
 | :--- | :--- | :--- |
 | **Sommatore invertente** | $v_o = -\sum_{k=1}^n \frac{R_f}{R_k} v_k$ | $R_{in,k} = R_k$; assenza di diafonia grazie a $v^- = 0$ |
 | **DAC a pesi binari** | $v_o = V_{ref} \sum_{k=1}^N \frac{b_k}{2^k}$ (con $R_f = R/2$) | Dispersione resistiva $2^{N-1}$ critica per $N$ elevati |
-| **DAC a scala $R\text{-}2R$** | $v_o = -2 V_{ref} \sum_{k=1}^N \frac{b_k}{2^k}$ (con $R_f = 2R$) | Solo due valori ($R, 2R$); $R_f = R$ normalizza a $-V_{ref}$ |
+| **DAC a scala $R\text{-}2R$** | $v_o \propto -V_{ref} \sum_{k=1}^N \frac{b_k}{2^k}$ | Solo due valori ($R, 2R$); dimezzamento binario per invarianza di Thévenin |
 | **Sottrattore differenziale** | $v_o = \frac{R_2}{R_1}(v_2 - v_1)$ | Richiede $\frac{R_2}{R_1} = \frac{R_4}{R_3}$ per $A_{cm} = 0$ |
 | **Integratore smorzato** | $H(s) = -\frac{R_f/R}{1 + s R_f C}$ | Guadagno DC $-R_f/R$; integra per $f \gg \frac{1}{2\pi R_f C}$ |
 | **Derivatore invertente** | $v_o(t) = -RC\frac{dv_i}{dt}$, $H(s) = -sRC$ | Guadagno cresce a $+20\,\text{dB/dec}$ (amplifica rumore HF) |

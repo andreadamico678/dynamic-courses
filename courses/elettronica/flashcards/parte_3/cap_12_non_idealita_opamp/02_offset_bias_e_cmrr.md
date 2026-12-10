@@ -6,9 +6,9 @@ Viene amplificata dal guadagno di rumore ($1/\beta = 1 + R_2/R_1$): $|v_{o,OS}| 
 
 ---
 
-Qual è il valore ottimale del resistore di compensazione $R_3$ sul morsetto non invertente per annullare l'errore dovuto a $I_B$ (quando $I_{B+} = I_{B-}$)?
+Come modifica la retroazione negativa ($T = A\beta$) la resistenza d'ingresso e la resistenza d'uscita di uno stadio non invertente?
 ?
-$$R_3 = R_1 \parallel R_2$$
+Moltiplica la resistenza d'ingresso per $(1 + T)$ ($R_{in,f} = R_{in}(1 + T)$) e abbatte la resistenza d'uscita dello stesso fattore ($R_{out,f} = \frac{R_{out}}{1 + T}$).
 
 ---
 

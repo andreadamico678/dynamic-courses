@@ -15,7 +15,7 @@ import SingleStageExplorer from "@components/SingleStageExplorer.tsx";
 
 Quando un sensore o un microfono genera appena pochi millivolt senza poter erogare corrente, serve uno stadio capace di moltiplicare la tensione senza disturbare la sorgente. L'**amplificatore Common Source** (CS) realizza esattamente questa funzione: sfrutta il terminale isolato di Gate per leggere la tensione d'ingresso a corrente nulla e modula la corrente di canale sul Drain per produrre una tensione d'uscita amplificata e invertita rispetto all'ingresso.
 
-In tutte le varianti Common Source l'ingresso è applicato al Gate e l'uscita è prelevata dal Drain. Ciò che distingue le due configurazioni fondamentali è il comportamento del terminale di Source rispetto al segnale alternato (AC): nella versione **base**, un condensatore di bypass $C_S$ ancora dinamicamente il Source a massa AC; nella versione **degenerata**, l'assenza di $C_S$ lascia attiva la resistenza $R_S$ anche per il segnale, introducendo una retroazione negativa locale che riduce il guadagno ma migliora linearità e resistenza d'uscita.
+In questo capitolo analizziamo lo stadio **Common Source base**, in cui un condensatore di bypass $C_S$ ancora dinamicamente il Source a massa AC. Nella prima parte ricaviamo resistenza d'ingresso, guadagno di tensione invertente e resistenza d'uscita tramite il modello linearizzato di piccolo segnale a centro banda; nella seconda esploriamo i limiti fisici reali del grande segnale, ovvero l'**escursione dinamica d'uscita** (*swing* tra interdizione e triodo) e la **distorsione asimmetrica** introdotta dalla legge quadratica del MOSFET.
 
 <Divider label="1 · Common Source Base" />
 
@@ -62,7 +62,7 @@ $$
 
 Per non attenuare il segnale prima ancora di amplificarlo, in fase di progetto si scelgono $R_1$ ed $R_2$ molto maggiori di $R_{sig}$, così che quasi tutta la tensione di sorgente raggiunga il Gate.
 
-#### Guadagno di Tensione e Fattore Intrinseco
+#### Guadagno di Tensione e Guadagno a Vuoto
 
 Sul nodo di Drain confluiscono il generatore di corrente $g_m v_{gs}$ e tre rami resistivi collegati verso massa AC: la resistenza interna $r_o$, il resistore di Drain $R_D$ e il carico esterno $R_L$. Raccogliendoli in un'unica resistenza equivalente di carico $R_L'$:
 
@@ -70,7 +70,7 @@ $$
 R_L' = R_D \parallel r_o \parallel R_L
 $$
 
-Il meccanismo che genera l'amplificazione e l'inversione di fase è diretto: quando la tensione d'ingresso $v_i = v_{gs}$ aumenta, il generatore $g_m v_{gs}$ richiama una corrente maggiore dal nodo di Drain verso massa. Poiché questa corrente deve scendere da massa AC attraverso $R_L'$, sul nodo di Drain si produce una caduta di tensione negativa rispetto a massa ($v_{out} = -g_m v_{gs} R_L'$). Il **guadagno di tensione intrinseco** dello stadio vale dunque:
+Il meccanismo che genera l'amplificazione e l'inversione di fase è diretto: quando la tensione d'ingresso $v_i = v_{gs}$ aumenta, il generatore $g_m v_{gs}$ richiama una corrente maggiore dal nodo di Drain verso massa. Poiché questa corrente deve scendere da massa AC attraverso $R_L'$, sul nodo di Drain si produce una caduta di tensione negativa rispetto a massa ($v_{out} = -g_m v_{gs} R_L'$). Il **guadagno di tensione** dello stadio vale dunque:
 
 $$
 A_v = \frac{v_{out}}{v_i} = -g_m R_L' = -g_m (R_D \parallel r_o \parallel R_L)
@@ -82,13 +82,13 @@ $$
 A_{vs} = \frac{v_{out}}{v_{sig}} = \left(\frac{R_{in}}{R_{sig} + R_{in}}\right) A_v = -\left(\frac{R_{in}}{R_{sig} + R_{in}}\right) g_m (R_D \parallel r_o \parallel R_L)
 $$
 
-Se si scollega il carico ($R_L \to \infty$) e si immagina di sostituire $R_D$ con un carico ideale a resistenza infinita, l'unica resistenza sul Drain resta $r_o$. Si raggiunge allora il limite fisico massimo ottenibile da un singolo transistore, noto come **fattore di amplificazione intrinseco**:
+Se si scollega il carico ($R_L \to \infty$) e si immagina di sostituire $R_D$ con un carico ideale a resistenza infinita, l'unica resistenza sul Drain resta $r_o$. Si raggiunge allora il limite fisico massimo ottenibile da un singolo transistore (**guadagno a vuoto** o intrinseco):
 
 $$
-|\mu_f| = g_m r_o
+A_{v0} = -g_m r_o \implies |A_{v0}| = g_m r_o
 $$
 
-Nei processi CMOS tipici $\mu_f$ è compreso tra $20$ e $100\,\text{V/V}$.
+Nei processi CMOS tipici $|A_{v0}|$ è compreso tra $20$ e $100\,\text{V/V}$.
 
 #### Resistenza d'Uscita
 
@@ -104,120 +104,70 @@ A titolo di verifica numerica immediata, con $g_m = 2.5\,\text{mA/V}$, $R_D = 10
 
 <StepCheck client:load lang="it" mode="choice" prompt="Perché nello stadio Common Source con condensatore $C_S$ collegato il guadagno $A_v$ risulta invertente ($A_v < 0$)?" options={["Perché l'alimentazione $V_{DD}$ ha segno negativo in AC", "Perché un aumento di $v_{gs}$ fa crescere la corrente richiamata dal Drain verso massa attraverso $R_L'$, abbassando $v_{out}$", "Perché il Gate assorbe una corrente negativa dal generatore", "Perché il condensatore $C_D$ inverte la fase del segnale"]} correctIndex={1} explanation="Quando $v_i = v_{gs}$ sale, il generatore $g_m v_{gs}$ richiama più corrente dal nodo di Drain verso massa AC; tale corrente scende da massa attraverso $R_L'$ creando una tensione negativa $v_{out} = -g_m v_{gs} R_L'$." />
 
-<Divider label="2 · Common Source con Degenerazione di Source" />
+<Divider label="2 · Escursione Dinamica e Distorsione Quadratica" />
 
-### Retroazione Locale su $R_S$ e Linearizzazione
+### Limiti di Grande Segnale: Clipping e Asimmetria della Semionda
 
-Rimuovendo il condensatore di bypass $C_S$, il resistore $R_S$ rimane nel percorso del segnale AC introducendo una **retroazione negativa locale** in corrente: quando la corrente di Drain cresce, la caduta $v_s = R_S i_d$ solleva il potenziale del Source e sottrae frazione della tensione di ingresso al comando effettivo $v_{gs} = v_i - v_s$.
+Il modello di piccolo segnale prevede una sinusoide d'uscita perfettamente simmetrica e proporzionale a $v_{sig}$, centrata attorno alla tensione continua di Drain $V_D$ (e attorno a $0\,\text{V}$ a valle del condensatore di accoppiamento $C_D$ sul carico $R_L$). Quando però l'ampiezza del segnale aumenta, emergono due fenomeni reali non catturati dal modello linearizzato:
 
-Pur riducendo il guadagno del fattore $(1 + g_m R_S)$, la degenerazione di Source apporta due vantaggi decisivi: linearizza la transconduttanza effettiva rendendo il guadagno meno dipendente dalla legge quadratica e da $V_{th}$, e moltiplica fortemente la resistenza differenziale vista dal Drain verso il Source.
+1. **Taglio agli estremi (*clipping*):** il potenziale istantaneo di Drain $v_D(t)$ non può salire oltre l'alimentazione $V_{DD}$ (dove il transistore si spegne in **interdizione**, $I_D = 0$) né scendere al di sotto del confine di saturazione $V_G - V_{th}$ senza entrare in **regione di triodo** (comprimendo drasticamente il guadagno sulla semionda negativa).
+2. **Distorsione quadratica asimmetrica:** anche prima del *clipping* netto, la corrente di saturazione cresce con il quadrato di $V_{OV} + v_{gs}$. Quando il segnale d'ingresso sale ($+v_{gs}$), l'aumento di corrente $\Delta I_D^+$ è maggiore in valore assoluto della riduzione $\Delta I_D^-$ provocata da un uguale ingresso negativo ($-v_{gs}$): di conseguenza, la semionda negativa in uscita scende più in basso di quanto la semionda positiva riesca a salire.
 
-### Teoria — Transconduttanza Equivalente e Moltiplicazione di Resistenza
+### Teoria — Swing Utile, Linearità e Ruolo di $V_{OV}$
 
-#### Meccanismo di Retroazione Negativa Locale
+#### Escursione Dinamica di Uscita (*Output Swing*)
 
-Quando si omette $C_S$ ([figura seguente](#fig-cs-degenerated)), il terminale di Source non è più bloccato a massa AC ma è collegato a massa tramite $R_S$. Si instaura così una **retroazione negativa locale** tra uscita in corrente e maglia d'ingresso: se la tensione al Gate $v_i$ tende ad aumentare, la corrente di canale $i_d$ cresce; scorrendo in $R_S$, questa corrente alza il potenziale del Source di $v_s = R_S i_d$, riducendo la tensione effettiva di controllo $v_{gs} = v_i - v_s$. Questa riduzione frena l'incremento iniziale di $i_d$ e rende l'intero stadio meno sensibile alle non linearità del transistore.
+Considerando i potenziali istantanei al punto di lavoro $Q$ (con il Source bloccato dal condensatore $C_S$ al valore continuo fisso $V_S = R_S I_D$), l'uscita sul nodo di Drain oscilla attorno al valore di riposo $V_D = V_{DD} - R_D I_D$:
+* **Escursione positiva (limite di interdizione):** quando $v_{gs} < 0$ annulla progressivamente il canale fino a spegnere il transistore ($i_D = 0$), il Drain non può superare $V_{DD}$ (o, in presenza di $R_L$, la tensione massima imposta dal partitore $R_D$–$R_L$).
+* **Escursione negativa (limite di triodo):** quando $v_{gs} > 0$ aumenta la corrente di Drain, il potenziale $v_D$ scende; appena $v_{DS} < v_{GS} - V_{th}$, il MOSFET esce dalla saturazione ed entra in triodo, schiacciando i picchi negativi d'uscita.
 
-<figure id="fig-cs-degenerated" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-cs-degenerated.svg" alt="Modello di piccolo segnale dell'amplificatore Common Source con degenerazione di Source R_S." />
-  <figcaption>Modello di piccolo segnale dell'amplificatore Common Source con degenerazione di Source $R_S$.</figcaption>
-</figure>
+Per massimizzare l'escursione simmetrica indistorta, il progettista sceglie il punto di lavoro $Q$ collocando $V_D$ approssimativamente a metà tra $V_{DD}$ e la soglia di triodo ($V_S + V_{OV}$).
 
-#### Transconduttanza Equivalente e Linearizzazione
+#### Asimmetria da Legge Quadratica e Compromesso Guadagno–Linearità
 
-Per cogliere l'effetto principale sul guadagno, trascuriamo inizialmente $r_o$ ($r_o \to \infty$). Poiché il Gate non assorbe corrente ($i_g = 0$), l'intera corrente di Drain $i_d = g_m v_{gs}$ scende attraverso $R_S$ creando la tensione $v_s = R_S i_d$. Applicando la legge di Kirchhoff alle tensioni (KVL) sulla maglia Gate-Source-massa si ottiene:
-
-$$
-v_i = v_{gs} + R_S i_d = v_{gs} + g_m R_S v_{gs} = v_{gs}(1 + g_m R_S) \implies v_{gs} = \frac{v_i}{1 + g_m R_S}
-$$
-
-La frazione di tensione d'ingresso che effettivamente controlla il canale viene dunque divisa per il **fattore di retroazione** $(1 + g_m R_S)$. Sostituendo nella legge della corrente di canale $i_d = g_m v_{gs}$, definiamo la **transconduttanza equivalente** dello stadio degenerato $G_m = i_d / v_i$:
+Espandendo la corrente di canale al variare di $v_{gs}$ in saturazione ([Capitolo 7](/dynamic-courses/elettronica/02-transistori-mos/07-modello-piccolo-segnale/)):
 
 $$
-G_m = \frac{g_m}{1 + g_m R_S}
+i_D(t) = \frac{1}{2} K_n (V_{OV} + v_{gs})^2 = I_D + K_n V_{OV} v_{gs} + \frac{1}{2} K_n v_{gs}^2
 $$
 
-Mandando questa corrente nel carico parallelo al Drain ($R_D \parallel R_L$), il guadagno di tensione diventa:
+Il termine quadratico $\frac{1}{2} K_n v_{gs}^2$ è sempre **positivo**, qualunque sia il segno di $v_{gs}$: esso si somma all'incremento di corrente quando $v_{gs} > 0$ (spingendo più in basso la semionda negativa di $v_{out} = V_{DD} - R_D i_D$ sul Drain) e si sottrae in valore assoluto alla diminuzione di corrente quando $v_{gs} < 0$ (frenando la salita della semionda positiva). Solo mantenendo la condizione di piccolo segnale $\lvert v_{gs} \rvert \ll 2 V_{OV}$ questa asimmetria (misurata tramite la distorsione armonica totale, THD) resta trascurabile.
 
-$$
-A_v = \frac{v_{out}}{v_i} = -G_m (R_D \parallel R_L) = -\frac{g_m (R_D \parallel R_L)}{1 + g_m R_S}
-$$
+<Callout type="tip" title="Compromesso Fondamentale nella Polarizzazione del CS">
 
-Questa relazione mostra chiaramente il compromesso di progetto: il modulo del guadagno diminuisce di un fattore $(1 + g_m R_S)$, ma in compenso la tensione di segnale applicabile in ingresso prima di distorcere (mantenendo $v_{gs}$ nel regime lineare di piccolo segnale) cresce esattamente dello stesso fattore $(1 + g_m R_S)$. Inoltre, se si sceglie $R_S$ abbastanza grande da avere $g_m R_S \gg 1$, il termine $1$ a denominatore diventa trascurabile e $g_m$ si semplifica:
-
-$$
-A_v \approx -\frac{R_D \parallel R_L}{R_S}
-$$
-
-In questo regime il guadagno dipende soltanto dal rapporto tra resistori passivi, risultando altamente lineare e immune alle derive termiche e tecnologiche di $g_m$.
-
-#### Moltiplicazione della Resistenza al Drain
-
-Oltre a linearizzare il guadagno, $R_S$ modifica profondamente la resistenza vista guardando direttamente dentro il terminale di Drain ($R_{out,drain}$) quando $r_o$ è finita. Per ricavarla analiticamente, spegniamo la sorgente al Gate ($v_g = 0$), scolleghiamo $R_D$ e $R_L$ e applichiamo al Drain un generatore di tensione di prova $v_x$ che inietta una corrente entrante $i_x$:
-
-1. Poiché il Gate è isolato ($i_g = 0$), l'intera corrente $i_x$ entrata nel Drain deve uscire dal Source e scendere verso massa attraverso $R_S$. Questo fissa il potenziale del Source a $v_s = R_S i_x$ e impone una tensione Gate-Source negativa:
-
-$$
-v_{gs} = v_g - v_s = 0 - R_S i_x = -R_S i_x
-$$
-
-2. Con $v_{gs}$ negativa, il generatore controllato $g_m v_{gs} = -g_m R_S i_x$ spinge corrente **verso l'alto** (dal Source verso il Drain), opponendosi alla corrente $i_x$ che cerca di scendere. Applicando la KCL al nodo di Drain, tutta la corrente che non può scendere nel generatore controllato è costretta a passare attraverso la sola resistenza $r_o$:
-
-$$
-i_{ro} = i_x - g_m v_{gs} = i_x - g_m(-R_S i_x) = i_x (1 + g_m R_S)
-$$
-
-3. Poiché in $r_o$ scorre una corrente $(1 + g_m R_S)$ volte maggiore di $i_x$, la caduta di tensione ai capi di $r_o$ risulta amplificata dello stesso fattore. Sommando la caduta su $r_o$ alla caduta $v_s = R_S i_x$ su $R_S$, la tensione totale di prova vale $v_x = r_o i_{ro} + v_s = [r_o(1 + g_m R_S) + R_S] i_x$, da cui:
-
-$$
-R_{out,drain} = \frac{v_x}{i_x} = r_o(1 + g_m R_S) + R_S \approx r_o(1 + g_m R_S)
-$$
-
-La degenerazione di Source **moltiplica** dunque la resistenza intrinseca $r_o$ per il fattore $(1 + g_m R_S)$, avvicinando il transistore a un generatore di corrente ideale. La resistenza d'uscita complessiva dello stadio resta il parallelo con il resistore di Drain:
-
-$$
-R_{out} = R_D \parallel R_{out,drain} = R_D \parallel [r_o(1 + g_m R_S) + R_S]
-$$
-
-Poiché $R_{out,drain}$ diventa molto maggiore di $R_D$, la resistenza d'uscita dello stadio si avvicina a $R_D$.
-
-<Callout type="tip" title="Benefici della Degenerazione di Source">
-
-Rinunciare a una parte del guadagno tramite $R_S$ offre tre vantaggi strutturali nella progettazione analogica:
-1. **Linearità e stabilità:** per $g_m R_S \gg 1$, $A_v \approx -(R_D \parallel R_L)/R_S$ dipende solo da rapporti resistivi e la dinamica lineare d'ingresso cresce di $(1 + g_m R_S)$.
-2. **Maggiore banda passante:** un guadagno ridotto attenua la moltiplicazione capacitiva di Miller su $C_{gd}$ (come vedremo nel [Capitolo 17](/dynamic-courses/elettronica/04-amplificatori-frequenza/17-risposta-frequenza/)).
-3. **Alta impedenza vista al Drain:** la moltiplicazione $r_o(1 + g_m R_S)$ è il principio fisico su cui si basano lo stadio Cascode e gli specchi di corrente ad alta impedenza.
+Scegliere una resistenza $R_D$ molto grande aumenta il guadagno $\lvert A_v \rvert = g_m (R_D \parallel r_o \parallel R_L)$, ma riduce il margine di escursione prima che il Drain scenda in regione di triodo e restringe la banda superiore $f_H$ (come vedremo nel [Capitolo 17](/dynamic-courses/elettronica/04-amplificatori-frequenza/17-risposta-frequenza/)). Analogamente, aumentare $V_{OV}$ estende l'intervallo lineare $\lvert v_{gs} \rvert \ll 2 V_{OV}$ a scapito dell'escursione di tensione disponibile sul carico.
 
 </Callout>
 
-Nel simulatore interattivo qui sotto confronta **Common Source** e **CS + Degenerazione**: prova a variare $g_m$, $R_D$ e il resistore $R_S$ per verificare come la degenerazione riduca $|A_v|$ ma aumenti nettamente $R_{out}$ e la banda superiore $f_H$.
+Nel simulatore interattivo qui sotto seleziona **Common Source** e varia $g_m$, $R_D$ e $R_L$: osserva come il guadagno cresca al crescere di $R_D$ e $g_m$, mentre un carico piccolo $R_L$ abbatte subito $|A_v|$ tramite il parallelo $R_L'$.
 
 <SingleStageExplorer client:load />
 
-<StepCheck client:load lang="it" mode="choice" prompt="Perché la degenerazione di Source $R_S$ aumenta la resistenza vista guardando nel Drain $R_{out,drain}$ fino a circa $r_o(1 + g_m R_S)$?" options={["Perché $R_S$ si somma in serie a $R_D$ al Drain", "Perché la corrente di prova $i_x$ alza $v_s = R_S i_x$, rende $v_{gs} = -R_S i_x$ negativo e il generatore $g_m v_{gs}$ si oppone alla corrente entrante costringendo $(1 + g_m R_S)i_x$ in $r_o$", "Perché senza $C_S$ la resistenza $r_o$ fisica del silicio aumenta", "Perché il Gate va in conduzione e assorbe parte di $i_x$"]} correctIndex={1} explanation="Alzando $v_s$, la tensione $v_{gs} = -R_S i_x$ diventa negativa: il generatore $g_m v_{gs}$ spinge corrente verso il Drain opponendosi a $i_x$, così in $r_o$ scorre $i_x(1 + g_m R_S)$ generando una caduta di tensione molto più grande a parità di $i_x$." />
+<StepCheck client:load lang="it" mode="choice" prompt="In uno stadio Common Source polarizzato in saturazione, perché una sinusoide d'ingresso di ampiezza moderata produce una semionda d'uscita più ampia verso il basso (negativa) che verso l'alto (positiva) ancora prima del clipping netto?" options={["Perché $C_D$ lascia passare solo la semionda negativa", "Perché la caratteristica $I_D(V_{GS})$ è quadratica: un ingresso $+v_{gs}$ aumenta la corrente più di quanto $-v_{gs}$ la riduca, abbassando maggiormente $v_{out}$", "Perché $V_{DD}$ raddoppia durante la semionda negativa", "Perché la resistenza $R_D$ si dimezza ad ogni semiperiodo"]} correctIndex={1} explanation="Nella legge $i_D = \frac{1}{2}K_n(V_{OV} + v_{gs})^2$, il termine non lineare $+\frac{1}{2}K_n v_{gs}^2$ è sempre positivo: accentua gli incrementi di corrente (picco negativo di $v_{out}$) e attenua le riduzioni di corrente (picco positivo di $v_{out}$)." />
 
 <Divider label="3 · Sintesi" />
 
-| Grandezza | CS Base ($C_S$ presente) | CS con Degenerazione ($R_S$ attivo) |
+| Grandezza | Espressione nel Common Source | Note di Progetto |
 | :--- | :--- | :--- |
-| **Resistenza d'ingresso $R_{in}$** | $R_1 \parallel R_2$ | $R_1 \parallel R_2$ |
-| **Transconduttanza efficace $G_m$** | $g_m$ | $\frac{g_m}{1 + g_m R_S}$ |
-| **Guadagno $A_v = v_{out}/v_i$** | $-g_m (R_D \parallel r_o \parallel R_L)$ | $-\frac{g_m (R_D \parallel R_L)}{1 + g_m R_S}$ (con $r_o \to \infty$) |
-| **Resistenza al Drain $R_{out,drain}$** | $r_o$ | $r_o(1 + g_m R_S) + R_S$ |
-| **Resistenza d'uscita $R_{out}$** | $R_D \parallel r_o$ | $R_D \parallel [r_o(1 + g_m R_S) + R_S] \approx R_D$ |
+| **Resistenza d'ingresso $R_{in}$** | $R_1 \parallel R_2$ | Elevata (Gate isolato $i_g = 0$) |
+| **Resistenza d'uscita $R_{out}$** | $R_D \parallel r_o$ | Medio-alta; sensibile a piccoli carichi $R_L$ |
+| **Carico equivalente al Drain $R_L'$** | $R_D \parallel r_o \parallel R_L$ | Fissa sia il guadagno sia il polo d'uscita |
+| **Guadagno $A_v = v_{out}/v_i$** | $-g_m (R_D \parallel r_o \parallel R_L)$ | Invertente ($180^\circ$); massimo ideale $\lvert A_{v0}\rvert = g_m r_o$ |
+| **Guadagno da sorgente $A_{vs}$** | $\left(\frac{R_{in}}{R_{sig} + R_{in}}\right) A_v$ | Include il partitore d'ingresso |
+| **Linearità e Swing** | $\lvert v_{gs}\rvert \ll 2V_{OV}$, $V_S + V_{OV} < v_D < V_{DD}$ | Evita distorsione quadratica e *clipping* in triodo/interdizione |
 
 ### Procedura di Analisi
 
-1. **Circuito di piccolo segnale:** cortocircuitare $V_{DD}$ e tutti i condensatori esterni ($C_G, C_D$; inoltre $C_S$ solo se presente), sostituendo il MOSFET con $(g_m v_{gs}, r_o)$.
+1. **Circuito di piccolo segnale:** cortocircuitare $V_{DD}$ e tutti i condensatori esterni ($C_G, C_D, C_S$), sostituendo il MOSFET con $(g_m v_{gs}, r_o)$.
 2. **Partitore d'ingresso:** calcolare $R_{in} = R_1 \parallel R_2$ e il fattore di attenuazione $\frac{R_{in}}{R_{sig} + R_{in}}$.
-3. **Resistenza d'uscita e carico:** determinare $R_{out}$ con $v_{sig} = 0$, poi calcolare il parallelo complessivo al Drain $R_L' = R_{out} \parallel R_L$.
-4. **Guadagno totale:** valutare $A_v = -G_m R_L'$ (con $G_m = g_m$ nel CS base oppure $G_m = \frac{g_m}{1 + g_m R_S}$ nel CS degenerato) e moltiplicare per il partitore d'ingresso per ottenere $A_{vs}$.
+3. **Resistenza d'uscita e carico:** determinare $R_{out} = R_D \parallel r_o$ con $v_{sig} = 0$, poi calcolare il parallelo complessivo al Drain $R_L' = R_{out} \parallel R_L$.
+4. **Guadagno totale:** valutare $A_v = -g_m R_L'$ e moltiplicare per il partitore d'ingresso per ottenere $A_{vs}$, verificando lo *swing* attorno a $V_D$.
 
 <Callout type="warning" title="Errori Comuni">
 
 * **Confondere $A_v$ con $A_{vs}$:** il guadagno intrinseco $A_v = v_{out}/v_i$ ignora la caduta su $R_{sig}$. Per il guadagno dalla sorgente occorre sempre moltiplicare per $\frac{R_{in}}{R_{sig} + R_{in}}$.
 * **Dimenticare $R_1 \parallel R_2$ in $R_{in}$:** anche se l'ossido di Gate isola il terminale ($i_g = 0$), il generatore vede comunque verso massa AC i resistori di polarizzazione $R_1 \parallel R_2$.
-* **Applicare $R_{out} = R_D \parallel r_o$ senza $C_S$:** quando $R_S$ non è bypassata, $r_o$ viene moltiplicata per $(1 + g_m R_S)$ al Drain, facendo salire $R_{out}$ quasi fino a $R_D$.
+* **Spingere $R_D I_D$ troppo vicino a $V_{DD}$:** un $V_D$ di riposo troppo basso fa entrare presto il MOSFET in triodo durante le escursioni negative, distorcendo l'uscita.
 
 </Callout>
 
@@ -239,41 +189,36 @@ In uno stadio Common Source polarizzato con rete a quattro resistori ($R_1, R_2,
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-13-2" title="Esercizio 13.2 — Effetti della Degenerazione di Source" level="Intermedio" hint="Segui la catena causale: aumento di $i_d$ -> variazione di $v_s$ -> effetto su $v_{gs}$ e $G_m$, e poi verifica cosa succede con un carico esterno $R_L$ molto piccolo.">
+<Exercise client:load lang="it" id="ex-13-2" title="Esercizio 13.2 — Effetto di Carico in Uscita e Limiti di Swing nel Common Source" level="Intermedio" hint="Collega l'effetto di $R_L$ in parallelo a $R_{out} = R_D \parallel r_o$ e verifica le soglie di triodo e interdizione attorno a $V_D$.">
 
-Considera due modifiche sullo stadio Common Source: prima si rimuove il condensatore di bypass $C_S$ lasciando $R_S$ attiva in AC; poi si collega direttamente all'uscita un carico resistivo molto piccolo ($R_L \ll R_D$).
-
-<StepCheck client:load lang="it" mode="choice" prompt="Cosa accade al modulo del guadagno $|A_v|$ e alla linearità quando si rimuove $C_S$ in modo che $g_m R_S \gg 1$?" options={["$|A_v|$ aumenta e la distorsione cresce", "$|A_v|$ si riduce avvicinandosi a $(R_D \\parallel R_L)/R_S$, rendendo il guadagno più lineare e indipendente da $g_m$", "$|A_v|$ diventa positivo (non invertente)", "La resistenza d'uscita $R_{out}$ scende a $1/g_m$"]} correctIndex={1} explanation="La caduta $v_s = R_S i_d$ introduce retroazione negativa riducendo $v_{gs}$ di $(1 + g_m R_S)$: il guadagno diventa $A_v = -\frac{g_m(R_D \parallel R_L)}{1 + g_m R_S} \approx -\frac{R_D \parallel R_L}{R_S}$, molto lineare." />
+In uno stadio Common Source si osserva prima cosa accade collegando un carico resistivo molto piccolo ($R_L \ll R_D$), poi aumentando l'ampiezza del segnale d'ingresso oltre il regime di piccolo segnale.
 
 <StepCheck client:load lang="it" mode="choice" prompt="Perché collegando un carico molto piccolo $R_L \ll R_D$ direttamente al Drain di un CS il guadagno $|A_v|$ crolla?" options={["Perché $R_L$ mette in cortocircuito il Gate", "Perché $R_L$ finisce in parallelo a $R_{out} = R_D \\parallel r_o$, abbattendo la resistenza equivalente $R_L'$ su cui la corrente $g_m v_{gs}$ sviluppa tensione", "Perché $R_L$ spegne il transistore in interdizione", "Perché $R_L$ annulla $R_{in}$"]} correctIndex={1} explanation="Il CS ha una $R_{out}$ relativamente elevata: $R_L$ si pone in parallelo a $R_D$ e $r_o$, facendo crollare $R_L' \approx R_L$ e quindi $|A_v| = g_m R_L'$." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. **Ruolo di $R_S$ non bypassata:** togliendo $C_S$, la corrente di segnale $i_d$ attraversa $R_S$ generando $v_s = R_S i_d$. La tensione effettiva sul canale scende a $v_{gs} = v_i - v_s = v_i / (1 + g_m R_S)$, quindi la transconduttanza efficace diventa $G_m = g_m / (1 + g_m R_S)$. Per $g_m R_S \gg 1$, $g_m$ si semplifica e $A_v \approx -(R_D \parallel R_L)/R_S$: il guadagno cala in modulo ma diventa lineare e insensibile alle tolleranze del MOSFET. Inoltre $R_{out,drain}$ cresce fino a $r_o(1 + g_m R_S) + R_S$.
-2. **Limite su carichi piccoli:** nel CS la resistenza d'uscita $R_{out} = R_D \parallel r_o$ è elevata. Poiché $A_v = -G_m (R_{out} \parallel R_L)$, un carico piccolo ($R_L \ll R_{out}$) domina il parallelo e fa crollare $R_L' \approx R_L$, riducendo drasticamente la tensione d'uscita. Per pilotare carichi piccoli occorre interporre un buffer a bassa resistenza d'uscita.
+1. **Limite su carichi piccoli:** nel CS la resistenza d'uscita $R_{out} = R_D \parallel r_o$ è elevata. Poiché $A_v = -g_m (R_{out} \parallel R_L)$, un carico piccolo ($R_L \ll R_{out}$) domina il parallelo e fa crollare $R_L' \approx R_L$, riducendo drasticamente la tensione d'uscita. Per pilotare carichi piccoli occorre interporre un buffer a bassa resistenza d'uscita (Common Drain, Capitolo 14).
+2. **Limiti di swing:** al crescere dell'ampiezza, la tensione istantanea di Drain $v_D(t)$ è confinata tra $V_{DD}$ (interdizione) e $V_G - V_{th}$ (ingresso in regione di triodo), mentre la legge quadratica $I_D \propto V_{OV}^2$ rende più ampia l'escursione negativa rispetto a quella positiva.
 
 </details>
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-13-3" title="Esercizio 13.3 — Verifica Rapida su Guadagno e Degenerazione" level="Base" hint="Applica $R_L' = R_D \parallel r_o \parallel R_L$ per il CS base, e $G_m = g_m / (1 + g_m R_S)$ con $r_o \to \infty$ per il CS degenerato.">
+<Exercise client:load lang="it" id="ex-13-3" title="Esercizio 13.3 — Verifica Rapida su Guadagno e Resistenza d'Uscita del CS" level="Base" hint="Applica $R_{out} = R_D \parallel r_o$ e $R_L' = R_{out} \parallel R_L$.">
 
-Uno stadio Common Source ha $g_m = 4\,\text{mA/V}$, $r_o = 50\,\text{k}\Omega$, $R_D = 5\,\text{k}\Omega$ e $R_L = 10\,\text{k}\Omega$.
+Uno stadio Common Source ha $g_m = 4\,\text{mA/V}$, $r_o = 50\,\text{k}\Omega$, $R_D = 5\,\text{k}\Omega$ e $R_L = 10\,\text{k}\Omega$ ($R_{in} \gg R_{sig}$).
 
-<StepCheck client:load lang="it" prompt="Con $C_S$ collegato (CS base), quanto vale il guadagno di tensione $A_v$ (con segno)?" expected={-12.5} tolerance={0.2} unit="$\text{V/V}$" explanation="$R_{out} = 5 \parallel 50 \approx 4.55\,\text{k}\Omega$, quindi $R_L' = 4.55 \parallel 10 = 3.125\,\text{k}\Omega$ e $A_v = -4 \cdot 3.125 = -12.5\,\text{V/V}$." />
+<StepCheck client:load lang="it" prompt="Quanto vale il guadagno di tensione $A_v$ dello stadio (con segno)?" expected={-12.5} tolerance={0.2} unit="$\text{V/V}$" explanation="$R_{out} = 5 \parallel 50 \approx 4.55\,\text{k}\Omega$, quindi $R_L' = 4.55 \parallel 10 = 3.125\,\text{k}\Omega$ e $A_v = -4 \cdot 3.125 = -12.5\,\text{V/V}$." />
 
-<StepCheck client:load lang="it" mode="choice" prompt="Se ora rimuoviamo $C_S$ inserendo $R_S = 500\,\Omega$, che cosa succede alla resistenza vista dentro il Drain $R_{out,drain}$?" options={["Rimane uguale a $r_o = 50\\,\\text{k}\\Omega$", "Scende a $r_o / 3 \\approx 16.7\\,\\text{k}\\Omega$", "Triplica fino a $r_o(1 + g_m R_S) + R_S = 150.5\\,\\text{k}\\Omega$", "Si annulla"]} correctIndex={2} explanation="Con $g_m R_S = 4\,\text{mA/V} \cdot 0.5\,\text{k}\Omega = 2$, il fattore moltiplicativo è $(1 + g_m R_S) = 3$, quindi $R_{out,drain} = 50 \cdot 3 + 0.5 = 150.5\,\text{k}\Omega$." />
+<StepCheck client:load lang="it" mode="choice" prompt="Se scolleghiamo il carico ($R_L \to \infty$) mantenendo lo stesso stadio, quale diventa il guadagno a vuoto e quanto vale $R_{out}$?" options={["$A_v \\approx -18.2\\,\\text{V/V}$ ed $R_{out} \\approx 4.55\\,\\text{k}\\Omega$", "$A_v = -40\\,\\text{V/V}$ ed $R_{out} = 10\\,\\text{k}\\Omega$", "$A_v = -200\\,\\text{V/V}$ ed $R_{out} = 50\\,\\text{k}\\Omega$", "$A_v \\approx -12.5\\,\\text{V/V}$ ed $R_{out} = 3.125\\,\\text{k}\\Omega$"]} correctIndex={0} explanation="Con $R_L \to \infty$, il carico sul Drain coincide con $R_{out} = R_D \parallel r_o = 5 \parallel 50 \approx 4.545\,\text{k}\Omega$, quindi $A_v = -4 \cdot 4.545 \approx -18.2\,\text{V/V}$." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. **CS base ($C_S$ presente):** il carico complessivo sul Drain vale $R_L' = R_D \parallel r_o \parallel R_L = 5\,\text{k}\Omega \parallel 50\,\text{k}\Omega \parallel 10\,\text{k}\Omega = 3.125\,\text{k}\Omega$, da cui $A_v = -g_m R_L' = -4 \cdot 3.125 = -12.5\,\text{V/V}$.
-2. **Effetto di $R_S = 500\,\Omega$ su $R_{out,drain}$:** con ingresso spento ($v_g = 0$), una corrente di prova $i_x$ entrante nel Drain attraversa $R_S$ generando $v_{gs} = -R_S i_x$. Il fattore di retroazione vale $1 + g_m R_S = 1 + 4 \cdot 0.5 = 3$, per cui la resistenza vista nel Drain cresce a:
-
-$$
-R_{out,drain} = r_o(1 + g_m R_S) + R_S = 50 \cdot 3 + 0.5 = 150.5\,\text{k}\Omega
-$$
+1. **Resistenza d'uscita:** con $v_{sig} = 0$, $R_{out} = R_D \parallel r_o = 5\,\text{k}\Omega \parallel 50\,\text{k}\Omega \approx 4.545\,\text{k}\Omega$.
+2. **Guadagno su carico $R_L = 10\,\text{k}\Omega$:** il carico equivalente sul Drain vale $R_L' = R_{out} \parallel R_L = 4.545 \parallel 10 = 3.125\,\text{k}\Omega$, da cui $A_v = -g_m R_L' = -4 \cdot 3.125 = -12.5\,\text{V/V}$.
+3. **Guadagno a vuoto ($R_L \to \infty$):** resta solo $R_{out}$, dando $A_v = -4 \cdot 4.545 \approx -18.2\,\text{V/V}$.
 
 </details>
 

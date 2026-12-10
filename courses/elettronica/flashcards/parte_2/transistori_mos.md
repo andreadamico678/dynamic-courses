@@ -2,13 +2,13 @@
 
 Quali sono le tre regioni operative del condensatore MOS su substrato di tipo p al crescere di $V_{GB}$?
 ?
-Accumulazione ($V_{GB} < 0$), svuotamento ($0 < V_{GB} < V_{th}$) e forte inversione ($V_{GB} \ge V_{th}$, potenziale superficiale $\phi_s \ge 2\phi_F$).
+Accumulazione ($V_{GB} < 0$), svuotamento ($0 < V_{GB} < V_{th}$) e forte inversione ($V_{GB} \ge V_{th}$).
 
 ---
 
 Che effetto produce una tensione positiva Source-Body ($V_{SB} > 0$) sulla tensione di soglia $V_{th}$ di un NMOS?
 ?
-Aumenta $V_{th}$ secondo la legge dell'effetto body: $V_{th} = V_{th0} + \gamma\left(\sqrt{2\phi_F + V_{SB}} - \sqrt{2\phi_F}\right)$.
+Aumenta $V_{th}$ secondo la legge empirica dell'effetto body (parametri tecnologici/SPICE $V_{th0}, \gamma, 2\phi_F$): $V_{th} = V_{th0} + \gamma\left(\sqrt{2\phi_F + V_{SB}} - \sqrt{2\phi_F}\right)$.
 
 ---
 
@@ -36,21 +36,21 @@ $$g_m = K_n V_{OV} = \sqrt{2 K_n I_D} = \frac{2 I_D}{V_{OV}}$$
 
 ---
 
-Come si esprime il guadagno di tensione intrinseco massimo $\mu_f$ di un singolo MOSFET?
+Come si esprime il guadagno di tensione intrinseco massimo $|A_{v0}|$ di un singolo MOSFET?
 ?
-$$\mu_f = g_m r_o = \frac{g_m}{\lambda I_D}$$
+$$|A_{v0}| = g_m r_o = \frac{g_m}{\lambda I_D}$$
 
 ---
 
-Quanto valgono le capacità intrinseche $C_{gs}$ e $C_{gd}$ di un MOSFET in regione di saturazione?
+Quanto vale $C_{gb}$ di un MOSFET in interdizione e come si ripartiscono $C_{gs}$ e $C_{gd}$ in saturazione?
 ?
-$C_{gs} = \frac{2}{3} C_{ox}'' W L + C_{GSO} W$ e $C_{gd} = C_{GDO} W$ (solo capacità di overlap).
+In interdizione $C_{gb} = C_{GBO} L$ (solo bordo/overlap). In saturazione $C_{gs} = \frac{2}{3} C_{ox}'' W L + C_{GSO} W$ e $C_{gd} = C_{GDO} W$ (solo overlap).
 
 ---
 
 Come scala la frequenza di transizione intrinseca $f_T$ del MOSFET rispetto alla lunghezza di canale $L$?
 ?
-Inversamente proporzionale al quadrato di $L$: $f_T = \frac{g_m}{2\pi(C_{gs}+C_{gd})} \propto \frac{1}{L^2}$.
+Inversamente proporzionale al quadrato di $L$: con $C_{GC} = C_{ox}'' W L$, risulta $f_T = \frac{g_m}{2\pi C_{GC}} = \frac{\mu_n (V_{GS}-V_{th})}{2\pi L^2}$.
 
 ---
 

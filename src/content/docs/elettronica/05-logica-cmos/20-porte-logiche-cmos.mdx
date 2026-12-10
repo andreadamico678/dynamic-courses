@@ -12,7 +12,7 @@ import StepCheck from "@components/StepCheck.tsx";
 
 ## Introduzione
 
-Un singolo Inverter nega un bit, ma qualsiasi sistema digitale richiede porte **NAND**, **NOR**, funzioni composte **AOI / OAI** e interruttori di instradamento come i **Transmission Gate**. La logica combinatoria CMOS statica generalizza direttamente la struttura dell'[Inverter del Capitolo 19](/dynamic-courses/elettronica/05-logica-cmos/19-invertitore-cmos/): sostituisce il singolo NMOS con una rete di NMOS verso massa (**PDN**) e il singolo PMOS con una rete duale di PMOS verso $V_{DD}$ (**PUN**). Poiché le due reti sono complementari per costruzione, a regime non esistono mai percorsi diretti tra alimentazione e massa e l'uscita oscilla sempre tra $0\,\text{V}$ e $V_{DD}$. Vediamo come sintetizzare la topologia di porte qualsiasi, come dimensionarle rispetto all'Inverter di riferimento e perché gli interruttori bidirezionali richiedano l'accoppiamento parallelo di un NMOS e un PMOS.
+Un singolo Inverter nega un bit, ma qualsiasi sistema digitale richiede porte **NAND**, **NOR** e **porte logiche complesse** capaci di sintetizzare funzioni booleane arbitrarie in un singolo stadio. La logica combinatoria CMOS statica generalizza direttamente la struttura dell'[Inverter del Capitolo 19](/dynamic-courses/elettronica/05-logica-cmos/19-invertitore-cmos/): sostituisce il singolo NMOS con una rete di NMOS verso massa (**PDN**) e il singolo PMOS con una rete duale di PMOS verso $V_{DD}$ (**PUN**). Poiché le due reti sono complementari per costruzione, a regime non esistono mai percorsi diretti tra alimentazione e massa e l'uscita oscilla sempre tra $0\,\text{V}$ e $V_{DD}$. Vediamo come sintetizzare la topologia di porte qualsiasi sia per dualità sia algebricamente tramite De Morgan, e come dimensionarle nel caso peggiore rispetto all'Inverter di riferimento.
 
 <Divider label="1 · Reti Duali PDN/PUN, Porte NAND e NOR" />
 
@@ -63,25 +63,35 @@ A parità di numero di ingressi, una porta NAND è sempre più compatta e veloce
 
 <StepCheck client:load lang="it" mode="choice" prompt="Perché, a parità di ingressi e di ritardi di caso peggiore, una porta NOR CMOS richiede più area di silicio rispetto a una NAND?" options={["Perché nella NOR i PMOS (già più larghi per la bassa mobilità delle lacune) sono in serie e vanno moltiplicati per $k$", "Perché nella NOR gli NMOS sono in serie e quindi raddoppiano di larghezza", "Perché nella NOR manca la rete complementare PMOS"]} correctIndex={0} explanation="Nella NOR la PUN è composta da $k$ PMOS in serie: poiché il PMOS di riferimento è già circa $2.5\times$ più largo dell'NMOS, moltiplicarlo ulteriormente per $k$ aumenta molto di più area e capacità di gate rispetto a scalare gli NMOS nella NAND." />
 
-<Divider label="2 · Porte Complesse e Transmission Gate" />
+<Divider label="2 · Progetto di Porte CMOS Complesse" />
 
-### Sintesi Composta e Interruttori Bidirezionali
+### Regola Algebrica PDN/PUN per Funzioni Composte
 
-Sfruttando la regola serie/parallelo nella PDN e la sua duale nella PUN è possibile realizzare funzioni booleane composte come $Y = \overline{(A \cdot B) + C}$ (**AOI21**) in un **unico stadio CMOS** anziché in cascata, dimensionando ciascun transistore in base al cammino serie più lungo a cui partecipa (nella AOI21: $M_{nA}, M_{nB}$ in serie valgono $2\,W_n$, $M_{nC}$ da solo vale $W_n$, e i tre PMOS valgono $2\,W_p$ perché ogni cammino verso $V_{DD}$ attraversa $2$ PMOS).
+Sfruttando la regola serie/parallelo e i teoremi di De Morgan è possibile sintetizzare qualunque funzione logica composta in un **unico stadio CMOS** senza passare da più porte in cascata. Prendiamo come caso di studio canonico la funzione:
 
-Inoltre, nei multiplexer e nelle celle sequenziali serve un interruttore bidirezionale completo (**Transmission Gate**, [seconda figura](#fig-cmos-transmission-gate)): un singolo NMOS degrada lo `'1'` a $V_{DD} - V_{tn}$ e un singolo PMOS degrada lo `'0'` a $\lvert V_{tp}\rvert$; accoppiandoli **in parallelo** con comandi complementari ($C$ sull'NMOS, $\overline{C}$ sul PMOS), l'interruttore trasmette senza perdite l'intera escursione $[0, V_{DD}]$.
+$$
+Y = \overline{A \cdot (B + C \cdot D)}
+$$
 
-<figure id="fig-aoi21-schematic" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-aoi21-schematic.svg" alt="Schema circuitale della porta logica complessa AOI21 (Y = overlineAcdot B + C)." />
-  <figcaption>Schema circuitale della porta logica complessa AOI21 ($Y = \overline{A\cdot B + C}$).</figcaption>
+Esistono due regole sistematiche complementari per costruire PDN e PUN ([la figura](#fig-complex-gate-cmos)):
+
+1. **Sintesi diretta della PDN (variabili dirette $Y = \overline{f(A,B,\dots)}$):** nella parte dentro il complemento ($f = A \cdot (B + C \cdot D)$), ogni prodotto ($\cdot$) si traduce in NMOS in **serie** e ogni somma ($+$) in NMOS in **parallelo**: $M_{nC}$ ed $M_{nD}$ stanno in **serie** tra loro, in **parallelo** a $M_{nB}$, e tutto il blocco è in **serie** con $M_{nA}$.
+2. **Sintesi della PUN (dualità o regola delle variabili negate $Y = g(\overline{A},\overline{B},\dots)$):** la rete PMOS verso $V_{DD}$ si ricava per dualità topologica (scambiando ogni serie della PDN in un parallelo nella PUN e viceversa), oppure applicando De Morgan all'espressione booleana finché il complemento scende sulle singole variabili:
+
+$$
+Y = \overline{A \cdot (B + C \cdot D)} = \overline{A} + \overline{B} \cdot (\overline{C} + \overline{D})
+$$
+
+   In questa forma invertita (poiché i PMOS si attivano con ingressi bassi, si applicano i segnali non negati $A, B, C, D$ ai rispettivi Gate!), leggendo ancora serie = AND ($\cdot$) e parallelo = OR ($+$), si ottiene subito: $M_{pC}$ e $M_{pD}$ in **parallelo**, in **serie** con $M_{pB}$, e il tutto in **parallelo** con $M_{pA}$.
+
+<figure id="fig-complex-gate-cmos" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-complex-gate-cmos.svg" alt="Sintesi topologica PDN e PUN della porta CMOS complessa Y = NOT(A(B + CD)) tramite dualità e teorema di De Morgan." />
+  <figcaption>Sintesi della porta CMOS complessa $Y = \overline{A \cdot (B + C \cdot D)}$ mediante dualità PDN/PUN e regola algebrica di De Morgan.</figcaption>
 </figure>
 
-<figure id="fig-cmos-transmission-gate" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-cmos-transmission-gate.svg" alt="Porta di trasmissione CMOS (*Transmission Gate*): (a) connessione in parallelo di un NMOS (comandato da C) e di un PMOS (comandato da overlineC); (b) simbolo circuitale compatto." />
-  <figcaption>Porta di trasmissione CMOS (*Transmission Gate*): (a) connessione in parallelo di un NMOS (comandato da $C$) e di un PMOS (comandato da $\overline{C}$); (b) simbolo circuitale compatto.</figcaption>
-</figure>
+Nel dimensionamento di caso peggiore di una porta complessa si applica sempre lo stesso criterio di NAND2 e NOR2: guardando il percorso di conduzione con il maggior numero $k$ di transistori in serie cui partecipa ciascun ramo, si scalano le larghezze di quel fattore rispetto all'Inverter di riferimento (ad esempio, in una NOR2 con Inverter $W_n = 2\,\mu\text{m}, W_p = 4\,\mu\text{m}$, i due NMOS in parallelo restano a $2\,\mu\text{m}$ mentre i due PMOS in serie raddoppiano a $W_p = 8\,\mu\text{m}$).
 
-<StepCheck client:load lang="it" mode="choice" prompt="Nella porta AOI21 ($Y = \overline{A\cdot B + C}$), perché anche i due PMOS in parallelo ($M_{pA}$ ed $M_{pB}$) devono avere larghezza raddoppiata ($2\,W_p$)?" options={["Perché nella PUN della AOI21 il parallelo $(M_{pA} \\parallel M_{pB})$ è in serie con $M_{pC}$, quindi nel caso peggiore conduce uno solo tra $M_{pA}$ e $M_{pB}$ insieme a $M_{pC}$", "Perché nella AOI21 tutti i PMOS devono avere la stessa larghezza degli NMOS", "Perché i due PMOS in parallelo devono scaricare l'uscita verso massa"]} correctIndex={0} explanation="Nel caso peggiore di carica (es. $A=0, B=1, C=0$) è acceso $M_{pA}$ in serie a $M_{pC}$: il cammino di conduzione verso $V_{DD}$ attraversa sempre $2$ PMOS in serie, quindi tutti e tre i PMOS vanno raddoppiati." />
+<StepCheck client:load lang="it" mode="choice" prompt="Per sintetizzare direttamente la rete Pull-Up (PUN) della porta complessa $Y = \overline{A \cdot (B + C \cdot D)}$, qual è l'espressione algebrica equivalente ottenuta tramite De Morgan e quale topologia produce?" options={["$Y = \\overline{A} + \\overline{B} \\cdot (\\overline{C} + \\overline{D})$: $M_{pC}$ e $M_{pD}$ in parallelo, in serie con $M_{pB}$, e il ramo in parallelo a $M_{pA}$", "$Y = \\overline{A} \\cdot (\\overline{B} + \\overline{C} \\cdot \\overline{D})$: tutti i PMOS in serie tra loro", "$Y = A + B + C + D$: tutti i PMOS in parallelo"]} correctIndex={0} explanation="Applicando De Morgan $\overline{A \cdot (B + C\cdot D)} = \overline{A} + \overline{B}\cdot(\overline{C} + \overline{D})$: le somme diventano paralleli e i prodotti diventano serie nella PUN, esattamente il grafo duale della PDN." />
 
 <Divider label="3 · Sintesi" />
 
@@ -89,20 +99,19 @@ Inoltre, nei multiplexer e nelle celle sequenziali serve un interruttore bidirez
 
 | Porta Logica | Topologia PDN (NMOS) | Topologia PUN (PMOS) | Dimensionamento Caso Peggiore |
 | :--- | :--- | :--- | :--- |
-| **NAND2** | $2$ in serie | $2$ in parallelo | $W_n \to 2\,W_{n,\text{inv}}$, $W_p \to W_{p,\text{inv}}$ |
-| **NOR2** | $2$ in parallelo | $2$ in serie | $W_n \to W_{n,\text{inv}}$, $W_p \to 2\,W_{p,\text{inv}}$ |
-| **AOI21** | $(A \cdot B) + C$ | $(A + B) \cdot C$ | $W_{nA,B}=2\,W_n,\,W_{nC}=W_n$; $W_{pA,B,C}=2\,W_p$ |
-| **TG CMOS** | $1$ NMOS ($C$) | $1$ PMOS ($\overline{C}$) | Parallelo complementare; escursione $[0, V_{DD}]$ |
+| **NAND2** | $2$ in serie ($A \cdot B$) | $2$ in parallelo ($\overline{A} + \overline{B}$) | $W_n \to 2\,W_{n,\text{inv}}$, $W_p \to W_{p,\text{inv}}$ |
+| **NOR2** | $2$ in parallelo ($A + B$) | $2$ in serie ($\overline{A} \cdot \overline{B}$) | $W_n \to W_{n,\text{inv}}$, $W_p \to 2\,W_{p,\text{inv}}$ |
+| **Complessa $\overline{A(B+CD)}$** | $A \cdot (B + C \cdot D)$ | $\overline{A} + \overline{B} \cdot (\overline{C} + \overline{D})$ | Scalamento in base al cammino serie peggiore |
 
 ### Procedura di Progetto Logico
 
-1. **Costruire la PDN:** riscrivere la funzione nella forma invertente $Y = \overline{f}$ e tradurre i prodotti ($\cdot$) in **serie** e le somme ($+$) in **paralleli** di NMOS.
-2. **Costruire la PUN duale:** trasformare ogni serie della PDN in un parallelo di PMOS e ogni parallelo in una serie di PMOS.
-3. **Dimensionare sui cammini critici:** per ogni transistore individuare il percorso di conduzione con il maggior numero $k$ di transistori in serie e moltiplicarne la larghezza base ($W_{n,\text{inv}}$ o $W_{p,\text{inv}}$) per $k$.
+1. **Costruire la PDN:** riscrivere la funzione nella forma invertente $Y = \overline{f(A,B,\dots)}$ e tradurre i prodotti ($\cdot$) in **serie** e le somme ($+$) in **paralleli** di NMOS.
+2. **Costruire la PUN (dualità o De Morgan):** trasformare ogni serie della PDN in un parallelo di PMOS e ogni parallelo in una serie (equivalentemente esprimere $Y = g(\overline{A},\overline{B},\dots)$ applicando le variabili dirette ai Gate PMOS).
+3. **Dimensionare sui cammini critici:** per ogni ramo individuare il percorso con il maggior numero $k$ di transistori in serie e moltiplicarne la larghezza base ($W_{n,\text{inv}}$ o $W_{p,\text{inv}}$) per $k$.
 
 <Callout type="warning" title="Errori Comuni">
 
-In una porta NOR a $k$ ingressi sono i PMOS (già $2.5\text{--}3$ volte più larghi degli NMOS) a finire **in serie** e a essere moltiplicati per $k$: area e capacità d'ingresso crescono molto più rapidamente che in una NAND. Inoltre, un singolo *pass-transistor* non fornisce un'escursione *rail-to-rail*: per evitare perdite di soglia occorre un *Transmission Gate* completo.
+In una porta NOR a $k$ ingressi sono i PMOS (già $2\text{--}3$ volte più larghi degli NMOS) a finire **in serie** e a essere moltiplicati per $k$: area e capacità d'ingresso crescono molto più rapidamente che in una NAND. Inoltre, nella regola algebrica della PUN ($Y = g(\overline{A},\overline{B},\dots)$), ricorda che i segnali applicati ai Gate dei PMOS sono comunque le variabili dirette ($A, B, C, D$), perché il PMOS si accende proprio quando il suo ingresso vale `'0'`.
 
 </Callout>
 
@@ -123,17 +132,17 @@ Ogni porta CMOS statica realizza $Y = \overline{f}$ abbinando una PDN di NMOS (s
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-20-2" title="Esercizio 20.2 — Cammini Critici in Celle Complesse e Transmission Gate" level="Intermedio" hint="Analizza i percorsi verso massa e $V_{DD}$ nella AOI21 e ricorda perché NMOS e PMOS lavorano in parallelo nel TG.">
+<Exercise client:load lang="it" id="ex-20-2" title="Esercizio 20.2 — Sintesi della Porta Complessa Y = NOT[A(B + CD)]" level="Intermedio" hint="Scrivi PDN direttamente da f = A(B + CD) e PUN sia per dualità topologica sia applicando De Morgan.">
 
-Verifica il dimensionamento della cella complessa **AOI21** ($Y = \overline{(A\cdot B) + C}$) e il funzionamento del **Transmission Gate** CMOS.
+Progetta la topologia CMOS statica in singolo stadio della funzione $Y = \overline{A \cdot (B + C \cdot D)}$ senza ricorrere a porte separate in cascata.
 
-<StepCheck client:load lang="it" mode="choice" prompt="Qual è il principale inconveniente di usare un singolo pass-transistor NMOS (con gate a $V_{DD}$) invece di un Transmission Gate?" options={["L'uscita sale oltre $V_{DD}$ danneggiando l'ossido", "L'uscita si ferma a $V_{DD} - V_{tn}$ durante la trasmissione di un `'1'` (perdita di soglia), mentre il TG usa un PMOS in parallelo per raggiungere $V_{DD}$", "Il pass-transistor NMOS non riesce a trasmettere lo `'0'` logico fino a $0\\,\\text{V}$"]} correctIndex={1} explanation="Un singolo NMOS trasmette lo `'0'` fino a $0\,\text{V}$, ma si spegne a $V_{DD} - V_{tn}$ trasmettendo l'`'1'`. Il Transmission Gate affianca un PMOS comandato da $\overline{C}$ per ottenere escursione completa $[0, V_{DD}]$." />
+<StepCheck client:load lang="it" mode="choice" prompt="Nella rete Pull-Down (PDN) di $Y = \overline{A \cdot (B + C \cdot D)}$, quale collegamento tra i quattro transistori NMOS è corretto?" options={["$M_{nC}$ e $M_{nD}$ in serie tra loro, collegati in parallelo a $M_{nB}$, e l'intero blocco posto in serie a $M_{nA}$", "$M_{nA}$ e $M_{nB}$ in parallelo, collegati in serie al parallelo tra $M_{nC}$ e $M_{nD}$", "Tutti e quattro gli NMOS in serie tra uscita e massa"]} correctIndex={0} explanation="Dentro $f = A \cdot (B + C \cdot D)$, $C\cdot D$ diventa la serie $M_{nC}$–$M_{nD}$, sommata ($+$) in parallelo con $M_{nB}$, il tutto moltiplicato ($\cdot$) in serie con $M_{nA}$." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. **Dimensionamento AOI21:** nella PDN $M_{nC}$ scarica da solo ($1\,W_n$) mentre $M_{nA}, M_{nB}$ sono in serie ($2\,W_n$); nella PUN ogni percorso di carica verso $V_{DD}$ attraversa $M_{pC}$ in serie con uno tra $M_{pA}$ e $M_{pB}$, quindi tutti e tre i PMOS vanno dimensionati a $2\,W_p$.
-2. **Transmission Gate:** accoppia in parallelo un NMOS ($C$) e un PMOS ($\overline{C}$) in modo che l'NMOS assicuri lo `'0'` forte a $0\,\text{V}$ e il PMOS completi lo `'1'` forte fino a $V_{DD}$.
+1. **PDN (NMOS verso massa):** leggendo direttamente $f = A \cdot (B + C \cdot D)$, si collegano $M_{nC}$ ed $M_{nD}$ in **serie**, questo ramo si pone in **parallelo** a $M_{nB}$, e l'insieme si mette in **serie** con $M_{nA}$ tra l'uscita $Y$ e massa.
+2. **PUN (PMOS verso $V_{DD}$):** per dualità (o applicando De Morgan $Y = \overline{A} + \overline{B} \cdot (\overline{C} + \overline{D})$), $M_{pC}$ ed $M_{pD}$ vanno in **parallelo**, in **serie** con $M_{pB}$, e l'intero ramo si collega in **parallelo** con $M_{pA}$ tra $V_{DD}$ e l'uscita $Y$.
 
 </details>
 

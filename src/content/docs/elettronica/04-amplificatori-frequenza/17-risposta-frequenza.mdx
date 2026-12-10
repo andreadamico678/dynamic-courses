@@ -2,7 +2,7 @@
 title: "17. Risposta in Frequenza"
 description: "Elettronica — Capitolo 17: Risposta in Frequenza"
 sidebar:
-  order: 5
+  order: 4
 ---
 
 import Divider from "@components/Divider.astro";
@@ -52,20 +52,27 @@ $$
 \omega_L \approx \sum_{j=1}^n \frac{1}{R_{j,sc} C_j} \implies f_L \approx \frac{1}{2\pi} \sum_{j=1}^n \frac{1}{R_{j,sc} C_j}
 $$
 
-Il condensatore che presenta il termine $\frac{1}{R_{j,sc} C_j}$ più elevato (cioè il prodotto $R_{j,sc} C_j$ più piccolo) fissa il polo alla frequenza più alta rispetto allo zero e domina $f_L$.
+Il condensatore che presenta il termine $\frac{1}{R_{j,sc} C_j}$ più elevato (cioè il prodotto $R_{j,sc} C_j$ più piccolo) fissa il polo alla frequenza più alta rispetto allo zero e domina $f_L$. Anche quando i poli non sono nettamente separati (manca un unico polo dominante), il metodo SCTC fornisce sempre una **stima conservativa "in garanzia"**: sovrastimando leggermente la frequenza di taglio inferiore ($\sum \frac{1}{R_{j,sc} C_j} \ge \omega_{L,\text{reale}}$), garantisce che al di sopra della $f_L$ calcolata lo stadio operi certamente già a centro banda.
 
-#### Applicazione allo Stadio Common Source
+#### Applicazione alle Tre Topologie (CS, CD, CG)
 
-Applicando la regola SCTC al **Common Source** (con $R_G = R_1 \parallel R_2$):
-* Sul Gate, con $v_{sig} = 0$, $C_G$ vede in serie sorgente e partitore: $R_{G,sc} = R_{sig} + R_G$.
-* Sul Drain, con $C_G$ e $C_S$ in cortocircuito ($v_{gs} = 0$), $C_D$ vede in serie uscita e carico: $R_{D,sc} = (R_D \parallel r_o) + R_L$.
-* Sul Source, con $C_G$ e $C_D$ in cortocircuito ($v_g = 0$), $C_S$ vede in parallelo $R_S$ e la bassa resistenza guardando nel Source:
+* **Common Source** (con $R_G = R_1 \parallel R_2$):
+  * Sul Gate ($C_G$): $R_{G,sc} = R_{sig} + R_G$.
+  * Sul Drain ($C_D$, con $C_G, C_S$ in cortocircuito e quindi $v_{gs} = 0$): $R_{D,sc} = (R_D \parallel r_o) + R_L$.
+  * Sul Source ($C_S$, con $v_g = 0$): $R_{S,sc} \approx R_S \parallel \frac{1}{g_m}$. Poiché $R_{S,sc}$ vale poche decine o centinaia di ohm contro i molti chilo-ohm visti da $C_G$ e $C_D$, $C_S$ domina quasi sempre $f_L$ e richiede capacità sensibilmente più grandi.
+* **Common Drain** (Drain a $V_{DD}$/massa AC, uscita su $C_S$ verso $R_L$):
+  * Sul Gate ($C_G$): $R_{G,sc} = R_{sig} + (R_1 \parallel R_2)$.
+  * Sul Source ($C_S$, verso il carico $R_L$): guardando a sinistra verso il circuito si vede $R_{out} \approx R_S \parallel \frac{1}{g_m}$, a destra si vede $R_L$ in serie, per cui $R_{S,sc} = R_L + \left(R_S \parallel \frac{1}{g_m}\right)$.
+* **Common Gate** (con $r_o \to \infty$, bypass $C_B$ sul Gate, ingresso su $C_S$, uscita su $C_D$):
+  * Sul Gate ($C_B$): $R_{B,sc} = R_1 \parallel R_2$.
+  * Sul Source ($C_S$): tra la sorgente a sinistra ($R_{sig}$) e il nodo di Source a destra ($R_S \parallel \frac{1}{g_m}$), risulta $R_{S,sc} = R_{sig} + \left(R_S \parallel \frac{1}{g_m}\right)$.
+  * Sul Drain ($C_D$, ricordando che guardando dentro il Drain si vede $\infty$): $R_{D,sc} = R_D + R_L$.
 
-$$
-R_{S,sc} \approx R_S \parallel \frac{1}{g_m + g_{mb}} \approx R_S \parallel \frac{1}{g_m}
-$$
+<Callout type="tip" title="Regola Visiva per le Resistenze Serie vs. Parallelo">
 
-Poiché $R_{S,sc}$ vale poche decine o centinaia di ohm contro i molti chilo-ohm visti da $C_G$ e $C_D$, il condensatore di bypass $C_S$ domina quasi sempre il taglio inferiore $f_L$ e richiede capacità sensibilmente più grandi.
+Quando un condensatore si trova **in serie** lungo un ramo (come i condensatori di accoppiamento $C_G, C_D$ oppure $C_S$ nel CG), vede la **somma (serie)** delle due resistenze verso massa a sinistra e a destra ($R_{A} + R_{B}$). Quando invece un condensatore è collegato **in derivazione tra un nodo e massa** (come $C_S$ di bypass nel CS o $C_B$ nel CG), vede il **parallelo** delle resistenze connesse a quel nodo ($R_{A} \parallel R_{B}$).
+
+</Callout>
 
 <StepCheck client:load lang="it" mode="choice" prompt="Perché nello stadio Common Source il condensatore di bypass $C_S$ domina quasi sempre la frequenza di taglio inferiore $f_L$, anche quando la sua capacità è molto più grande di $C_G$ e $C_D$?" options={["Perché $C_S$ si trova al Gate e vede $R_1 \\parallel R_2$", "Perché ai suoi capi $C_S$ vede la bassissima resistenza al Source $R_{S,sc} \\approx R_S \\parallel (1/g_m)$, rendendo molto grande il rapporto $1/(R_{S,sc} C_S)$", "Perché $C_S$ agisce in alta frequenza insieme a $C_{gd}$", "Perché in SCTC si devono moltiplicare tra loro tutte le capacità"]} correctIndex={1} explanation="Con il Gate a massa AC, la resistenza vista da $C_S$ è $R_S \parallel (1/g_m)$, tipicamente poche centinaia di ohm: il polo $1/(2\pi R_{S,sc} C_S)$ cade quindi a frequenza molto più alta rispetto a quelli di $C_G$ e $C_D$." />
 
@@ -98,11 +105,11 @@ $$
 C_M = C_{gd}(1 - K) = C_{gd}(1 + g_m R_L') = C_{gd}(1 + |A_v|)
 $$
 
-Sul nodo di uscita resta invece essenzialmente la sola $C_{gd}$ ($1 + 1/|A_v| \approx 1$). È per questo effetto moltiplicativo che $C_{gd}$ domina la capacità totale al Gate ($C_{in,\text{tot}} = C_{gs} + C_M$) e limita la banda superiore del Common Source.
+Sul nodo di uscita resta invece essenzialmente la sola $C_{gd}$ ($1 + 1/|A_v| \approx 1$), tuttavia l'applicazione del Teorema di Miller al nodo di uscita perde accuratezza oltre la frequenza di taglio d'ingresso perché il guadagno $K(s)$ smette di essere costante; in alta frequenza ci si affida quindi a Miller sul solo lato d'ingresso ($C_M = C_{gd}(1 + |A_v|)$) per spiegare l'abbattimento della banda e si usa l'analisi OCTC esatta per sommare tutte le costanti di tempo.
 
 #### Metodo OCTC e Applicazione al Common Source
 
-Per stimare la frequenza di taglio superiore $f_H$ si usa il **metodo delle costanti di tempo di circuito aperto** (**OCTC**):
+Per stimare la frequenza di taglio superiore $f_H$ si usa il **metodo delle costanti di tempo di circuito aperto** (**OCTC**), che come l'SCTC fornisce una stima **conservativa "in garanzia"** ($f_H \approx \frac{1}{2\pi \sum_k R_{k0} C_k} \le f_{H,\text{reale}}$):
 
 1. Si spegne il generatore $v_{sig}$ e si cortocircuitano tutti i condensatori esterni grandi.
 2. Si sostituiscono tutte le **altre capacità parassite** con **circuiti aperti**.
@@ -112,10 +119,10 @@ $$
 \omega_H \approx \frac{1}{\tau_H} = \frac{1}{\sum_{k=1}^m R_{k0} C_k} \implies f_H \approx \frac{1}{2\pi \sum_{k=1}^m R_{k0} C_k}
 $$
 
-Nel modello ad alta frequenza del Common Source ([figura seguente](#fig-cs-octc-schematic)), posto $R_{sig}' = R_{sig} \parallel R_G$ e $R_L' = R_D \parallel r_o \parallel R_L$, risultano $R_{gs0} = R_{sig}'$, $R_{L0} = R_L'$ e $R_{gd0} = R_{sig}'(1 + g_m R_L') + R_L'$, che raggruppano la stima di Miller all'ingresso e il carico all'uscita:
+Nel modello ad alta frequenza del Common Source ([figura seguente](#fig-cs-octc-schematic)), posto $R_{sig}' = R_{sig} \parallel R_G$ e $R_L' = R_D \parallel r_o \parallel R_L$ (mentre $C_{sb}$ è cortocircuitata tra Source e Body a massa), risultano $R_{gs0} = R_{sig}'$, $R_{db0} = R_L'$ e $R_{gd0} = R_{sig}' + R_L' + g_m R_{sig}' R_L' = R_{sig}'(1 + g_m R_L') + R_L'$. Raccogliendo tutte le capacità si ritrova direttamente la somma della capacità riflessa di Miller al Gate e delle capacità parassite sul Drain ($C_{gd} + C_{db} + C_L$, con $C_L$ eventuale carico capacitivo esterno):
 
 $$
-\tau_H = R_{sig}' \left[ C_{gs} + C_{gd}(1 + g_m R_L') \right] + R_L' (C_L + C_{gd})
+\tau_H = R_{sig}' \left[ C_{gs} + C_{gd}(1 + g_m R_L') \right] + R_L' (C_{gd} + C_{db} + C_L)
 $$
 
 <figure id="fig-cs-octc-schematic" className="dc-svg-wrap">
@@ -131,29 +138,48 @@ Nel simulatore interattivo qui sotto alterna **Common Source**, **Common Drain**
 
 <Divider label="3 · Confronto ad Alta Frequenza con CD, CG e Cascode" />
 
-### Eliminazione dell'Effetto Miller nelle Altre Topologie
+### Calcolo OCTC per Common Drain e Common Gate
 
-La limitazione di banda del Common Source nasce dalla capacità ponte $C_{gd}$ sottoposta a un guadagno invertente elevato. Le altre configurazioni ([figura seguente](#fig-cd-cg-hf-models)) rimuovono questo collo di bottiglia:
-* **Common Drain:** il Drain è a massa AC ($C_{gd}$ non vede amplificazione), mentre il Source segue in fase il Gate con guadagno $\approx +1$ (*bootstrapping*), riducendo la tensione ai capi di $C_{gs}$ e portando $f_H$ circa un ordine di grandezza più in alto.
-* **Common Gate e Cascode:** il Gate a massa AC funge da schermo elettrostatico tra ingresso e uscita, confinando $C_{gs}$ e $C_{gd}$ verso massa senza alcuna capacità ponte moltiplicata (nel Cascode $M_1$ ha guadagno locale $\approx -1$, riducendo $C_M$ a $\approx 2C_{gd1}$).
+La limitazione di banda del Common Source nasce dalla capacità ponte $C_{gd}$ sottoposta a un guadagno invertente elevato. Le configurazioni **Common Drain** e **Common Gate** ([figura seguente](#fig-cd-cg-hf-models)) rimuovono questo collo di bottiglia, permettendo un calcolo OCTC diretto della costante di tempo superiore $\tau_H$:
 
 <figure id="fig-cd-cg-hf-models" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-cd-cg-hf-models.svg" alt="Modelli equivalenti in alta frequenza con sorgente spenta (v_sig=0) per il calcolo OCTC di (a) Common Drain (con Drain a massa AC) e (b) Common Gate (con Gate a massa AC)." />
   <figcaption>Modelli equivalenti in alta frequenza con sorgente spenta ($v_{sig}=0$) per (a) Common Drain (Drain a massa AC) e (b) Common Gate (Gate a massa AC).</figcaption>
 </figure>
 
-| Topologia | Effetto Miller | Banda Superiore $f_H$ |
-| :--- | :--- | :--- |
-| **Common Source (CS)** | **Massimo:** $C_M = C_{gd}(1 + g_m R_L')$ | Bassa (limitata dal polo d'ingresso) |
-| **Common Drain (CD)** | **Assente:** Drain a massa AC, *bootstrapping* su $C_{gs}$ | Molto elevata |
-| **Common Gate (CG)** | **Nullo:** Gate a massa AC scherma le porte | Elevatissima |
-| **Cascode (CS + CG)** | **Minimizzato:** $\lvert A_{v1}\rvert \approx 1$ | Larga banda con alto guadagno |
+#### 1. Common Drain (Source Follower)
+Con Drain e Body a massa AC ($C_{db}$ risulta cortocircuitata a massa), poniamo $R_{sig}' = R_{sig} \parallel R_1 \parallel R_2$ sul Gate e $R_S^* = R_S \parallel R_L$ sul Source (con $r_o \to \infty$):
+* **$C_{gd}$** è connessa direttamente tra Gate e massa (Drain): $R_{gd0} = R_{sig}'$.
+* **$C_{sb}$** è connessa tra Source e massa (Body), dove si vede $R_S^*$ in parallelo a $1/g_m$: $R_{sb0} = R_S^* \parallel \frac{1}{g_m}$.
+* **$C_{gs}$** si trova tra Gate ($R_{sig}'$) e Source ($R_S^*$), con il generatore $g_m v_{gs}$ che segue in fase riducendo la corrente assorbita dal Gate (*bootstrapping*): applicando la legge di Kirchhoff si ricava $R_{gs0} = \frac{R_{sig}' + R_S^*}{1 + g_m R_S^*}$.
+
+Sommando i tre contributi si ottiene la stima della frequenza di taglio superiore del CD:
+
+$$
+\tau_{H,\text{CD}} = R_{sig}' C_{gd} + \left(R_S^* \parallel \frac{1}{g_m}\right) C_{sb} + \left(\frac{R_{sig}' + R_S^*}{1 + g_m R_S^*}\right) C_{gs}
+$$
+
+#### 2. Common Gate e Cenno al Cascode
+Nel **Common Gate** il Gate e il Body sono entrambi a massa AC, fungendo da **schermo elettrostatico** tra ingresso (Source) e uscita (Drain). Di conseguenza, $C_{gs}$ e $C_{sb}$ risultano semplicemente in **parallelo** tra il nodo di Source e massa, mentre $C_{gd}$ e $C_{db}$ risultano in **parallelo** tra il nodo di Drain e massa (con $r_o \to \infty$):
+
+$$
+\tau_{H,\text{CG}} = \left(R_{sig} \parallel R_S \parallel \frac{1}{g_m}\right)(C_{gs} + C_{sb}) + (R_D \parallel R_L)(C_{gd} + C_{db})
+$$
+
+La costante di tempo d'ingresso vede la bassa impedenza $1/g_m$, mentre manca qualsiasi capacità ponte amplificata tra ingresso e uscita: per questo il CG (così come lo stadio **Cascode** CS–CG, dove $M_1$ lavora con guadagno locale $\approx -1$ su $1/g_{m2}$ riducendo $C_M$ a $\approx 2 C_{gd1}$) raggiunge bande superiori $f_H$ molto più estese del Common Source.
+
+| Topologia | Effetto Miller | Costante di Tempo $\tau_H$ (OCTC) | Banda Superiore $f_H$ |
+| :--- | :--- | :--- | :--- |
+| **Common Source (CS)** | **Massimo:** $C_M = C_{gd}(1 + g_m R_L')$ | $R_{sig}'[C_{gs} + C_{gd}(1+g_m R_L')] + R_L'(C_{gd}+C_{db}+C_L)$ | Bassa (limitata dal polo d'ingresso) |
+| **Common Drain (CD)** | **Assente:** *bootstrapping* su $C_{gs}$ | $R_{sig}' C_{gd} + (R_S^* \parallel \frac{1}{g_m}) C_{sb} + \frac{R_{sig}'+R_S^*}{1+g_m R_S^*} C_{gs}$ | Molto elevata |
+| **Common Gate (CG)** | **Nullo:** Gate a massa AC | $(R_{sig}\parallel R_S\parallel \frac{1}{g_m})(C_{gs}+C_{sb}) + (R_D\parallel R_L)(C_{gd}+C_{db})$ | Elevatissima |
+| **Cascode (CS + CG)** | **Minimizzato:** $\lvert K\rvert \approx 1$ su $M_1$ | $C_{M1} \approx 2 C_{gd1}$ | Larga banda con alto guadagno |
 
 <Divider label="4 · Sintesi" />
 
 | Aspetto | Metodo SCTC ($f_L$) | Metodo OCTC ($f_H$) |
 | :--- | :--- | :--- |
-| **Capacità analizzate** | Condensatori esterni grandi ($C_G, C_D, C_S$) | Capacità parassite piccole ($C_{gs}, C_{gd}, C_L$) |
+| **Capacità analizzate** | Condensatori esterni grandi ($C_G, C_D, C_S, C_B$) | Capacità parassite piccole ($C_{gs}, C_{gd}, C_{sb}, C_{db}$) |
 | **Stato degli altri condensatori** | Altri $C$ esterni **in cortocircuito**; parassiti **aperti** | $C$ esterni **in cortocircuito**; altri parassiti **aperti** |
 | **Formula di stima** | $\omega_L \approx \sum_j \frac{1}{R_{j,sc} C_j}$ | $\omega_H \approx \frac{1}{\sum_k R_{k0} C_k}$ |
 | **Collo di bottiglia tipico** | Condensatore di bypass $C_S$ ($R_{S,sc} \approx 1/g_m$) | Capacità ponte $C_{gd}$ nel CS (Miller) |
@@ -166,7 +192,7 @@ La limitazione di banda del Common Source nasce dalla capacità ponte $C_{gd}$ s
 <Callout type="warning" title="Errori Comuni">
 
 * **Invertire le regole di somma tra SCTC e OCTC:** in SCTC si sommano gli **inversi delle costanti di tempo** ($\omega_L \approx \sum 1/\tau_j$); in OCTC si sommano le **costanti di tempo** ($\tau_H = \sum \tau_k \implies \omega_H \approx 1/\tau_H$).
-* **Contare due volte $C_{gd}$:** applicando Miller ($C_M = C_{gd}(1+|A_v|)$ al Gate e $C_{gd}$ al Drain) hai già incluso il contributo di $C_{gd}$ nell'OCTC.
+* **Contare due volte $C_{gd}$ o forzare Miller in uscita:** applicando Miller ($C_M = C_{gd}(1+|A_v|)$ al Gate) e sommando $R_L'(C_{gd}+C_{db})$ all'uscita si ottiene già l'espressione OCTC esatta; inoltre sul nodo d'uscita Miller perde validità ad alta frequenza.
 * **Dimenticare il parallelo $R_{sig}' = R_{sig} \parallel R_G$ in OCTC:** alle alte frequenze $C_G$ è un cortocircuito verso la sorgente.
 
 </Callout>

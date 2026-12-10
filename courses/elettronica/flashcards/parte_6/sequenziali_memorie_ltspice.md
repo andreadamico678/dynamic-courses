@@ -6,9 +6,9 @@ Quando $J = K = 1$ e la durata dell'impulso di clock supera il ritardo di propag
 
 ---
 
-Come funziona un Transmission Gate (TG) CMOS e perché supera il singolo pass-transistor NMOS?
+Come realizza il campionamento sul fronte (PET/NET) un Flip-Flop Edge-Triggered a ritardo $\Delta\tau$ e come si costruisce un contatore ripple a 3 bit?
 ?
-Unisce un NMOS e un PMOS in parallelo pilotati in controfase ($CK$ e $\overline{CK}$), trasferendo senza perdita di soglia $V_{TN}$ o $|V_{TP}|$ l'intero intervallo di tensione $[0, V_{DD}]$.
+Il Flip-Flop Edge-Triggered usa il ritardo finito di un invertitore e una porta logica per generare un impulso strettissimo $\Delta\tau$ solo sul fronte attivo di clock; collegando in cascata 3 Flip-Flop **T** (o JK con $J=K=1$) **Negative-Edge-Triggered (NET)** da $Q_i \to CK_{i+1}$ si ottiene un contatore binario asincrono (*ripple*).
 
 ---
 

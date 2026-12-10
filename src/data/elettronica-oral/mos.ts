@@ -32,7 +32,7 @@ export const MOS_NODES: OralTopicNode[] = [
         hint: 'Effetto Body: la regione di svuotamento si allarga, serve più carica sul Gate per invertire il canale.',
         keyPoints: [
           'È l’**effetto Body**: con $V_{SB} > 0$ la giunzione Source–Body è più polarizzata inversamente, la zona svuotata si allarga e contiene più carica fissa.',
-          'Serve quindi una tensione di Gate maggiore per formare il canale: $V_{th} = V_{th0} + \\gamma\\left(\\sqrt{2\\phi_F + V_{SB}} - \\sqrt{2\\phi_F}\\right)$ aumenta.',
+          'Serve quindi una tensione di Gate maggiore per formare il canale: nei parametri empirici del modello tecnologico/SPICE, $V_{th} = V_{th0} + \\gamma\\left(\\sqrt{2\\phi_F + V_{SB}} - \\sqrt{2\\phi_F}\\right)$ aumenta al crescere di $V_{SB}$.',
         ],
       },
     ],
@@ -67,7 +67,7 @@ export const MOS_NODES: OralTopicNode[] = [
         keyPoints: [
           'Aumentando $V_{DS}$ oltre $V_{OV}$, la zona svuotata al Drain si allarga e il punto di pinch-off arretra verso il Source: la lunghezza effettiva del canale $L_{\\text{eff}} = L - \\Delta L$ diminuisce.',
           'Poiché $I_D \\propto 1/L_{\\text{eff}}$, la corrente in saturazione cresce leggermente con $V_{DS}$: $I_D = \\frac{1}{2}k_n\'\\frac{W}{L}(V_{GS}-V_{th})^2(1 + \\lambda V_{DS})$.',
-          'Nel piccolo segnale introduce una resistenza finita tra Drain e Source: $r_o = \\left(\\frac{\\partial I_D}{\\partial V_{DS}}\\right)^{-1} \\approx \\frac{1}{\\lambda I_D} = \\frac{V_A}{I_D}$.',
+          'Nel piccolo segnale introduce una resistenza finita tra Drain e Source: $r_o = \\left(\\frac{\\partial I_D}{\\partial V_{DS}}\\right)^{-1} \\approx \\frac{1}{\\lambda I_D}$.',
         ],
       },
       {
@@ -93,13 +93,14 @@ export const MOS_NODES: OralTopicNode[] = [
     openers: [
       {
         id: 'mos-cap-op2',
-        prompt: 'Come si ripartiscono le capacità intrinseche $C_{gs}$ e $C_{gd}$ di un MOSFET nella regione di triodo rispetto alla regione di saturazione, e come si definisce la frequenza di transizione $f_T$?',
+        prompt: 'Come si ripartiscono le capacità parassite di un MOSFET tra interdizione, triodo e saturazione, e come si esprime la frequenza di transizione $f_T$?',
         angle: 'Domanda Principale',
-        hint: 'Triodo: $1/2$ e $1/2$ (+ overlap); Saturazione: $2/3$ al Source e solo overlap al Drain; $f_T$ quando $|i_d/i_g| = 1$.',
+        hint: 'Interdizione: $C_{gb} = C_{GBO}L$; Triodo: $1/2$ e $1/2$ (+ overlap); Saturazione: $2/3\\,C_{GC}$ al Source e solo overlap al Drain; $f_T = g_m / (2\\pi C_{GC})$.',
         keyPoints: [
-          '**Triodo:** il canale è simmetrico e collega Source e Drain, quindi la capacità di ossido $WLC_{ox}$ si divide a metà: $C_{gs} = C_{gd} = \\frac{1}{2}WLC_{ox} + C_{ov}$.',
-          '**Saturazione:** il canale è strozzato al Drain (il Drain non controlla più la carica di canale), quindi $C_{gs} = \\frac{2}{3}WLC_{ox} + C_{ov}$ mentre $C_{gd} = C_{ov}$ (solo sovrapposizione).',
-          '**Frequenza di transizione $f_T$:** frequenza alla quale il guadagno di corrente in corto circuito $|i_d / i_g|$ scende a $1$: $f_T = \\frac{g_m}{2\\pi(C_{gs} + C_{gd})}$.',
+          '**Interdizione:** non esiste canale conduttivo, quindi $C_{gs} = C_{GSO}W$, $C_{gd} = C_{GDO}W$ e la capacità verso il substrato vale $C_{gb} = C_{GBO}L$ (solo bordo/overlap).',
+          '**Triodo:** il canale è simmetrico tra Source e Drain, quindi $C_{GC} = C_{ox}\'\' W L$ si divide a metà: $C_{gs} = \\frac{1}{2}C_{GC} + C_{ov}$, $C_{gd} = \\frac{1}{2}C_{GC} + C_{ov}$.',
+          '**Saturazione:** il canale è strozzato al Drain, quindi $C_{gs} = \\frac{2}{3}C_{GC} + C_{ov}$ mentre $C_{gd} = C_{ov}$ (solo sovrapposizione).',
+          '**Frequenza di transizione $f_T$:** frequenza in cui il guadagno di corrente in corto circuito $|i_d / i_g|$ vale $1$: nelle stime di corso si usa $C_{gs}+C_{gd} \\approx C_{GC} = C_{ox}\'\' W L$, ottenendo $f_T = \\frac{g_m}{2\\pi C_{GC}} = \\frac{\\mu_n (V_{GS}-V_{th})}{2\\pi L^2}$.',
         ],
       },
     ],
@@ -108,9 +109,9 @@ export const MOS_NODES: OralTopicNode[] = [
         id: 'mos-cap-f2',
         prompt: 'Come scala la frequenza di transizione $f_T$ rispetto alla lunghezza di canale $L$ e alla tensione di overdrive $V_{OV}$?',
         angle: 'Relazione / Grafico',
-        hint: 'Sostituisci $g_m = k_n\'(W/L)V_{OV}$ e $C_{gs} \\propto WLC_{ox}$: $W$ si elide!',
+        hint: 'Sostituisci $g_m = k_n\'(W/L)V_{OV}$ e $C_{GC} = C_{ox}\'\' W L$: $W$ si semplifica!',
         keyPoints: [
-          'Poiché $g_m \\propto (W/L)V_{OV}$ e $C_{gs} \\propto WLC_{ox}$, la larghezza $W$ si semplifica e risulta $f_T \\propto \\frac{\\mu_n V_{OV}}{L^2}$.',
+          'Poiché $g_m = \\mu_n C_{ox}\'\' (W/L)V_{OV}$ e $C_{GC} = C_{ox}\'\' W L$, sia $W$ sia $C_{ox}\'\'$ si elidono dando esattamente $f_T = \\frac{\\mu_n V_{OV}}{2\\pi L^2}$.',
           'Dimezzare la lunghezza di canale $L$ quadruplica $f_T$: ecco perché lo scaling tecnologico di $L$ aumenta drasticamente la velocità.',
         ],
       },
@@ -196,12 +197,12 @@ export const MOS_NODES: OralTopicNode[] = [
       },
       {
         id: 'mos-ps-f2',
-        prompt: 'Quando conviene usare il modello a T equivalente al posto del modello a $\\pi$ ibrido?',
+        prompt: 'Come cambia il modello a $\\pi$ ibrido di piccolo segnale passando da un NMOS a un PMOS?',
         angle: 'Confronto',
-        hint: 'Pensa agli stadi con resistenza sul Source non bypassata (CS degenerato, Common Drain, Common Gate).',
+        hint: 'Topologia identica! Le variazioni di piccolo segnale hanno lo stesso segno rispetto al punto di lavoro.',
         keyPoints: [
-          'I due modelli sono elettricamente identici: nel modello a T tra Gate e Source c’è la resistenza $1/g_m$ percorsa dalla corrente di Source $i_s = g_m v_{gs}$, che poi fluisce nel Drain.',
-          'Il modello a T rende immediata per ispezione l’analisi degli stadi dove il Source non è a massa AC (CS con $R_S$, Common Drain, Common Gate).',
+          'La topologia del modello a $\\pi$ ibrido è **identica** tra NMOS e PMOS (Gate aperto, $g_m v_{gs}$ tra Drain e Source, $r_o$ in parallelo), pur scambiando intuitivamente in DC $V_{GS} \\to V_{SG}$.',
+          'Si mantengono le stesse equazioni di $g_m$ e $r_o = 1/(\\lambda |I_D|)$ calcolate al punto di lavoro $Q$.',
         ],
       },
       {

@@ -2,7 +2,7 @@
 
 Quali sono le quattro ipotesi del modello di Op-Amp ideale?
 ?
-$A_0 \to \infty$ (guadagno e banda infiniti), $R_{in} \to \infty$ ($i^+ = i^- = 0$), $R_{out} = 0$ e simmetria perfetta ($V_{OS} = 0$, $I_B = 0$, $\text{CMRR} \to \infty$).
+$A_0 \to \infty$ (guadagno e banda infiniti), $R_{in} \to \infty$ ($i^+ = i^- = 0$), $R_{out} = 0$ e simmetria perfetta ($V_{OS} = 0$, $\text{CMRR} \to \infty$).
 
 ---
 

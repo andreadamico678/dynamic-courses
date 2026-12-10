@@ -177,6 +177,26 @@ export const OPAMP_NODES: OralTopicNode[] = [
           'La corrente $i_o$ erogata dal morsetto di uscita verso il carico e la retroazione proviene dai pin di **alimentazione** ($V_{CC}/V_{EE}$) dell’Op-Amp: i morsetti d’ingresso hanno impedenza infinita e non forniscono corrente.',
         ],
       },
+      {
+        id: 'op-ni-f3',
+        prompt: 'Come influenza il fattore di guadagno d’anello $(1 + T)$ le resistenze d’ingresso e d’uscita con retroazione, e come agisce la tensione di offset $V_{OS}$?',
+        angle: 'Meccanismo',
+        hint: 'In configurazione non invertente $R_{in,f} = R_i(1+T)$ e $R_{out,f} = R_o/(1+T)$; $V_{OS}$ si comporta come sorgente serie all’ingresso ($1/\\beta$).',
+        keyPoints: [
+          'La retroazione negativa moltiplica la resistenza d’ingresso del non invertente per $(1 + T)$ (nell’invertente resta $R_1$) e abbatte la resistenza d’uscita a $R_{out,f} = \\frac{R_o}{1 + T}$.',
+          'La tensione di offset $V_{OS}$ si modella come un generatore serie su un morsetto d’ingresso e compare in uscita amplificata dal guadagno di rumore $1/\\beta = 1 + R_2/R_1$ sia nell’invertente sia nel non invertente.',
+        ],
+      },
+      {
+        id: 'op-ni-f4',
+        prompt: 'Che differenza c’è tra la banda di piccolo segnale ($f_{cl}$ da $\\text{GBW}$) e la banda a piena potenza ($f_M$) dovuta allo Slew-Rate ($SR$)?',
+        angle: 'Confronto',
+        hint: 'Piccolo segnale lineare vs limite di grande segnale sulla massima derivata $dv_o/dt = SR$; $f_M = SR/(2\\pi V_p)$.',
+        keyPoints: [
+          'La banda a $-3\\,\\text{dB}$ ($f_{cl} = \\beta \\cdot \\text{GBW}$) è un limite **lineare di piccolo segnale** indipendente dall’ampiezza.',
+          'Lo **Slew-Rate** $SR = \\max |dv_o/dt|$ è un limite **non lineare di grande segnale**: per una sinusoide di ampiezza $V_p$, oltre $f_M = \\frac{SR}{2\\pi V_p}$ l’onda si distorce in una rampa triangolare.',
+        ],
+      },
     ],
     neighbors: ['opamp-ideale-base', 'opamp-integratore', 'opamp-sommatore-sottrattore-dac'],
   },

@@ -14,9 +14,9 @@
 - **Capitoli:**
   - Parte II: Cap 5 (Struttura MOS), Cap 6 (Caratteristiche Corrente), Cap 7 (Piccolo Segnale), Cap 8 (Capacità Parassite), Cap 9 (Polarizzazione DC)
   - Parte III: Cap 10 (Op-Amp Ideale), Cap 11 (Computazionali), Cap 12 (Non-Idealità Op-Amp)
-  - Parte IV: Cap 13 (Common Source), Cap 14 (Common Drain), Cap 15 (Common Gate e Multistadio), Cap 16 (Specchi di Corrente), Cap 17 (Risposta in Frequenza)
+  - Parte IV: Cap 13 (Common Source), Cap 14 (Common Drain), Cap 15 (Common Gate e Multistadio), Cap 16 (Vuoto), Cap 17 (Risposta in Frequenza)
 - **Esercizi e Prove Orali:**
-  - Dimostrazioni: Saturazione MOS, polarizzazione a 4 resistori, corto virtuale Op-Amp, compensazione bias $R_3$, Teorema di Miller, specchio Cascode.
+  - Dimostrazioni: Saturazione MOS, polarizzazione a 4 resistori, corto virtuale Op-Amp, guadagno finito invertente, $R_{\text{out}}$/$R_{\text{in}}$ ad anello chiuso, Teorema di Miller, SCTC/OCTC per CS, CD e CG.
   - Numerici: Punto $Q$ ($V_{GS}, I_D, V_{DS}$), guadagno/impedenze CS/CD/CG, banda $f_L$ (SCTC) e $f_H$ (OCTC), limite da Slew-Rate ($f_M = SR / 2\pi V_p$).
 - **Target:** Analisi completa piccolo segnale + risposta in frequenza CS ed errore statico Op-Amp in $\le 25$ min.
 

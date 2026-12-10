@@ -130,7 +130,13 @@ $$
 V_{r,\text{HW}} \approx \frac{I_{dc} T}{C} = \frac{I_{dc}}{f C}
 $$
 
-Poiché il diodo si riaccende solo in un breve intervallo angolare $\theta_c \approx \sqrt{\frac{2 V_r}{V_p}}$ vicino al picco, deve trasferire in quel brevissimo tempo l'intera carica persa dal condensatore durante tutto il periodo $T$: la corrente di picco nei diodi risulta quindi molto superiore alla corrente media sul carico ($I_P \gg I_{dc}$). Inoltre, nella semionda negativa il condensatore mantiene il catodo a $+V_{dc}$ mentre l'anodo scende a $-V_p$, raddoppiando lo stress inverso sul diodo:
+Poiché il diodo si riaccende solo per un breve intervallo temporale $\Delta T \ll T$ attorno al picco della sinusoide (corrispondente all'angolo di conduzione $\theta_c = \omega \Delta T$), uguagliando l'ingresso $V_p \cos(\omega \Delta T)$ alla tensione residua $V_p - V_r$ (con $\cos x \approx 1 - x^2/2$) si ricavano l'intervallo di conduzione, la corrente ripetitiva di picco nei diodi $I_P$ e la corrente impulsiva iniziale all'accensione con condensatore scarico $I_{SC}$:
+
+$$
+\Delta T = \frac{1}{\omega}\sqrt{\frac{2 V_r}{V_p}}, \qquad \theta_c = \sqrt{\frac{2 V_r}{V_p}}, \qquad I_{P,\text{HW}} = 2 I_{dc}\frac{T}{\Delta T}, \qquad I_{SC} = \omega C V_p
+$$
+
+La corrente $I_{SC} = \omega C V_p$ rappresenta la sovracorrente non ripetitiva iniziale a $t = 0^+$ (quando $C$ è scarico e la derivata della sinusoide è massima) e determina la scelta dei diodi in grado di reggere lo spunto iniziale. Inoltre, nella semionda negativa il condensatore mantiene il catodo a $+V_{dc}$ mentre l'anodo scende a $-V_p$, raddoppiando lo stress inverso sul diodo:
 
 $$
 \text{PIV}_{\text{HW}} = V_{dc} + V_p = 2V_p - V_{on} \approx 2V_p
@@ -141,7 +147,7 @@ $$
 Per ridurre il ripple e sfruttare entrambe le semionde, ricarichiamo il condensatore **due volte per periodo** (a frequenza $2f = 100\,\text{Hz}$ per la rete a $50\,\text{Hz}$), dimezzando l'intervallo di scarica e quindi dimezzando il ripple per entrambe le topologie:
 
 $$
-V_{r,\text{FW}} \approx \frac{I_{dc}}{2 f C}
+V_{r,\text{FW}} \approx \frac{I_{dc}}{2 f C}, \qquad I_{P,\text{FW}} = I_{dc}\frac{T}{\Delta T}
 $$
 
 Le due realizzazioni a doppia semionda differiscono però per struttura, caduta diretta e PIV:
@@ -172,7 +178,7 @@ Seleziona qui sotto la topologia del raddrizzatore (singola semionda o ponte di 
 
 Per eliminare il ripple residuo a valle del filtro capacitivo e compensare le variazioni della tensione d'ingresso, il **regolatore shunt** pone un diodo Zener polarizzato in breakdown in parallelo al carico e un resistore $R_{\text{serie}}$ a monte. Finché la corrente nello Zener resta positiva ($I_Z > I_{Z,\min}$), la bassa resistenza incrementale $r_z$ in breakdown ancora la tensione d'uscita attorno a $V_Z$, mentre $R_{\text{serie}}$ assorbe le fluttuazioni di ingresso.
 
-Il dimensionamento di $R_{\text{serie}}$ è vincolato da due condizioni estreme opposte: un valore troppo alto spegne lo Zener nelle condizioni di ingresso minimo e carico massimo ($V_{S,\min}, I_{L,\max}$), facendo perdere la regolazione; un valore troppo basso provoca una corrente eccessiva nello Zener a ingresso massimo e carico minimo ($V_{S,\max}, I_{L,\min}$), superandone la potenza massima dissipabile.
+Il dimensionamento di $R_{\text{serie}}$ e del carico $R_L$ è vincolato dal mantenimento della corrente inversa dello Zener positiva ($I_Z > 0$): se $R_L$ scende sotto una soglia minima $R_{L,\min}$, il carico assorbe tutta la corrente proveniente da $R_{\text{serie}}$, spegnendo lo Zener e facendo perdere la regolazione. Introducendo la resistenza incrementale $r_z$, il modello lineare a tratti dello Zener permette infine di quantificare l'attenuazione del ripple in ingresso (**regolazione di linea**) e la stabilità rispetto alle variazioni di carico (**regolazione di carico**).
 
 ### Teoria — Regolatore di Tensione a Diodo Zener
 
@@ -183,28 +189,15 @@ Nel circuito regolatore shunt di [la figura](#fig-zener-regulator), il diodo Zen
   <figcaption>Circuito regolatore di tensione parallelo con diodo Zener.</figcaption>
 </figure>
 
-#### Principio di Funzionamento e Carico Minimo
+#### Principio di Funzionamento e Resistenza Minima di Carico
 
-Applicando la KCL al nodo d'uscita, la corrente proveniente dal resistore limitatore $R_{\text{serie}}$ si divide tra lo Zener e il carico: $I_{\text{serie}} = \frac{V_S - V_Z}{R_{\text{serie}}} = I_Z + I_L$. Finché lo Zener rimane in breakdown ($I_Z > 0$), la tensione d'uscita resta ancorata attorno a $V_Z$. Se però la resistenza di carico $R_L$ scende troppo, il carico assorbe tutta la corrente disponibile portando a zero la corrente dello Zener ($I_Z = 0$): la soglia limite oltre la quale lo Zener si spegne (nel modello ideale $r_z = 0$) si ricava imponendo che il partitore tra $R_{\text{serie}}$ e $R_L$ raggiunga esattamente $V_Z$:
+Applicando la KCL al nodo d'uscita, la corrente proveniente dal resistore limitatore $R_{\text{serie}}$ si divide tra lo Zener e il carico: $I_{\text{serie}} = \frac{V_S - V_Z}{R_{\text{serie}}} = I_Z + I_L$. Finché lo Zener rimane in breakdown ($I_Z > 0$), la tensione d'uscita resta ancorata attorno a $V_Z$. Se però la resistenza di carico $R_L$ scende troppo, il carico assorbe tutta la corrente disponibile portando a zero la corrente dello Zener ($I_Z = 0$): il regolatore esce dalla zona di stabilizzazione (*drops out of regulation*) e il circuito ricade in un semplice partitore tra $R_{\text{serie}}$ e $R_L$. La soglia minima ammissibile per il carico (nel modello ideale $r_z = 0$) si ricava imponendo $I_Z > 0$:
 
 $$
 R_L > R_{L,\min} = \frac{R_{\text{serie}}}{\frac{V_S}{V_Z} - 1}
 $$
 
-#### Progetto Worst-Case di $R_{\text{serie}}$
-
-Quando la tensione d'ingresso varia nell'intervallo $[V_{S,\min}, V_{S,\max}]$ e la corrente di carico varia in $[0, I_{L,\max}]$, la scelta di $R_{\text{serie}}$ deve soddisfare simultaneamente i due casi peggiori:
-
-* **Limite superiore $R_{\text{serie},\max}$ (per non spegnere lo Zener):** la condizione più critica per mantenere acceso lo Zener si verifica con tensione d'ingresso minima ($V_{S,\min}$) e corrente di carico massima ($I_{L,\max}$), imponendo che nello Zener scorra almeno la corrente minima di mantenimento $I_{Z,\min}$.
-* **Limite inferiore $R_{\text{serie},\min}$ (per non danneggiare lo Zener):** la condizione più critica per la potenza dissipata si verifica con tensione d'ingresso massima ($V_{S,\max}$) e carico scollegato ($I_L = 0$), situazione in cui tutta la corrente attraversa lo Zener e non deve superare $I_{Z,\max} = P_{Z,\max} / V_Z$.
-
-Combinando le due disuguaglianze si ottiene la finestra di progetto ammissibile:
-
-$$
-\frac{V_{S,\max} - V_Z}{I_{Z,\max}} \le R_{\text{serie}} \le \frac{V_{S,\min} - V_Z}{I_{Z,\min} + I_{L,\max}}
-$$
-
-Ad esempio, con $V_Z = 5.0\,\text{V}$, $I_{Z,\min} = 5\,\text{mA}$, $I_{Z,\max} = 100\,\text{mA}$, $V_S \in [10\,\text{V}, 14\,\text{V}]$ e $I_L \in [0, 35\,\text{mA}]$, risulta $R_{\text{serie},\min} = \frac{14 - 5}{0.100} = 90\,\Omega$ e $R_{\text{serie},\max} = \frac{10 - 5}{0.040} = 125\,\Omega$, dentro cui si può scegliere il valore commerciale $R_{\text{serie}} = 100\,\Omega$.
+Ad esempio, con $V_S = 20\,\text{V}$, $V_Z = 5.0\,\text{V}$ e $R_{\text{serie}} = 5\,\text{k}\Omega$, il regolatore mantiene l'uscita stabilizzata finché $R_L > \frac{5\,\text{k}\Omega}{20/5 - 1} \approx 1.67\,\text{k}\Omega$. In presenza di una resistenza interna $r_z \neq 0$, la tensione sul carico sale leggermente a $V_L = V_{Z0} + r_z I_Z$, ricavabile risolvendo la KCL al nodo d'uscita: $\frac{V_S - V_L}{R_{\text{serie}}} = \frac{V_L - V_{Z0}}{r_z} + \frac{V_L}{R_L}$.
 
 #### Regolazione di Linea e di Carico
 
@@ -215,30 +208,71 @@ In piccolo segnale attorno al punto di breakdown, il generatore ideale costante 
 
 <Callout type="tip" title="Realtà Progettuale: Quando Usare lo Zener Shunt e Quando Passare a un Regolatore LDO">
 
-Il regolatore shunt a Zener è semplicissimo ed economico per generare riferimenti di tensione a bassa corrente o proteggere un ingresso da sovratensioni. Per alimentare carichi di potenza elevata diventa però inefficiente, perché a carico scollegato ($I_L = 0$) lo Zener e $R_{\text{serie}}$ continuano a dissipare in calore l'intera corrente massima di progetto: in quei casi lo Zener si usa soltanto come riferimento di precisione per un regolatore serie (LDO) o *switching*.
+Il regolatore shunt a Zener è semplicissimo ed economico per generare riferimenti di tensione a bassa corrente o proteggere un ingresso da sovratensioni. Per alimentare carichi di potenza elevata diventa però inefficiente, perché a carico scollegato ($I_L = 0$) o con carico leggero lo Zener e $R_{\text{serie}}$ continuano a dissipare in calore l'intera corrente di polarizzazione: in quei casi lo Zener si usa soltanto come riferimento di precisione per un regolatore serie (LDO) o *switching*.
 
 </Callout>
 
-<StepCheck client:load lang="it" mode="choice" prompt="Nel dimensionamento di $R_{\text{serie}}$ di un regolatore shunt Zener, quale combinazione rappresenta il caso peggiore per il rischio di spegnimento dello Zener?" options={["$V_S = V_{S,\\max}$ e carico scollegato ($I_L = 0$)", "$V_S = V_{S,\\min}$ e carico alla corrente massima ($I_L = I_{L,\\max}$)", "$V_S = V_{S,\\max}$ e carico alla corrente massima ($I_L = I_{L,\\max}$)", "$V_S = V_{S,\\min}$ e carico scollegato ($I_L = 0$)"]} correctIndex={1} explanation="Quando l'ingresso è al minimo ($V_{S,\min}$), $R_{\text{serie}}$ fornisce la minima corrente totale; se contemporaneamente il carico preleva $I_{L,\max}$, nello Zener rimane la quota minima $I_Z$, rischiando l'uscita dalla regione di breakdown." />
+<StepCheck client:load lang="it" mode="choice" prompt="In un regolatore shunt a diodo Zener ideale ($r_z = 0$), cosa succede al circuito se la resistenza di carico $R_L$ scende al di sotto della soglia critica $R_{L,\min}$?" options={["La corrente dello Zener cresce bruscamente fino a bruciare il dispositivo", "La corrente richiesta dal carico supera quella fornita da $R_{\\text{serie}}$, quindi $I_Z$ scende a zero, lo Zener si spegne e la tensione d'uscita segue un semplice partitore", "La tensione d'uscita raddoppia a $2V_Z$", "La regolazione di linea migliora ulteriormente"]} correctIndex={1} explanation="Finché $R_L > R_{L,\min}$, $I_Z = I_{\text{serie}} - I_L > 0$ mantiene la regolazione a $V_Z$. Se $R_L < R_{L,\min}$, il carico assorbe tutta la corrente disponibile, lo Zener esce dal breakdown ($I_Z = 0$) e $V_o$ crolla al valore di partitore $V_S R_L/(R_{\text{serie}} + R_L)$." />
 
-<Divider label="5 · Sintesi" />
+<Divider label="5 · Commutazione Dinamica del Diodo e Dispositivi Ottici" />
+
+### Transitori di Accensione/Spegnimento e Interazione Luce–Giunzione
+
+Quando un diodo $p$-$n$ commuta bruscamente come interruttore in un circuito con resistore serie $R_1$, la sua risposta non è istantanea ([la figura](#fig-diode-switching-optical)(a)). In **accensione** (OFF $\to$ ON), all'istante $t = 0^+$ le capacità parassite mantengono nulla la tensione ai capi del diodo ($v_D(0^+) = 0\,\text{V}$): tutta la tensione di ingresso cade su $R_1$, generando un picco iniziale di corrente (*overshoot*) pari a $I_D|_{0^+} = v_1 / R_1$ prima che $v_D$ salga rapidamente a $\sim 0.7\,\text{V}$ e la corrente si assesti a $I_F = (v_1 - V_{on})/R_1$.
+
+Nello **spegnimento** (ON $\to$ OFF), al contrario, le cariche minoritarie accumulate in conduzione diretta impongono un tempo morto chiamato **tempo di storage** $\tau_s$: appena il generatore commuta a una tensione negativa $v_1 < 0$, il diodo rimane polarizzato direttamente a $v_D \approx +0.7\,\text{V}$ finché la carica immagazzinata non viene estratta da una corrente inversa $I_R = (v_1 - V_{on})/R_1 < 0$. Solo dopo lo svuotamento la tensione scende verso $v_1$ e la corrente si annulla. Lo stesso meccanismo di generazione e ricombinazione di coppie elettrone–lacuna permette infine ai dispositivi ottici a giunzione $p$-$n$ (**fotodiodi**, **celle solari** e **LED**) di convertire luce in corrente o corrente in luce ogni volta che i fotoni possiedono energia $E_p = hc/\lambda \ge E_g$.
+
+### Teoria — Commutazione Dinamica e Dispositivi Ottici
+
+<figure id="fig-diode-switching-optical" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-diode-switching-optical.svg" alt="Transitorio di spegnimento di un diodo p-n con plateau di storage time e modello equivalente parallelo dei dispositivi ottici a giunzione p-n (fotodiodo e cella solare)." />
+  <figcaption>Transitorio di commutazione ON → OFF con plateau a $v_D \approx 0.7\,\text{V}$ durante lo *storage time* $\tau_s$ (a) e modello circuitale equivalente di fotodiodi e celle solari nei rispettivi quadranti operativi (b).</figcaption>
+</figure>
+
+#### Commutazione Dinamica come Switch
+
+Analizziamo un diodo collegato in serie a un resistore $R_1$ alimentato da un generatore a gradino $v_1(t)$:
+
+1. **Transitorio OFF $\to$ ON (veloce):** a $t = 0^-$, con $v_1 = 0$ e $v_D = 0\,\text{V}$, il condensatore di giunzione è scarico. Quando $v_1$ commuta istantaneamente a un valore positivo (es. $+1.5\,\text{V}$), a $t = 0^+$ la tensione sul diodo non può saltare e resta $v_D(0^+) = 0\,\text{V}$, imponendo un picco iniziale di corrente $I_D|_{0^+} = \frac{v_1}{R_1}$ superiore al valore di regime $I_F = \frac{v_1 - 0.7\,\text{V}}{R_1}$. Il **tempo di accensione** (*turn-on*) è molto rapido ed è governato dalla carica di $C_j$ attraverso la resistenza serie interna.
+2. **Transitorio ON $\to$ OFF (lento per lo *storage time*):** quando il generatore commuta a una tensione negativa (es. $-1.5\,\text{V}$), in diretta si era accumulata una grande carica minoritaria $Q_d$ (responsabile di $C_d$ nel [Capitolo 3](/dynamic-courses/elettronica/01-fondamenti-dispositivi/03-giunzione-pn)). Finché tale carica non viene svuotata, ai capi del diodo permane la caduta di circa $0.7\,\text{V}$, mentre nella maglia scorre una corrente invertita quasi costante:
+   $$
+   I_R = \frac{v_1 - V_{on}}{R_1} < 0
+   $$
+   Questo intervallo morto è lo **storage time** $\tau_s$, molto più lungo sia del *turn-on* sia del successivo intervallo finale di recupero (*recovery time*) in cui, esaurita la carica immagazzinata, $v_D$ scende esponenzialmente fino a $v_1$ e la corrente si annulla. In pratica una giunzione $p$-$n$ si accende rapidamente ma si spegne lentamente.
+
+#### Fotodiodi, Celle Solari e LED
+
+Quando la luce incide su una giunzione $p$-$n$, l'assorbimento di un fotone promuove un elettrone da $E_v$ a $E_c$ creando una coppia elettrone–lacuna soltanto se l'energia del fotone supera il bandgap ($E_p = h\nu = \frac{hc}{\lambda} \ge E_g$, dove $h \approx 6.626 \times 10^{-34}\,\text{J}\cdot\text{s}$). Il silicio ha bandgap indiretto ed è inefficiente dal punto di vista ottico; per sensori ad alte prestazioni e LED si usano quindi semiconduttori composti III–V (es. $\text{GaAs}$, $\text{GaInAs}$, $\text{GaInP}$).
+
+* **Fotodiodo (fotorivelatore):** i fotoni assorbiti nella zona svuotata creano una corrente proporzionale all'illuminazione modellabile come un generatore di corrente $i_{PH}$ in parallelo al diodo:
+  $$
+  i_D = I_S \left[\exp\left(\frac{v_D}{\eta V_T}\right) - 1\right] - i_{PH}
+  $$
+  Il fotodiodo si polarizza **inversa** (terzo quadrante di [la figura](#fig-diode-switching-optical)(b)) per allargare la regione svuotata e velocizzare la raccolta delle coppie tramite il campo elettrico interno; collegato in serie a un resistore $R$ verso $+V_B$, produce la tensione di uscita proporzionale alla luce $v_O = V_B - R \cdot i_{PH}$.
+* **Cella Solare:** è una giunzione $p$-$n$ illuminata senza alimentazione esterna, progettata per **erogare potenza** verso il carico lavorando nel quarto quadrante ($v_D > 0$, corrente uscente dal dispositivo). A vuoto, tutta $I_{PH}$ si richiude sul diodo interno fissando la tensione massima a circuito aperto $V_{OC}$; in cortocircuito tutta la corrente esce sul carico dando $I_{SC} = I_{PH}$. Poiché agli estremi ($V_{OC}$ e $I_{SC}$) la potenza erogata è nulla, la cella va fatta lavorare attorno al ginocchio della curva dove $P_{\max} = I_C \cdot V_C$ è massimo.
+* **LED (*Light-Emitting Diode*):** opera in maniera duale rispetto al fotodiodo in **polarizzazione diretta**. Iniettando portatori nella giunzione, la ricombinazione radiativa tra banda di conduzione e banda di valenza rilascia fotoni con energia $\Delta E \approx E_g$, determinando direttamente il colore ($\lambda \approx hc/E_g$) attraverso la composizione del semiconduttore composto.
+
+<StepCheck client:load lang="it" mode="choice" prompt="Durante la commutazione ON → OFF di un diodo a giunzione $p$-$n$, perché la tensione ai suoi capi resta bloccata attorno a $+0.7\,\text{V}$ per un intervallo $\tau_s$ prima di diventare negativa?" options={["Perché la capacità di giunzione $C_j$ impedisce alla corrente di cambiare verso", "Perché prima che il diodo possa bloccarsi occorre estrarre tramite la corrente inversa $I_R$ tutta la carica minoritaria immagazzinata in conduzione diretta", "Perché l'effetto Zener mantiene $v_D = +0.7\\,\\text{V}$", "Perché il resistore serie $R_1$ si satura temporaneamente"]} correctIndex={1} explanation="In conduzione diretta si accumulano portatori minoritari ai bordi della giunzione; all'inversione di $v_1$, finché questa carica di storage non viene svuotata (durata $\tau_s$), la giunzione resta polarizzata direttamente a $\approx 0.7\,\text{V}$ mentre scorre la corrente inversa $I_R$." />
+
+<Divider label="6 · Sintesi" />
 
 ### Tabella di Riferimento
 
-| Topologia / Modello | Relazione / Uscita | Ripple $V_r$ / Piccolo Segnale | PIV / Vincolo Operativo |
+| Topologia / Modello | Relazione / Uscita | Ripple $V_r$ / Correnti / Piccolo Segnale | PIV / Vincolo Operativo |
 | :--- | :--- | :--- | :--- |
 | **Modello CVD e AC** | $v_D = V_{on} \approx 0.7\,\text{V}$ (ON) | $r_d = \frac{\eta V_T}{I_{DQ}}$ ($\lvert v_d \rvert \ll 2\eta V_T$) | Verifica: $i_D > 0$ (ON), $v_D < V_{on}$ (OFF) |
-| **Singola semionda + $C$** | $V_{dc} = V_p - V_{on}$ | $V_r \approx \frac{I_{dc}}{f C}$ | $\text{PIV} = 2V_p - V_{on} \approx 2V_p$ |
-| **Presa centrale + $C$** | $V_{dc} = V_p - V_{on}$ | $V_r \approx \frac{I_{dc}}{2 f C}$ | $\text{PIV} = 2V_p - V_{on} \approx 2V_p$ |
-| **Ponte di Graetz + $C$** | $V_{dc} = V_p - 2V_{on}$ | $V_r \approx \frac{I_{dc}}{2 f C}$ | $\text{PIV} = V_p - V_{on} \approx V_p$ |
-| **Regolatore Zener** | $V_Z = V_{Z0} + r_z I_Z$ | $\frac{\Delta V_o}{\Delta V_S} \approx \frac{r_z}{R_{\text{serie}}},\; \frac{\Delta V_o}{\Delta I_L} \approx -r_z$ | $\frac{V_{S,\max}-V_Z}{I_{Z,\max}} \le R_{\text{serie}} \le \frac{V_{S,\min}-V_Z}{I_{Z,\min}+I_{L,\max}}$ |
+| **Singola semionda + $C$** | $V_{dc} = V_p - V_{on}$ | $V_r \approx \frac{I_{dc}}{f C}$, $I_P = 2I_{dc}\frac{T}{\Delta T}$, $I_{SC} = \omega C V_p$ | $\Delta T = \frac{1}{\omega}\sqrt{\frac{2V_r}{V_p}}$, $\text{PIV} \approx 2V_p$ |
+| **Presa centrale + $C$** | $V_{dc} = V_p - V_{on}$ | $V_r \approx \frac{I_{dc}}{2 f C}$, $I_P = I_{dc}\frac{T}{\Delta T}$ | $\text{PIV} = 2V_p - V_{on} \approx 2V_p$ |
+| **Ponte di Graetz + $C$** | $V_{dc} = V_p - 2V_{on}$ | $V_r \approx \frac{I_{dc}}{2 f C}$, $I_P = I_{dc}\frac{T}{\Delta T}$ | $\text{PIV} = V_p - V_{on} \approx V_p$ |
+| **Regolatore Zener** | $V_Z = V_{Z0} + r_z I_Z$ | $\frac{\Delta V_o}{\Delta V_S} \approx \frac{r_z}{R_{\text{serie}}+r_z},\; \frac{\Delta V_o}{\Delta I_L} \approx -(r_z \parallel R_{\text{serie}})$ | $R_L > R_{L,\min} = \frac{R_{\text{serie}}}{V_S/V_Z - 1}$ |
+| **Fotodiodo / Cella / LED** | $i_D = I_S(e^{v_D/(\eta V_T)}-1) - i_{PH}$ | Fotodiodo: $v_O = V_B - R i_{PH}$ (inversa) | Soglia fotonica $h c / \lambda \ge E_g$ |
 
 ### Procedura di Analisi
 
 1. **Circuiti a più diodi (CVD o Ideale):** ipotizzare gli stati ON/OFF, sostituire batterie $V_{on}$ o circuiti aperti, risolvere la rete e verificare sempre $i_D > 0$ per tutti i diodi ON e $v_D < V_{on}$ per tutti i diodi OFF.
 2. **Piccolo segnale AC:** determinare prima la corrente DC $I_{DQ}$, calcolare $r_d = \frac{\eta V_T}{I_{DQ}}$, spegnere le sorgenti DC e sostituire il diodo con $r_d$.
-3. **Raddrizzatori con filtro $C$:** valutare $V_{dc}$ sottraendo una o due cadute $V_{on}$, calcolare $V_r$ usando $f$ (singola semionda) o $2f$ (doppia semionda) e verificare la PIV sui diodi spenti.
-4. **Regolatore shunt Zener:** determinare $R_{\text{serie},\max}$ a $(V_{S,\min}, I_{L,\max})$ ed $R_{\text{serie},\min}$ a $(V_{S,\max}, I_L = 0)$, quindi valutare la regolazione di linea e di carico tramite $r_z$.
+3. **Raddrizzatori con filtro $C$:** valutare $V_{dc}$ sottraendo una o due cadute $V_{on}$, calcolare $V_r$, $\Delta T$, la corrente ripetitiva $I_P$, lo spunto iniziale $I_{SC} = \omega C V_p$ e la PIV sui diodi spenti.
+4. **Regolatore shunt Zener:** verificare $R_L > R_{L,\min}$ affinché $I_Z > 0$, quindi calcolare $V_L$ e la regolazione di linea e di carico tramite $r_z$.
 
 <Callout type="warning" title="Errori Comuni">
 
@@ -246,7 +280,7 @@ Senza condensatore di filtro, il diodo di un raddrizzatore a singola semionda so
 
 </Callout>
 
-<Divider label="6 · Esercizi" />
+<Divider label="7 · Esercizi" />
 
 <Exercise client:load lang="it" id="ex-4-1" title="Esercizio 4.1 — Modelli del Diodo e PIV nel Raddrizzatore" level="Base" hint="Collega $r_d$ alla linearizzazione attorno al punto $Q$ e confronta la tensione ai capi del diodo durante la semionda negativa.">
 

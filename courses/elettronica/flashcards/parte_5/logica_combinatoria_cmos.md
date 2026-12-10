@@ -8,13 +8,13 @@ $NM_H = V_{OH} - V_{IH}$ e $NM_L = V_{IL} - V_{OL}$, dove $V_{IL}$ e $V_{IH}$ so
 
 Qual è la formula della potenza dinamica dissipata da un nodo CMOS che commuta capacità $C_L$ alla frequenza $f$?
 ?
-$$P_{\text{dyn}} = \alpha C_L V_{DD}^2 f$$
+$$P_{\text{dyn}} = C_L V_{DD}^2 f$$
 
 ---
 
-Qual è la formula analitica della soglia logica $V_M$ di un invertitore CMOS con $r = \sqrt{K_n / K_p}$?
+Quali sono le due rette di confine che delimitano le cinque regioni operative sulla curva VTC dell'invertitore CMOS?
 ?
-$$V_M = \frac{V_{DD} - |V_{TP}| + r V_{TN}}{1 + r}$$
+Le condizioni di pinch-off di PMOS e NMOS: $v_{out} = v_{in} + |V_{tp}|$ (ingresso in saturazione del PMOS) e $v_{out} = v_{in} - V_{tn}$ (ingresso in triodo dell'NMOS).
 
 ---
 

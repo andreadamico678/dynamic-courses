@@ -65,6 +65,27 @@ Al crescere progressivo di $v_{in}$ da $0$ a $V_{DD}$, i due MOSFET attraversano
 5. **Regione E ($V_{DD} - |V_{tp}| \lt v_{in} \le V_{DD}$):**
    Quando $v_{in}$ supera $V_{DD} - |V_{tp}|$, risulta $v_{SGp} < |V_{tp}|$: il PMOS si spegne (**interdetto**, $i_{Dp} = 0$). Di conseguenza $M_n$ opera in **triodo** a corrente nulla ($v_{DSn} = 0$) e blocca l'uscita esattamente a $v_{out} = 0\,\text{V} = V_{OL}$, di nuovo senza dissipazione statica.
 
+#### Costruzione Grafica delle Regioni sulla VTC e Soglia Logica
+
+Per tracciare rapidamente sul piano $(v_{in}, v_{out})$ le cinque regioni della VTC, basta disegnare le due rette oblique di saturazione che separano triodo e saturazione per ciascun transistore:
+
+* **Confine del PMOS ($v_{SDp} = v_{SGp} - |V_{tp}|$):** sostituendo $v_{SDp} = V_{DD} - v_{out}$ e $v_{SGp} = V_{DD} - v_{in}$, il termine $V_{DD}$ si elide lasciando la retta di pendenza $+1$:
+
+$$
+v_{out} = v_{in} + |V_{tp}|
+$$
+
+  *Sopra* questa retta $M_p$ è in **triodo**; *sotto* questa retta $M_p$ è in **saturazione**.
+* **Confine dell'NMOS ($v_{DSn} = v_{GSn} - V_{tn}$):** sostituendo $v_{DSn} = v_{out}$ e $v_{GSn} = v_{in}$, si ottiene la retta parallela:
+
+$$
+v_{out} = v_{in} - V_{tn}
+$$
+
+  *Sopra* questa retta $M_n$ è in **saturazione**; *sotto* questa retta $M_n$ è in **triodo**.
+
+La fascia verticale tra le due rette oblique delimita esattamente la **Regione C**, dove entrambi i transistori lavorano in saturazione comportandosi come due generatori di corrente opposti che rendono ripidissima la transizione attorno al punto di commutazione $v_{in} = v_{out} = V_M$.
+
 <figure id="fig-cmos-vtc-regions" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-cmos-vtc-regions.svg" alt="Le cinque regioni di funzionamento dei transistori M_n ed M_p lungo la caratteristica VTC dell'Inverter CMOS." />
   <figcaption>Le cinque regioni di funzionamento dei transistori $M_n$ ed $M_p$ lungo la caratteristica VTC dell'Inverter CMOS.</figcaption>
@@ -80,63 +101,39 @@ La **soglia logica** $V_M$ è il punto in cui la capacità di conduzione del ram
 
 Poiché nel silicio la mobilità delle lacune nel PMOS è circa $2.5\text{--}3$ volte inferiore a quella degli elettroni nell'NMOS, dimensionare i due transistori con identico rapporto $W/L$ renderebbe l'NMOS dominante, spostando $V_M$ verso massa e rallentando la carica in salita rispetto alla scarica. Compensare questa asimmetria richiede di allargare il canale del PMOS del fattore $\mu_n / \mu_p$, pareggiando i fattori di transconduttanza $K_p = K_n$.
 
-### Teoria — Soglia Logica, Simmetria Geometrica e Corrente di Picco
+### Teoria — Soglia Logica, Simmetria Geometrica e Compromesso Pratico
 
-#### Derivazione Generale della Soglia Logica $V_M$
+#### Uguaglianza delle Correnti e Condizione di Simmetria
 
-Nel punto di commutazione $v_{in} = v_{out} = V_M$ (Regione C) entrambi i transistori sono in saturazione. Trascurando l'effetto di modulazione di lunghezza di canale e ponendo $i_{Dn} = i_{Dp}$ con $K_n = k_n'(W/L)_n$ e $K_p = k_p'(W/L)_p$, si scrive:
+Nel punto di commutazione $v_{in} = v_{out} = V_M$ (Regione C) entrambi i transistori sono in saturazione. Trascurando l'effetto di modulazione di lunghezza di canale ($\lambda \approx 0$) e ponendo $i_{Dn} = i_{Dp}$ con $K_n = k_n'(W/L)_n$ e $K_p = k_p'(W/L)_p$, si scrive:
 
 $$
 \frac{1}{2} K_n (V_M - V_{tn})^2 = \frac{1}{2} K_p (V_{DD} - V_M - |V_{tp}|)^2
 $$
 
-Poiché in Regione C entrambi gli overdrive sono positivi ($V_M > V_{tn}$ e $V_{DD} - V_M > |V_{tp}|$), possiamo estrarre la radice quadrata positiva di entrambi i membri. Definendo il **rapporto di asimmetria** $r = \sqrt{K_n / K_p}$ si ottiene:
+Qualunque squilibrio tra $K_n$ e $K_p$ sposta la soglia di commutazione lontano dal centro:
+* se $K_n > K_p$, l'NMOS domina e $V_M$ si abbassa al di sotto di $V_{DD}/2$, riducendo il margine di rumore basso $NM_L$ e rallentando il fronte di salita rispetto a quello di discesa;
+* se $K_p > K_n$, $V_M$ si sposta verso $V_{DD}$, penalizzando $NM_H$.
+
+Nel caso in cui le soglie siano uguali in modulo ($V_{tn} = |V_{tp}|$), imporre che la soglia logica cada esattamente al centro ($V_M = V_{DD}/2$) richiede che $(V_M - V_{tn}) = (V_{DD} - V_M - |V_{tp}|)$, quindi l'uguaglianza esatta dei fattori di transconduttanza geometrici:
 
 $$
-r(V_M - V_{tn}) = V_{DD} - V_M - |V_{tp}|
+K_n = K_p \iff k_n'\left(\frac{W}{L}\right)_n = k_p'\left(\frac{W}{L}\right)_p
 $$
 
-Risolvendo rispetto a $V_M$ si ricava l'espressione generale della soglia logica valida per qualsiasi dimensionamento:
-
-$$
-V_M = \frac{V_{DD} - |V_{tp}| + r\,V_{tn}}{1 + r}, \qquad \text{con } r = \sqrt{\frac{K_n}{K_p}}
-$$
-
-Questa formula mostra chiaramente l'effetto dello squilibrio tra i due transistori:
-* se $K_n > K_p$ ($r > 1$), $V_M$ si abbassa al di sotto di $V_{DD}/2$, riducendo il margine di rumore basso $NM_L$ e rallentando la salita rispetto alla discesa;
-* se $K_p > K_n$ ($r < 1$), $V_M$ si sposta verso $V_{DD}$, penalizzando invece $NM_H$.
-
-#### Condizione di Simmetria Geometrica
-
-Nel caso in cui le soglie siano uguali in valore assoluto ($V_{tn} = |V_{tp}| = V_{th}$), imporre che la soglia cada esattamente al centro ($V_M = V_{DD}/2$) equivale a richiedere $r = 1$, cioè la perfetta uguaglianza dei fattori di transconduttanza geometrici:
-
-$$
-r = 1 \iff K_n = K_p \iff k_n'\left(\frac{W}{L}\right)_n = k_p'\left(\frac{W}{L}\right)_p
-$$
-
-Ricordando che $k_n' = \mu_n C_{ox}''$ e $k_p' = \mu_p C_{ox}''$, a parità di ossido di gate e di lunghezza di canale ($L_p = L_n$) si ottiene la regola fondamentale di **dimensionamento simmetrico**:
+Ricordando che $k_n' = \mu_n C_{ox}''$ e $k_p' = \mu_p C_{ox}''$, a parità di ossido di gate e di lunghezza di canale ($L_p = L_n$) si ottiene la regola ideale di **dimensionamento simmetrico**:
 
 $$
 \left(\frac{W}{L}\right)_p = \frac{\mu_n}{\mu_p} \left(\frac{W}{L}\right)_n \implies W_p \approx (2.5 \div 3.0) \times W_n
 $$
 
-Allargare il PMOS compensa la minore mobilità delle lacune nel silicio e produce tre benefici simultanei: centra la soglia logica a $V_M = V_{DD}/2$, rende uguali i margini di rumore ($NM_H = NM_L$) e bilancia le resistenze equivalenti ($R_p = R_n$), uniformando i ritardi di propagazione ($t_{pHL} = t_{pLH}$).
+Allargare il PMOS compensa la minore mobilità delle lacune nel silicio e produce tre benefici simultanei: centra la soglia logica a $V_M = V_{DD}/2$, rende uguali i margini di rumore ($NM_H = NM_L$) e bilancia le resistenze equivalenti ($R_p = R_n$), uniformando i ritardi ($t_{pHL} = t_{pLH}$).
 
-#### Livelli Critici $V_{IL}, V_{IH}$ e Picco di Cortocircuito
+#### Compromesso Pratico tra Simmetria ed Area ($W_p \approx 2\,W_n$ vs. $3\,W_n$)
 
-Per un Inverter dimensionato in modo simmetrico ($K_n = K_p$ e $V_{tn} = |V_{tp}| = V_{th}$), imponendo la condizione di pendenza differenziale $dv_{out}/dv_{in} = -1$ rispettivamente nella Regione B e nella Regione D si ricavano le espressioni chiuse dei livelli critici e dei margini di rumore:
+Nella progettazione integrata reale, triplicare la larghezza di tutti i PMOS aumenta l'area occupata su silicio e incrementa la capacità d'ingresso vista dalle porte a monte. Per questo motivo, nei circuiti pratici (e negli esempi di laboratorio SPICE) si adotta spesso un **compromesso ingegneristico** con $W_p \approx 2\,W_n$: questa scelta contiene area e capacità parassite mantenendo comunque una VTC quasi centrata e margini di rumore molto ampi.
 
-$$
-V_{IL} = \frac{3 V_{DD} + 2 V_{th}}{8}, \qquad V_{IH} = \frac{5 V_{DD} - 2 V_{th}}{8}, \qquad NM_L = NM_H = \frac{3 V_{DD} + 2 V_{th}}{8}
-$$
-
-Inoltre, mentre l'ingresso transita per la soglia $V_M$, entrambi i MOSFET conducono in saturazione creando un percorso diretto tra $V_{DD}$ e massa. La corrente assorbita dall'alimentazione tocca il suo massimo proprio in $v_{in} = V_M$:
-
-$$
-I_{peak} = \frac{1}{2} K_n (V_M - V_{tn})^2
-$$
-
-Nel caso simmetrico ($V_M = V_{DD}/2$), questo picco diventa $I_{peak} = \frac{1}{2} K_n \left(\frac{V_{DD}}{2} - V_{th}\right)^2$. Quando milioni di porte commutano sullo stesso fronte di clock, la somma di tali picchi può provocare cadute impulsive sulle piste di alimentazione, motivo per cui sui chip si distribuiscono condensatori di disaccoppiamento vicino ai blocchi logici.
+Inoltre, mentre $v_{in}$ transita nella fascia $[V_{tn}, V_{DD} - |V_{tp}|]$ attorno a $V_M$, entrambi i MOSFET conducono creando un breve percorso diretto tra $V_{DD}$ e massa: il picco di corrente assorbita si verifica proprio al punto di commutazione $v_{in} = V_M$ (Regione C).
 
 <Callout type="tip" title="Vantaggi del CMOS Complementare">
 
@@ -144,15 +141,11 @@ L'architettura complementare NMOS + PMOS domina l'elettronica digitale per due p
 
 </Callout>
 
-Nel simulatore qui sotto varia il rapporto $K_n/K_p$ da $1.0$ a $2.5$ (caso non compensato con dimensioni identiche) e a $0.4$, osservando come si spostano la soglia $V_M$, la pendenza della VTC e i margini di rumore $NM_L$ e $NM_H$.
+Nel simulatore qui sotto varia il rapporto $K_n/K_p$ da $1.0$ (caso perfettamente simmetrico $W_p \approx 2.5\text{--}3\,W_n$) a $2.5$ (dimensioni identiche $W_p = W_n$, non compensato) e a $0.4$, osservando come si spostano la soglia $V_M$ e i margini di rumore $NM_L$ e $NM_H$.
 
 <CmosVtcExplorer client:load />
 
-Verifichiamo i risultati sulle formule appena ricavate con un caso concreto a $V_{DD} = 3.3\,\text{V}$, $V_{tn} = |V_{tp}| = 0.7\,\text{V}$, $k_n' = 200\,\mu\text{A/V}^2$, $k_p' = 80\,\mu\text{A/V}^2$ ($\mu_n/\mu_p = 2.5$) e $(W/L)_n = 2$ ($K_n = 400\,\mu\text{A/V}^2$):
-* **Senza compensazione ($(W/L)_p = 2$):** risulta $K_p = 160\,\mu\text{A/V}^2$, quindi $r = \sqrt{2.5} \approx 1.58$ e la soglia scende a $V_M = \frac{3.3 - 0.7 + 1.58 \times 0.7}{1 + 1.58} \approx 1.44\,\text{V}$ (sotto $1.65\,\text{V}$).
-* **Con dimensionamento simmetrico ($(W/L)_p = 2.5 \times 2 = 5$):** si ottiene $K_p = K_n = 400\,\mu\text{A/V}^2$ ($r = 1$), $V_M = 1.65\,\text{V}$, livelli critici $V_{IL} = \frac{9.9 + 1.4}{8} \approx 1.41\,\text{V}$ e $V_{IH} \approx 1.89\,\text{V}$, margini bilanciati $NM_L = NM_H \approx 1.41\,\text{V}$ e corrente di picco $I_{peak} = 0.5 \times 400\,\mu\text{A/V}^2 \times (1.65 - 0.7)^2 \approx 180.5\,\mu\text{A}$.
-
-<StepCheck client:load lang="it" mode="choice" prompt="Se in un Inverter CMOS scegliamo $(W/L)_p = (W/L)_n$ in un processo con $\mu_n / \mu_p = 2.5$, dove si sposta la soglia logica $V_M$ rispetto a $V_{DD}/2$?" options={["Resta esattamente a $V_{DD}/2$ perché le geometrie dei due transistori sono uguali", "Scende al di sotto di $V_{DD}/2$ perché l'NMOS ha una transconduttanza $K_n$ maggiore del PMOS ($r > 1$)", "Sale al di sopra di $V_{DD}/2$ perché le lacune conducono prima degli elettroni"]} correctIndex={1} explanation="Con geometrie uguali, $K_n > K_p$ per il rapporto $\mu_n / \mu_p = 2.5$, quindi $r = \sqrt{K_n/K_p} > 1$ e la formula $V_M = (V_{DD} - |V_{tp}| + r V_{tn})/(1 + r)$ sposta la soglia verso massa." />
+<StepCheck client:load lang="it" mode="choice" prompt="Se in un Inverter CMOS scegliamo $(W/L)_p = (W/L)_n$ in un processo con $\mu_n / \mu_p \approx 2.5$, dove si sposta la soglia logica $V_M$ rispetto a $V_{DD}/2$?" options={["Resta esattamente a $V_{DD}/2$ perché le geometrie dei due transistori sono uguali", "Scende al di sotto di $V_{DD}/2$ perché l'NMOS ha una transconduttanza $K_n$ maggiore del PMOS", "Sale al di sopra di $V_{DD}/2$ perché le lacune conducono prima degli elettroni"]} correctIndex={1} explanation="Con geometrie uguali, $K_n > K_p$ per il rapporto $\mu_n / \mu_p \approx 2.5\text{--}3$: l'NMOS vince sul PMOS a parità di overdrive, abbassando la soglia di commutazione $V_M$ verso massa." />
 
 <Divider label="3 · Sintesi" />
 
@@ -168,13 +161,13 @@ Verifichiamo i risultati sulle formule appena ricavate con un caso concreto a $V
 
 ### Procedura di Dimensionamento
 
-1. **Valutare il rapporto di asimmetria:** calcolare $r = \sqrt{K_n / K_p}$ dai parametri tecnologici $k_n', k_p'$ e dai rapporti geometrici $(W/L)$.
-2. **Determinare la soglia logica:** applicare $V_M = \frac{V_{DD} - |V_{tp}| + r\,V_{tn}}{1 + r}$ per individuare dove cade il punto di commutazione.
-3. **Imporre la simmetria ($V_M = V_{DD}/2$):** con $V_{tn} = |V_{tp}|$, dimensionare $(W/L)_p = \frac{\mu_n}{\mu_p} (W/L)_n \approx (2.5 \div 3)\,(W/L)_n$ in modo da ottenere $K_p = K_n$ e $t_{pHL} = t_{pLH}$.
+1. **Tracciamento grafico delle regioni:** disegnare le due rette di saturazione $v_{out} = v_{in} + \lvert V_{tp}\rvert$ (PMOS) e $v_{out} = v_{in} - V_{tn}$ (NMOS) per individuare la fascia centrale dove entrambi conducono in saturazione.
+2. **Uguaglianza delle correnti a $V_M$:** imporre $\frac{1}{2} K_n (V_M - V_{tn})^2 = \frac{1}{2} K_p (V_{DD} - V_M - \lvert V_{tp}\rvert)^2$ per valutare lo spostamento della soglia logica.
+3. **Dimensionamento simmetrico e compromesso pratico:** con $V_{tn} = \lvert V_{tp}\rvert$, imporre $K_p = K_n \implies (W/L)_p = \frac{\mu_n}{\mu_p} (W/L)_n \approx (2.5 \div 3)\,(W/L)_n$ (usando spesso in pratica $W_p \approx 2\,W_n$ per contenere area e capacità).
 
 <Callout type="warning" title="Errori Comuni">
 
-Le lacune nel silicio hanno mobilità $\mu_p$ circa $2.5\text{--}3$ volte inferiore agli elettroni ($\mu_n$). Scegliere $(W/L)_p = (W/L)_n$ **non** rende l'Inverter simmetrico: sposta $V_M$ verso massa ($r > 1$), riduce $NM_L$ e rende la salita $t_{pLH}$ molto più lenta della discesa $t_{pHL}$. Inoltre, nelle Regioni A ed E il transistore acceso lavora in **triodo a corrente nulla** ($v_{DS} = 0$), non in saturazione.
+Le lacune nel silicio hanno mobilità $\mu_p$ circa $2.5\text{--}3$ volte inferiore agli elettroni ($\mu_n$). Scegliere $(W/L)_p = (W/L)_n$ **non** rende l'Inverter simmetrico: sposta $V_M$ verso massa, riduce $NM_L$ e rende la salita $t_{pLH}$ molto più lenta della discesa $t_{pHL}$. Inoltre, nelle Regioni A ed E il transistore acceso lavora in **triodo a corrente nulla** ($v_{DS} = 0$), non in saturazione.
 
 </Callout>
 
@@ -206,38 +199,31 @@ Un progettista disegna un Inverter CMOS scegliendo per errore dimensioni identic
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-Il fattore di transconduttanza geometrico vale $K = \mu C_{ox}'' (W/L)$. Poiché nel silicio la mobilità degli elettroni è circa $2.5\text{--}3$ volte superiore a quella delle lacune, scegliendo $(W/L)_p = (W/L)_n$ l'NMOS risulta $2.5$ volte più forte del PMOS ($K_n = 2.5\,K_p$), quindi $r = \sqrt{K_n/K_p} > 1$.
+Il fattore di transconduttanza geometrico vale $K = \mu C_{ox}'' (W/L)$. Poiché nel silicio la mobilità degli elettroni è circa $2.5\text{--}3$ volte superiore a quella delle lacune, scegliendo $(W/L)_p = (W/L)_n$ l'NMOS risulta molto più forte del PMOS ($K_n > K_p$).
 
 Questo squilibrio ha due conseguenze negative:
-1. **Sul piano statico:** dalla formula $V_M = \frac{V_{DD} - |V_{tp}| + r V_{tn}}{1 + r}$, un $r > 1$ abbassa la soglia $V_M$ sotto $V_{DD}/2$, avvicinando $V_{IL}$ a massa e riducendo il margine di rumore basso $NM_L$.
-2. **Sul piano dinamico:** la resistenza equivalente di carica $R_p = [K_p(V_{DD} - |V_{tp}|)]^{-1}$ diventa $2.5$ volte maggiore di $R_n$, per cui il ritardo basso-alto $t_{pLH}$ è $2.5$ volte più lento di $t_{pHL}$.
+1. **Sul piano statico:** per bilanciare $i_{Dn} = i_{Dp}$ in Regione C, l'NMOS ha bisogno di un overdrive $(V_M - V_{tn})$ minore di quello del PMOS $(V_{DD} - V_M - |V_{tp}|)$, abbassando $V_M$ sotto $V_{DD}/2$ e riducendo il margine di rumore basso $NM_L$.
+2. **Sul piano dinamico:** la resistenza equivalente di carica $R_p = [K_p(V_{DD} - |V_{tp}|)]^{-1}$ diventa $2.5\text{--}3$ volte maggiore di $R_n$, per cui il ritardo basso-alto $t_{pLH}$ è molto più lento di $t_{pHL}$.
 
-Per ripristinare la simmetria ($r = 1 \iff K_n = K_p$) si allarga il PMOS secondo $(W/L)_p = (\mu_n/\mu_p)(W/L)_n$.
+Per ripristinare la simmetria ideale ($K_n = K_p$) si allarga il PMOS secondo $(W/L)_p = (\mu_n/\mu_p)(W/L)_n$, adottando spesso nella pratica integrata $W_p \approx 2\,W_n$ per ridurre area e capacità.
 
 </details>
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-19-3" title="Esercizio 19.3 — Soglia Logica e Corrente di Picco" level="Intermedio" hint="Usa $V_M = (V_{DD} - |V_{tp}| + r V_{tn})/(1 + r)$ con $r = \sqrt{K_n / K_p}$ e ricorda dove entrambi i transistori conducono contemporaneamente.">
+<Exercise client:load lang="it" id="ex-19-3" title="Esercizio 19.3 — Costruzione Grafica delle Rette di Saturazione e Corrente di Picco" level="Intermedio" hint="Sostituisci $v_{GSn}, v_{DSn}$ e $v_{SGp}, v_{SDp}$ nelle condizioni di saturazione in funzione di $v_{in}$ e $v_{out}$, poi individua dove entrambi conducono in saturazione.">
 
-Un Inverter CMOS alimentato a $V_{DD} = 3.3\,\text{V}$ con $V_{tn} = |V_{tp}| = 0.7\,\text{V}$ presenta un rapporto di transconduttanza sbilanciato $K_n / K_p = 4$.
+Durante l'esame orale viene richiesto di tracciare sulla VTC di un Inverter CMOS con $V_{DD} = 3.3\,\text{V}$ e $V_{tn} = |V_{tp}| = 0.7\,\text{V}$ le due rette che separano il triodo dalla saturazione per $M_n$ e $M_p$.
 
-<StepCheck client:load lang="it" prompt="Calcola la soglia logica $V_M$ dell'Inverter (in $\text{V}$):" expected={1.333} tolerance={0.02} unit="$\text{V}$" explanation="$r = \sqrt{K_n / K_p} = \sqrt{4} = 2$, quindi $V_M = (3.3 - 0.7 + 2 \times 0.7) / (1 + 2) = 4.0 / 3 \approx 1.333\,\text{V}$." />
-
-<StepCheck client:load lang="it" mode="choice" prompt="In quale punto della caratteristica statica la corrente assorbita da $V_{DD}$ verso massa raggiunge il picco massimo $I_{peak}$?" options={["A $v_{in} = 0\\,\\text{V}$, quando il PMOS è in triodo", "A $v_{in} = V_M$, quando sia $M_n$ sia $M_p$ sono accesi in saturazione", "A $v_{in} = V_{DD}$, quando l'NMOS è in triodo"]} correctIndex={1} explanation="Agli estremi ($0\,\text{V}$ e $V_{DD}$) uno dei due transistori è interdetto ($i_D = 0$). Il picco di corrente diretta tra $V_{DD}$ e massa si verifica al punto di commutazione $v_{in} = V_M$, dove entrambi conducono in saturazione." />
+<StepCheck client:load lang="it" mode="choice" prompt="Quali sono le equazioni delle due rette di confine nel piano $(v_{in}, v_{out})$ e in quale punto scorre la massima corrente tra $V_{DD}$ e massa?" options={["$v_{out} = v_{in} + |V_{tp}|$ (confine PMOS) e $v_{out} = v_{in} - V_{tn}$ (confine NMOS); picco di corrente in $v_{in} = V_M$ (Regione C)", "$v_{out} = V_{DD} - v_{in}$ per entrambi i transistori; picco di corrente a $v_{in} = 0\\,\\text{V}$", "$v_{out} = v_{in} - |V_{tp}|$ per il PMOS e $v_{out} = v_{in} + V_{tn}$ per l'NMOS"]} correctIndex={0} explanation="Per il PMOS $v_{SDp} \ge v_{SGp} - |V_{tp}| \iff v_{out} \le v_{in} + |V_{tp}|$; per l'NMOS $v_{DSn} \ge v_{GSn} - V_{tn} \iff v_{out} \ge v_{in} - V_{tn}$. Nella fascia centrale (Regione C) entrambi sono in saturazione e la corrente tra $V_{DD}$ e massa tocca il picco a $v_{in} = V_M$." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. **Calcolo di $V_M$:** uguagliando le correnti di saturazione di $M_n$ ed $M_p$ a $v_{in} = v_{out} = V_M$, si introduce $r = \sqrt{K_n / K_p} = \sqrt{4} = 2$:
-
-$$
-V_M = \frac{V_{DD} - |V_{tp}| + r\,V_{tn}}{1 + r} = \frac{3.3 - 0.7 + 2 \times 0.7}{1 + 2} = \frac{4.0}{3} \approx 1.33\,\text{V}
-$$
-
-   Come atteso, essendo l'NMOS quattro volte più forte del PMOS, $V_M$ si sposta al di sotto di $V_{DD}/2 = 1.65\,\text{V}$.
-
-2. **Picco di corrente di cortocircuito:** a riposo ($v_{in} = 0$ o $v_{in} = V_{DD}$) un transistore è sempre spento e la corrente è nulla. Durante la commutazione, invece, nella fascia $[V_{tn}, V_{DD} - |V_{tp}|]$ entrambi conducono, raggiungendo la corrente massima esattamente a $v_{in} = V_M$ (Regione C, entrambi in saturazione), pari a $I_{peak} = \frac{1}{2} K_n (V_M - V_{tn})^2$.
+1. **Rette di confine sulla VTC:**
+   * **NMOS in saturazione** se $v_{DSn} \ge v_{GSn} - V_{tn} \iff v_{out} \ge v_{in} - V_{tn}$ (regione **al di sopra** della retta $v_{out} = v_{in} - 0.7\,\text{V}$).
+   * **PMOS in saturazione** se $v_{SDp} \ge v_{SGp} - |V_{tp}| \iff V_{DD} - v_{out} \ge V_{DD} - v_{in} - |V_{tp}| \iff v_{out} \le v_{in} + |V_{tp}|$ (regione **al di sotto** della retta $v_{out} = v_{in} + 0.7\,\text{V}$).
+2. **Picco di corrente tra $V_{DD}$ e massa:** agli estremi ($0\,\text{V}$ e $V_{DD}$) uno dei due transistori è interdetto ($i_D = 0$). Nella fascia compresa tra le due rette (Regione C attorno a $v_{in} = V_M$) entrambi i MOSFET sono in saturazione e conducono simultaneamente, dando il picco massimo di corrente in $v_{in} = V_M$.
 
 </details>
 
