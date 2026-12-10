@@ -16,29 +16,29 @@ Le porte logiche combinatorie del [Capitolo 20](/dynamic-courses/elettronica/05-
 
 Tutta la logica sequenziale statica poggia su un'idea semplice: chiudere due stadi invertenti in un **anello a retroazione positiva** che possiede due stati di equilibrio stabili (`0` e `1`). Partendo da questo anello elementare si aggiungono prima ingressi di scrittura asincroni (**Latch SR**), poi la sincronizzazione su clock e l'eliminazione degli stati proibiti (**Flip-Flop JK, T e D**), superando il fenomeno del *race-around* tramite architetture **Master-Slave** e **Edge-Triggered ($\Delta\tau$)**, mattoni base per tutti i quattro tipi di **registri a scorrimento** e i **contatori asincroni a fronte negativo (NET)**.
 
-<Divider label="1 · Anello Bistabile e Latch SR" />
+<Divider label="1 · Latch SR" />
 
-### Bistabilità per Retroazione Positiva e Comando Asincrono
+### Bistabilità e Comando Asincrono
 
 Una cella di memoria statica elementare nasce chiudendo due stadi invertenti in un **anello a retroazione positiva**: sovrapponendo le loro curve VTC emergono due punti di equilibrio stabili agli estremi (`0`/`1` e `1`/`0`, dove il guadagno d'anello è minore di $1$) e un punto centrale instabile (metastabile) a $V_M$.
 
 Sostituendo i due Inverter con due porte NOR (o NAND) si aggiungono gli ingressi asincroni di scrittura **Set ($S$)** e **Reset ($R$)** per forzare l'anello nello stato `1` o `0` e mantenerlo in **Hold** ($S=R=0$). Se però si attivano simultaneamente entrambi i comandi ($S=R=1$ nel Latch NOR), entrambe le uscite vengono forzate allo stesso livello perdendo la complementarità, e al rilascio contemporaneo il circuito può evolvere in modo indeterminato o entrare in metastabilità.
 
-### Teoria — Bistabilità, Metastabilità e Latch SR
+### Teoria — Bistabilità e Latch SR
 
 <figure id="fig-sr-latch" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-sr-latch.svg" alt="Elementi bistabili fondamentali: (a) anello bistabile a due Inverter in cascata; (b) Latch SR a porte NOR; (c) Latch overlineSoverlineR a porte NAND." />
   <figcaption>Elementi bistabili fondamentali: (a) anello bistabile a due Inverter in cascata; (b) Latch SR a porte NOR; (c) Latch $\overline{S}\overline{R}$ a porte NAND.</figcaption>
 </figure>
 
-#### Anello Bistabile e Metastabilità
+#### Anello Bistabile
 
 Colleghiamo in anello chiuso due Inverter CMOS identici ([la figura](#fig-sr-latch)a), imponendo che l'uscita del primo alimenti l'ingresso del secondo ($V_{out1} = V_{in2}$) e l'uscita del secondo ritorni all'ingresso del primo ($V_{out2} = V_{in1}$). Sovrapponendo le due transcaratteristiche statiche (VTC, studiate nel [Capitolo 19](/dynamic-courses/elettronica/05-logica-cmos/19-invertitore-cmos/)) compaiono **tre punti di equilibrio**:
 
 - **Due stati stabili agli estremi (`0`/`1` e `1`/`0`):** quando $Q = 0\,\text{V}$ e $\overline{Q} = V_{DD}$ (o viceversa), entrambi gli Inverter lavorano nelle regioni piatte della VTC, dove il guadagno di tensione in modulo è molto minore di $1$. Se un piccolo disturbo altera leggermente una tensione, l'anello attenua la perturbazione e riporta subito il nodo al valore originario.
 - **Un punto instabile (metastabile) al centro ($V_M$):** quando entrambi i nodi valgono esattamente la soglia logica $V_{in1} = V_{in2} = V_M$, i due Inverter sono entrambi in saturazione con guadagno elevato ($|A_v| \gg 1$), per cui il guadagno d'anello supera $1$. Qualsiasi minima fluttuazione termica viene amplificata in modo rigenerativo dalla retroazione positiva, portando rapidamente il circuito verso uno dei due stati stabili.
 
-#### Latch SR a Porte NOR e NAND
+#### Latch SR NOR e NAND
 
 L'anello a due Inverter trattiene un bit, ma non offre alcun terminale per cambiarlo dall'esterno. Per rendere il circuito scrivibile si sostituiscono i due Inverter con due porte **NOR** (**Latch SR** attivo alto, [la figura](#fig-sr-latch)b) oppure con due porte **NAND** (**Latch $\overline{S}\overline{R}$** attivo basso, [la figura](#fig-sr-latch)c):
 
@@ -54,15 +54,15 @@ L'anello a due Inverter trattiene un bit, ma non offre alcun terminale per cambi
 
 <StepCheck client:load lang="it" mode="choice" prompt="In un anello bistabile formato da due Inverter CMOS, perché il punto di equilibrio centrale $V_{in1} = V_{in2} = V_M$ è detto metastabile?" options={["Perché in $V_M$ entrambi gli Inverter sono in saturazione con guadagno d'anello maggiore di $1$, quindi ogni minimo disturbo fa divergere l'uscita verso `0` o `1`", "Perché a $V_M$ i due transistori sono entrambi spenti", "Perché la retroazione negativa blocca il circuito a metà tensione"]} correctIndex={0} explanation="Nel punto $V_M$ entrambi gli Inverter lavorano nella regione di massimo guadagno: la retroazione positiva amplifica qualunque rumore e spinge il circuito in uno dei due stati stabili." />
 
-<Divider label="2 · Latch Sincronizzati e Flip-Flop JK, T e D" />
+<Divider label="2 · Flip-Flop JK, T e D" />
 
-### Sincronizzazione su Clock e Problema del Race-Around
+### Clock e Race-Around
 
 Poiché il Latch SR reagisce istantaneamente a ogni variazione di $S$ o $R$, nei sistemi complessi si filtrano gli ingressi con un segnale di **clock ($CLK$)** e si elimina lo stato proibito riportando le uscite $Q$ e $\overline{Q}$ in retroazione sulle porte d'ingresso (**Flip-Flop JK**), oppure riducendo il comando a un solo bit (**Flip-Flop D** e **T**).
 
 Tuttavia, finché un elemento resta abilitato sull'intero livello alto del clock ($CLK = 1$), la modalità di inversione continua ($J = K = 1$) genera il **race-around**: non appena l'uscita commuta dopo il ritardo interno $t_p$, il nuovo valore rientra in retroazione provocando commutazioni ripetute finché $CLK$ resta alto. Garantire una sola transizione per ciclo richiede dispositivi sensibili esclusivamente al **fronte** di clock (*edge-triggered*).
 
-### Teoria — Dal Gated SR ai Flip-Flop JK, T e D
+### Teoria — Flip-Flop JK, T e D
 
 <figure id="fig-gated-sr-jk-ff" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-gated-sr-jk-ff.svg" alt="Celle sequenziali sincronizzate: (a) Gated SR Latch con ingresso di abilitazione CLK; (b) Flip-Flop JK; (c) conversione in Flip-Flop T e D." />
@@ -76,7 +76,7 @@ Aggiungendo due porte AND davanti a un Latch SR a porte NOR ([la figura](#fig-ga
 - Quando $CLK = 0$, entrambe le AND forniscono `0` al latch interno, che resta bloccato nello stato di **Hold** indipendentemente da ciò che accade su $S$ e $R$.
 - Quando $CLK = 1$, i segnali $S$ e $R$ passano e comandano il latch come di consueto. Tuttavia, il limite dello stato proibito rimane: se $S = R = 1$ mentre $CLK = 1$, le uscite vanno entrambe a `0`.
 
-#### Flip-Flop JK e Problema del Race-Around
+#### Flip-Flop JK e Race-Around
 
 Per eliminare lo stato proibito si riportano le uscite $\overline{Q}$ e $Q$ in retroazione sugli ingressi delle due AND ([la figura](#fig-gated-sr-jk-ff)b), rinominando gli ingressi in **$J$** (*Set*) e **$K$** (*Reset*):
 
@@ -85,7 +85,7 @@ Per eliminare lo stato proibito si riportano le uscite $\overline{Q}$ e $Q$ in r
 
 Se però il Flip-Flop JK è **abilitato sul livello** ($CLK = 1$), la modalità *Toggle* ($J = K = 1$) genera il fenomeno del **race-around**: non appena $Q$ commuta dopo il ritardo interno di propagazione $t_p$ della cella, i nuovi valori invertiti di $Q$ e $\overline{Q}$ tornano indietro sulle AND d'ingresso mentre $CLK$ è ancora a `1`. La cella commuta quindi una seconda volta, poi una terza e così via ($0 \to 1 \to 0 \to 1 \dots$) per tutta la durata dell'impulso di clock ($t_{\text{impulso}} > t_p$), rendendo imprevedibile lo stato finale alla chiusura di $CLK$. Per eliminare il *race-around* è indispensabile che l'elemento sia sensibile soltanto al **fronte** del clock (*edge-triggered*).
 
-#### Flip-Flop T e Flip-Flop D
+#### Flip-Flop T e D
 
 Dal Flip-Flop JK si ricavano due varianti di uso universale ([la figura](#fig-gated-sr-jk-ff)c):
 
@@ -94,16 +94,16 @@ Dal Flip-Flop JK si ricavano due varianti di uso universale ([la figura](#fig-ga
 
 <StepCheck client:load lang="it" mode="choice" prompt="In che modo il Flip-Flop JK elimina lo stato proibito del Latch SR e perché, se pilotato sul livello $CLK=1$, soffre di race-around quando $J=K=1$?" options={["Riportando $Q$ e $\\overline{Q}$ in retroazione sulle porte d'ingresso: solo un ramo è attivo alla volta, ma se $CLK=1$ dura più del ritardo interno l'uscita invertita rientra in retroazione generando commutazioni multiple", "Sostituendo le porte NOR con condensatori che si scaricano dopo un ciclo", "Collegando $J$ e $K$ direttamente a massa durante la lettura"]} correctIndex={0} explanation="La retroazione di $Q$ e $\overline{Q}$ trasforma $(1,1)$ nell'operazione di Toggle, ma in una cella sensibile al livello la nuova uscita rientra subito negli ingressi causando oscillazioni finché $CLK=1$." />
 
-<Divider label="3 · Architetture Master-Slave ed Edge-Triggered (Δτ)" />
+<Divider label="3 · Master-Slave ed Edge-Triggered" />
 
-### Isolamento sul Fronte contro il Race-Around
+### Isolamento sul Fronte
 
 Per impedire al Flip-Flop JK (o SR) di commutare più volte durante un impulso di clock ampio ($t_{\text{impulso}} > t_p$), esistono due soluzioni circuitali classiche basate su porte logiche ([la figura](#fig-ms-et-jk-ff)):
 
 1. **Architettura Master-Slave ([la figura](#fig-ms-et-jk-ff)a):** collega in cascata due stadi *Gated SR* pilotati da segnali di clock complementari ($CLK$ sul **Master**, $\overline{CLK}$ sullo **Slave**), riportando le uscite finali $Q$ e $\overline{Q}$ dello Slave in retroazione sulle porte AND d'ingresso del Master. Quando $CLK = 1$, il Master campiona gli ingressi $(J, K)$ ma lo Slave è isolato e mantiene fermo $Q$; sul **fronte di discesa** ($CLK: 1 \to 0$) il Master si congela e lo Slave si apre trasferendo il bit su $Q$. Poiché Master e Slave non sono mai trasparenti insieme, l'uscita finale può commutare **una sola volta per ciclo** evitando il *race-around*.
 2. **Architettura Edge-Triggered a impulso $\Delta\tau$ ([la figura](#fig-ms-et-jk-ff)b):** interpone sull'ingresso di clock una rete logica a ritardo differenziale (es. $CLK$ e $\overline{CLK}$ ritardato di $\Delta\tau$ in una porta AND/NAND) che genera un impulso strettissimo di durata $\Delta\tau < t_p$ esclusivamente in corrispondenza del **fronte di salita (PET, *Positive Edge-Triggered*)** oppure del **fronte di discesa (NET, *Negative Edge-Triggered*)**. Abilitando le porte d'ingresso solo durante questa finestra brevissima, le uscite $Q, \overline{Q}$ non fanno in tempo a ripropagarsi indietro prima della chiusura dell'impulso. *(Occorre però che $\Delta\tau$ sia abbastanza largo da consentire la commutazione interna, ma sempre minore del ritardo di retroazione.)*
 
-### Teoria — Funzionamento Master-Slave ed Edge-Triggered
+### Teoria — Master-Slave ed Edge-Triggered
 
 <figure id="fig-ms-et-jk-ff" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-ms-et-jk-ff.svg" alt="Soluzioni contro il race-around nel Flip-Flop JK: (a) architettura Master-Slave SR/JK; (b) architettura Edge-Triggered a finestra di impulso Delta tau (PET/NET)." />
@@ -117,22 +117,22 @@ Confrontando le tre famiglie sincrone di Flip-Flop JK per uno stesso segnale di 
 
 <StepCheck client:load lang="it" mode="choice" prompt="In che modo un Flip-Flop JK Master-Slave elimina il fenomeno del race-around durante la modalità Toggle ($J=K=1$)?" options={["Master e Slave ricevono rispettivamente $CLK$ e $\\overline{CLK}$ (mai trasparenti nello stesso istante): la nuova uscita $Q$ dello Slave si aggiorna solo quando $CLK$ scende a `0` e il Master è già isolato", "Eliminando completamente la retroazione tra uscita $Q$ e ingressi $J, K$", "Mantenendo aperto il percorso tra ingresso e uscita durante tutto $CLK = 1$"]} correctIndex={0} explanation="Finché $CLK=1$ solo il Master risponde agli ingressi mentre lo Slave resta bloccato; sul fronte $1 \to 0$ il Master si chiude prima che lo Slave aggiorni $Q$, impedendo alla variazione di rientrare nel ciclo stesso." />
 
-<Divider label="4 · Shift Register e Contatori Asincroni (NET)" />
+<Divider label="4 · Shift Register e Contatori" />
 
-### Architetture dei Registri e Regola del Fronte Negativo nei Contatori
+### Registri e Contatori NET
 
 Un **registro** memorizza una parola binaria di $n$ bit affiancando $n$ Flip-Flop D e si classifica in quattro configurazioni in base all'accesso in scrittura e lettura (**PI-PO**, **SI-SO**, **SI-PO**, **PI-SO**): per risparmiare piedini verso l'esterno del chip si ricorre all'accesso seriale, scambiando un singolo ciclo parallelo con $n$ cicli di clock consecutivi (e usando **Multiplexer 2:1** per caricare in parallelo e poi far scorrere i bit in serie nella configurazione **PI-SO**).
 
 In un **contatore asincrono (*Ripple Counter*)**, $n$ **Flip-Flop T** (ottenuti da JK **Negative Edge-Triggered — NET** con $J = K = 1$) vengono posti in cascata collegando l'uscita $Q_i$ di ciascuno stadio direttamente all'ingresso di clock dello stadio successivo. È fondamentale usare dispositivi sensibili al **fronte di discesa (NET)**: poiché $Q_i$ commuta sul fronte $1 \to 0$ dello stadio precedente, la sequenza binaria $(Q_{n-1}\dots Q_1 Q_0)$ avanza correttamente in senso crescente (`000 -> 001 -> 010 -> ...`), dividendo la frequenza di ingresso per $2^n$.
 
-### Teoria — Quattro Tipi di Shift Register e Contatori Asincroni NET
+### Teoria — Shift Register e Contatori NET
 
 <figure id="fig-shift-register-counter" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-shift-register-counter.svg" alt="Architetture sequenziali a cascata: (a) Shift Register PI-SO con Multiplexer 2:1 di selezione Load/Shift; (b) Ripple Counter binario a 3 bit con Flip-Flop T Negative Edge-Triggered (NET) e diagramma temporale." />
   <figcaption>Applicazioni sequenziali a cascata: (a) *Shift Register* PI–SO con Multiplexer 2:1 (*Load/Shift*); (b) *Ripple Counter* a 3 bit con Flip-Flop T *Negative Edge-Triggered* (NET) e relative forme d'onda.</figcaption>
 </figure>
 
-#### I Quattro Tipi di *Shift Register* (Registri a Scorrimento)
+#### Quattro Tipi di Shift Register
 
 Per immagazzinare una parola di $n$ bit (tipicamente $8, 16, 32, 64$ bit) servono $n$ Flip-Flop D (tutti pilotati dallo stesso clock comune). In base a come i dati vengono scritti e letti si distinguono quattro architetture:
 
@@ -141,7 +141,7 @@ Per immagazzinare una parola di $n$ bit (tipicamente $8, 16, 32, 64$ bit) servon
 3. **SI–PO (*Serial Input – Parallel Output*):** i bit entrano serialmente uno per ciclo di clock lungo la catena ($Q_i \to D_{i+1}$), ma tutte le uscite parallele $(Q_{n-1}\dots Q_0)$ vengono lette contemporaneamente (conversione seriale-parallelo).
 4. **PI–SO (*Parallel Input – Serial Output*, [la figura](#fig-shift-register-counter)a):** richiede di poter collegare gli ingressi $D_i$ sia al bus parallelo di carico sia all'uscita $Q_{i+1}$ dello stadio precedente per lo scorrimento. Ciò si realizza interponendo davanti a ogni Flip-Flop un **Multiplexer 2:1** ($y = a \cdot sel + b \cdot \overline{sel}$) comandato dal segnale *Load/Shift*: quando *Load* è attivo, tutti i bit vengono caricati in parallelo in $1$ colpo di clock; commutando in *Shift*, i bit scorrono fuori in serie sull'uscita finale nei successivi $n$ cicli. *(Nota: lo scorrimento di $1$ bit equivale aritmeticamente a moltiplicare o dividere per $2$ in binario.)*
 
-#### Contatore Asincrono (*Ripple Counter*) con Flip-Flop T (NET)
+#### Contatore Asincrono NET
 
 Un **contatore binario asincrono** a $n$ bit ([la figura](#fig-shift-register-counter)b) collega $n$ **Flip-Flop JK Negative Edge-Triggered (NET)** in configurazione *Toggle* ($J = K = T = 1$):
 

@@ -14,9 +14,9 @@ import StepCheck from "@components/StepCheck.tsx";
 
 Un Flip-Flop D del [Capitolo 22](/dynamic-courses/elettronica/06-sequenziali-memorie/22-circuiti-sequenziali/) richiede circa venti transistori per memorizzare un singolo bit: per integrare megabyte o gigabyte servono celle compatte da $1$ a $6$ transistori disposte in **matrici bidimensionali** $2^N \times 2^M$. Tutte le memorie si dividono in **volatili (RAM)**—suddivise in **SRAM** (statica, velocissima) e **DRAM** (dinamica, compatta ma soggetta a *refresh*)—e **non volatili (NVM)**, che comprendono **Mask ROM**, **EPROM / EEPROM** e **Flash**.
 
-<Divider label="1 · Organizzazione a Matrice e Classificazione" />
+<Divider label="1 · Organizzazione a Matrice" />
 
-### Riduzione delle Linee tramite Matrice $2^N \times 2^M$
+### Matrice $2^N \times 2^M$
 
 Disporre $2^{N+M}$ celle in una matrice bidimensionale ($N$ bit di riga, $M$ bit di colonna) riduce drasticamente il numero di linee fisiche necessarie da $2^{N+M}$ a $2^N + 2^M$, contenendo ingombro dei decodificatori e capacità parassite. Ogni cella è selezionata dall'incrocio tra una riga (**Word-Line**, $WL$) attivata dal *Row Decoder* e una colonna (**Bit-Line**, $BL$) instradata dal *Column Decoder* verso i **Sense Amplifier** (lettura) e i *Write Driver* (scrittura).
 
@@ -27,15 +27,15 @@ Disporre $2^{N+M}$ celle in una matrice bidimensionale ($N$ bit di riga, $M$ bit
 
 <StepCheck client:load lang="it" mode="choice" prompt="Perché le memorie integrate sono organizzate in matrici bidimensionali $2^N \times 2^M$ anziché in un unico vettore lineare?" options={["Per ridurre drasticamente il numero di linee di selezione (da $2^{N+M}$ a $2^N + 2^M$) e contenere lunghezza e capacità parassite delle piste", "Per eliminare la necessità di un decodificatore di indirizzo", "Per rendere non volatili le celle SRAM e DRAM"]} correctIndex={0} explanation="Dividendo l'indirizzo in $N$ bit di riga e $M$ bit di colonna si riducono esponenzialmente le linee fisiche necessarie e si equilibrano capacità e ritardi di WL e BL." />
 
-<Divider label="2 · Memorie Volatili: SRAM 6T e DRAM 1T-1C" />
+<Divider label="2 · Memorie Volatili" />
 
-### Principio Condiviso e Differenza Chiave
+### Principio Condiviso e Differenza
 
 Entrambe le memorie RAM sono **volatili** (perdono i dati allo spegnimento) e accedono alle celle attraverso la matrice $(WL, BL)$, ma differiscono per il modo fisico in cui trattengono il bit: la **SRAM** usa un anello bistabile alimentato continuamente (nessun *refresh*, lettura non distruttiva), mentre la **DRAM** immagazzina il bit come carica elettrica su un condensatore che si scarica nel tempo (lettura distruttiva con *write-back* e *refresh* periodico).
 
-### Teoria — Cella SRAM 6T e Cella DRAM 1T-1C
+### Teoria — SRAM 6T e DRAM 1T-1C
 
-#### La Cella di Memoria a Sei Transistori (6-T) — SRAM
+#### Cella SRAM 6T
 
 <figure id="fig-sram-6t-schematic" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-sram-6t-schematic.svg" alt="Schema circuitale a transistori della cella di memoria SRAM a 6 transistori (6T) con linee differenziali BL e overlineBL." />
@@ -48,7 +48,7 @@ La cella **SRAM 6-T** ([la figura](#fig-sram-6t-schematic)) racchiude un **anell
 * **Lettura (non distruttiva):** si precaricano $BL$ e $\overline{BL}$ a $V_{DD}$ e si attiva $WL = V_{DD}$. Il ramo che memorizza `'0'` scarica leggermente la propria *Bit-Line*, e il *Sense Amplifier* differenziale rileva rapidamente lo sbilanciamento senza distruggere il bit (a condizione che i pull-down NMOS siano più forti degli access-transistor).
 * **Scrittura:** il *Write Driver* forza i due valori opposti su $BL$ e $\overline{BL}$ (es. $0$ e $V_{DD}$) e attiva $WL$, forzando il ribaltamento dell'anello bistabile.
 
-#### La Cella di Memoria a Un Transistore (1-T) — DRAM
+#### Cella DRAM 1T-1C
 
 <figure id="fig-dram-1t1c-schematic" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-dram-1t1c-schematic.svg" alt="Schema circuitale della cella DRAM 1T-1C e partitore capacitivo di lettura con la capacità parassita di Bit-Line C_BL." />
@@ -62,13 +62,13 @@ Per raggiungere densità altissime, la **DRAM 1T-1C** ([la figura](#fig-dram-1t1
 
 <StepCheck client:load lang="it" mode="choice" prompt="In una cella DRAM 1T-1C, qual è la differenza tra write-back e refresh?" options={["Il write-back ripristina la carica di $C_S$ subito dopo ogni lettura (perché il charge sharing è distruttivo); il refresh riscrive periodicamente tutte le righe per compensare il leakage anche a riposo", "Il write-back si esegue ogni 64 ms mentre il refresh avviene a ogni lettura", "Sono due nomi diversi per la precarica a $V_{DD}/2$"]} correctIndex={0} explanation="Il charge sharing distrugge il livello memorizzato durante la lettura, imponendo il write-back immediato; il leakage scarica $C_S$ nel tempo anche a riposo, imponendo il refresh periodico." />
 
-<Divider label="3 · Memorie Non Volatili: ROM, EPROM, EEPROM e Flash" />
+<Divider label="3 · Memorie Non Volatili" />
 
-### Principio Condiviso e Criterio di Programmazione
+### Programmazione Non Volatile
 
 Tutte le memorie non volatili (**NVM**) conservano i dati senza alimentazione e leggono le celle su matrice attivando una $WL$ per verificare se il transistore alla giunzione $(WL, BL)$ entra in conduzione (abbassando $BL$) o resta spento (lasciando $BL$ alta). Ciò che le distingue è come viene fissata o modificata la conduzione della cella: **Mask ROM** (fissa in fabbrica tramite maschera), **EPROM / EEPROM** e **Flash** (programmabili tramite carica intrappolata su un **Floating Gate**).
 
-### Teoria — Mask ROM, EPROM/EEPROM e Flash
+### Teoria — ROM, EPROM, EEPROM e Flash
 
 <figure id="fig-rom-nmos-matrix" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-rom-nmos-matrix.svg" alt="Porzione 2 times 2 di una memoria ROM a matrice NOR di transistori NMOS: la presenza del transistore all'intersezione (WL_i, BL_j) codifica uno 0 logico, mentre la sua assenza codifica un 1 logico." />
@@ -79,7 +79,7 @@ Tutte le memorie non volatili (**NVM**) conservano i dati senza alimentazione e 
 
 Nella **Mask ROM** ([la figura](#fig-rom-nmos-matrix)), la matrice usa normali transistori NMOS (gate su $WL$, source a massa, drain su $BL$) con un **PMOS di carico** in cima a ciascuna *Bit-Line* per mantenerla precaricata a `'1'` quando nessun NMOS conduce: dove il transistore è **presente** in maschera, l'attivazione di $WL$ tira $BL$ a `'0'`; dove è **assente**, $BL$ resta a `'1'`. Per risparmiare area di silicio nel layout, le righe adiacenti sono disposte **specchiate** così da **condividere una stessa linea di massa (GND)** tra due *Word-Line* vicine, dimezzando il numero di piste di massa necessarie. Il contenuto è permanente e non cancellabile.
 
-#### EPROM, EEPROM e Flash (*Floating Gate*)
+#### EPROM, EEPROM e Flash
 
 <figure id="fig-flash-floating-gate" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-flash-floating-gate.svg" alt="Sezione strutturale di una cella non volatile (EPROM/EEPROM/Flash) con transistore MOSFET a gate flottante (Floating Gate)." />

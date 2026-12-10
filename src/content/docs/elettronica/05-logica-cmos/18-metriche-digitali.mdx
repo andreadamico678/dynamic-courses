@@ -14,17 +14,17 @@ import StepCheck from "@components/StepCheck.tsx";
 
 Nel mondo digitale ragioniamo in termini di simboli discreti (`0` e `1`), ma dentro un circuito integrato i segnali sono pur sempre tensioni analogiche continue. Lungo le interconnessioni metalliche raccolgono disturbi elettrici, impiegano un tempo finito a caricare e scaricare le capacità dei nodi e dissipano energia a ogni commutazione. Per valutare in modo oggettivo se una famiglia logica è affidabile, rapida ed efficiente servono tre categorie di metriche: i **margini di rumore** ($NM_H, NM_L$) insieme a **fan-in** e **fan-out** per l'immunità e la connettività, i **ritardi di propagazione** ($t_p$) con la **frequenza massima** $f_{\max}$ per la velocità, e la **potenza dissipata** ($P_{tot}$) insieme alla figura di merito **PDP** per il compromesso tra energia e velocità.
 
-<Divider label="1 · Caratteristica VTC e Margini di Rumore" />
+<Divider label="1 · Margini di Rumore" />
 
-### Immunità ai Disturbi e Rigenerazione
+### Rigenerazione e Immunità ai Disturbi
 
 Una porta logica deve fare molto più che invertire o combinare bit ideali: deve **rigenerare** i segnali degradati. Anche se il collegamento verso lo stadio successivo raccoglie disturbi di tensione (accoppiamento capacitivo, cadute resistivo-induttive sulle alimentazioni), la porta ricevente deve riconoscere senza ambiguità il livello logico corretto e restituire in uscita un segnale prossimo ai valori nominali.
 
 Questo meccanismo richiede una caratteristica di trasferimento fortemente non lineare: finché il disturbo mantiene l'ingresso nelle regioni piatte della VTC, il guadagno differenziale in modulo resta inferiore all'unità ($\lvert dv_{out}/dv_{in}\rvert < 1$) e ogni stadio successivo attenua l'errore; se invece il disturbo spinge l'ingresso nella regione centrale di transizione ($\lvert dv_{out}/dv_{in}\rvert > 1$), la porta amplifica la perturbazione corrompendo l'informazione.
 
-### Teoria — Curva VTC, Rigenerazione del Segnale e Margini Statici
+### Teoria — Curva VTC e Margini Statici
 
-#### I Cinque Livelli Critici della VTC
+#### Livelli Critici della VTC
 
 La **caratteristica statica di trasferimento** (**VTC**, *Voltage Transfer Characteristic*) rappresenta la tensione di uscita $v_{out} = f(v_{in})$ misurata a regime stazionario, cioè dopo che tutti i transitori di carica e scarica si sono esauriti. Su una curva invertente tipica ([la figura](#fig-digital-vtc)) si individuano cinque livelli fondamentali:
 
@@ -43,7 +43,7 @@ $$
   <figcaption>Caratteristica di trasferimento di tensione (VTC) di un Inverter con identificazione dei quattro punti critici a pendenza differenziale unitaria.</figcaption>
 </figure>
 
-#### Principio di Rigenerazione del Segnale
+#### Rigenerazione del Segnale
 
 Perché scegliere proprio la pendenza unitaria $-1$ per definire $V_{IL}$ e $V_{IH}$? La risposta risiede nel meccanismo di propagazione di una piccola perturbazione $\Delta v_{in}$ sovrapposta al segnale d'ingresso. Linearizzando la VTC attorno al punto di lavoro, la variazione prodotta in uscita dalla prima porta vale:
 
@@ -79,17 +79,17 @@ Accanto ai margini di tensione, ogni famiglia logica si caratterizza anche per c
   <figcaption>Definizione geometrica dei margini di rumore alto ($NM_H$) e basso ($NM_L$) nell'interconnessione tra due stadi logici.</figcaption>
 </figure>
 
-<Divider label="2 · Ritardi di Propagazione e Modello RC" />
+<Divider label="2 · Ritardi di Propagazione" />
 
-### Velocità di Commutazione e Capacità di Carico
+### Velocità e Capacità di Carico
 
 La tensione di un nodo digitale non può cambiare istantaneamente, perché ogni nodo accumula carica elettrica sulla propria capacità complessiva verso massa $C_L$ (capacità di drain dei transistori che pilotano il nodo, capacità della pista metallica e capacità di gate delle porte a valle). La rapidità di commutazione è fissata dal compromesso tra carica da spostare e corrente erogabile dai transistori.
 
 Riducendo ogni transistore acceso alla sua resistenza equivalente di canale ($R_n$ per l'NMOS, $R_p$ per il PMOS), la commutazione si riconduce a un transitorio RC del primo ordine: capacità $C_L$ elevate o resistenze di canale alte allungano i fronti, mentre ridurre la tensione di alimentazione $V_{DD}$ vicino alla soglia $V_{th}$ contrae l'overdrive e aumenta $R_n, R_p$, rallentando sensibilmente la porta.
 
-### Teoria — Metriche Temporali e Modello RC Equivalente
+### Teoria — Metriche Temporali e Modello RC
 
-#### Definizioni di Salita, Discesa e Propagazione
+#### Salita, Discesa e Propagazione
 
 Per misurare la risposta dinamica nel tempo di una porta digitale si utilizzano quattro parametri standard ([la figura](#fig-timing-metrics)):
 
@@ -106,7 +106,7 @@ $$
   <figcaption>Definizione delle metriche temporali dinamiche: ritardi di propagazione $t_{pHL}$ e $t_{pLH}$, tempo di salita $t_r$ e tempo di discesa $t_f$.</figcaption>
 </figure>
 
-#### Modello a Interruttore RC Equivalente
+#### Interruttore RC Equivalente
 
 Integrare esattamente le equazioni non lineari del MOSFET durante una commutazione è scomodo per l'analisi rapida. Per ottenere formule analitiche chiare si adotta il **modello a interruttore RC** ([la figura](#fig-cmos-rc-switch-model)): ciascun transistore acceso con tensione di gate piena ($V_{GS} = V_{DD}$ per l'NMOS, $V_{SG} = V_{DD}$ per il PMOS) viene sostituito da una resistenza equivalente costante pari alla sua resistenza di canale in regione lineare (ricavata dalle [caratteristiche statiche del MOSFET](/dynamic-courses/elettronica/02-transistori-mos/06-caratteristiche-corrente/)):
 
@@ -121,7 +121,7 @@ Questa espressione mette in luce un legame critico: se $V_{DD}$ viene ridotta av
   <figcaption>Modello equivalente a interruttore RC dell'Inverter CMOS durante (a) la transizione alto-basso attraverso $R_n$ e (b) la transizione basso-alto attraverso $R_p$.</figcaption>
 </figure>
 
-#### Derivazione di $t_p$ e Frequenza Massima $f_{\max}$
+#### Ritardo $t_p$ e Frequenza $f_{\max}$
 
 Considerando un gradino ideale in ingresso che commuta istantaneamente, l'uscita si comporta come un semplice circuito RC del primo ordine caricato su $C_L$:
 
@@ -149,7 +149,7 @@ Nei sistemi reali si opera a frequenze $10\text{--}20$ volte inferiori a $f_{\ma
 
 <StepCheck client:load lang="it" mode="choice" prompt="Nel modello RC di una porta CMOS, perché ridurre troppo $V_{DD}$ verso la tensione di soglia rallenta bruscamente il ritardo di propagazione $t_p$ e riduce $f_{\max}$?" options={["Perché $C_L$ aumenta in modo quadratico al calare di $V_{DD}$", "Perché l'overdrive $(V_{DD} - V_{th})$ diminuisce, facendo salire le resistenze equivalenti $R_n$ ed $R_p$", "Perché il fattore $\\ln(2) \\approx 0.69$ cresce al diminuire della tensione"]} correctIndex={1} explanation="Poiché $R_n = [K_n(V_{DD} - V_{tn})]^{-1}$ e $R_p = [K_p(V_{DD} - |V_{tp}|)]^{-1}$, avvicinare $V_{DD}$ alla soglia riduce il denominatore e fa crescere rapidamente le resistenze equivalenti dei transistori." />
 
-<Divider label="3 · Dissipazione di Potenza e Prodotto Potenza-Ritardo (PDP)" />
+<Divider label="3 · Potenza e PDP" />
 
 ### Costo Energetico delle Commutazioni
 
@@ -157,7 +157,7 @@ In regime stazionario (`0` o `1` costante), una porta CMOS complementare interro
 
 A ogni transizione completa ($0 \to 1 \to 0$), l'alimentazione trasferisce la carica $Q = C_L V_{DD}$ caricando la capacità di carico (metà energia immagazzinata in $C_L$ e metà dissipata sul ramo PMOS) per poi scaricarla a massa sul ramo NMOS. Poiché questa energia per ciclo cresce quadraticamente con $V_{DD}$ e linearmente con la frequenza di clock, la gestione termica dei microprocessori dipende criticamente dalla riduzione della tensione di alimentazione.
 
-### Teoria — Componenti di Potenza e Figure di Merito
+### Teoria — Potenza e Figure di Merito
 
 La potenza complessiva dissipata da una porta CMOS è la somma di tre contributi fisicamente distinti:
 
@@ -165,7 +165,7 @@ $$
 P_{tot} = P_{dyn} + P_{sc} + P_{stat}
 $$
 
-#### Potenza Dinamica di Commutazione ($P_{dyn}$)
+#### Potenza Dinamica ($P_{dyn}$)
 
 La potenza dinamica rappresenta la quota dominante durante l'elaborazione attiva dei segnali. Seguiamo il bilancio energetico di un singolo ciclo completo di carica e scarica ($0 \to 1 \to 0$) della capacità di carico $C_L$:
 
@@ -192,7 +192,7 @@ Poiché l'energia di commutazione dipende dal **quadrato** di $V_{DD}$ e non dal
 
 </Callout>
 
-#### Potenza Statica ($P_{stat}$) e Prodotto Potenza-Ritardo ($\text{PDP}$)
+#### Potenza Statica e PDP
 
 Accanto alla carica di $C_L$ compaiono due contributi secondari: durante i fronti non nulli una breve **potenza di cortocircuito** ($P_{sc}$) scorre quando NMOS e PMOS conducono insieme, mentre negli stati stazionari le correnti residue di perdita (*leakage*, $I_{OL}$ in stato basso e $I_{OH}$ in stato alto) determinano la **potenza statica**:
 
