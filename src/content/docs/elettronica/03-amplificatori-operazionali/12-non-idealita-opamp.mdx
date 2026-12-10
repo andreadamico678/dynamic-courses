@@ -12,11 +12,10 @@ import StepCheck from "@components/StepCheck.tsx";
 
 ## Introduzione
 
-Il modello ideale del [Capitolo 10](/dynamic-courses/elettronica/03-amplificatori-operazionali/10-opamp-ideale/) funziona con grande precisione a basse frequenze e per piccoli segnali, ma ogni circuito integrato reale presenta limiti fisici inevitabili. Assumendo di poter studiare ciascuna non-idealità separatamente mentre le altre restano ideali, i limiti di un Op-Amp reale si raggruppano in tre famiglie:
+Il modello ideale del [Capitolo 10](/dynamic-courses/elettronica/03-amplificatori-operazionali/10-opamp-ideale/) funziona con grande precisione in continua e per piccoli segnali, ma ogni circuito integrato reale presenta limiti fisici inevitabili. Assumendo di poter studiare ciascuna non-idealità separatamente mentre le altre restano ideali, i limiti di un Op-Amp reale si dividono in due famiglie:
 
-* **Effetti del guadagno finito e impedenze reali:** il guadagno ad anello aperto $A_0$ è grande ma finito, la resistenza d'ingresso $R_{id}$ è finita e la resistenza d'uscita $R_o$ è diversa da zero; la retroazione negativa riduce l'errore di guadagno ($\text{FGE}$) e abbatte $R_{out}$ di un fattore $(1 + T)$.
-* **Errori statici in continua (DC) e modo comune:** asimmetrie nello stadio d'ingresso generano una **tensione di offset ($V_{OS}$)** (oltre a piccole correnti di polarizzazione), mentre la risposta residua ai segnali comuni è misurata dal **$\text{CMRR}$**.
-* **Limiti dinamici (frequenza e grande segnale):** un polo dominante fissa il **prodotto guadagno-banda ($\text{GBW}$)** per piccoli segnali, mentre per grandi segnali l'escursione massima e lo ***Slew-Rate* ($SR$)** limitano la velocità d'uscita.
+* **Errori statici (presenti già in DC e a bassa frequenza):** derivano da parametri interni finiti invece che infiniti/nulli (guadagno ad anello aperto $A_0$ finito, resistenza d'ingresso $R_{id}$ finita e resistenza d'uscita $R_o \neq 0$) e da asimmetrie costruttive dello stadio differenziale d'ingresso (tensione di offset $V_{OS}$ e reiezione imperfetta di modo comune $\text{CMRR}$).
+* **Errori dinamici (ad alta frequenza o a grande segnale):** capacità interne limitano la risposta lineare di piccolo segnale tramite il **prodotto guadagno-banda ($\text{GBW}$)** e la velocità massima d'uscita per grandi segnali tramite lo ***Slew-Rate* ($SR$)**; inoltre le tensioni di alimentazione fissano l'**escursione massima** d'uscita.
 
 <Divider label="1 · Guadagno Finito, FGE e Impedenze Reali" />
 
@@ -28,15 +27,21 @@ Quando si chiude l'anello di retroazione negativa con fattore di retroazione $\b
 
 ### Teoria — Anello Chiuso, Errore Frazionario e Resistenze Reali
 
-#### Formula Generale di Retroazione e Gain Error ($\text{FGE}$)
+#### Rete di Retroazione $\beta$, Guadagno d'Anello $T$ e Gain Error ($\text{FGE}$)
 
-In qualunque sistema a retroazione negativa descritto da un amplificatore ad anello aperto $A$ e una rete di retroazione $\beta$ ($v_d = v_i - \beta v_o$, $v_o = A v_d$), il guadagno ad anello chiuso vale:
+Per capire le formule con $\beta$, partiamo da cosa fa fisicamente il circuito quando chiudi l'Op-Amp in retroazione negativa:
+
+* **Cos'è la rete di retroazione ($\beta$):** è semplicemente il partitore resistivo ($R_1\text{--}R_2$) che preleva una frazione dell'uscita $v_o$ e la riporta sul morsetto invertente ($-$), così l'Op-Amp può confrontarla con il segnale d'ingresso. Il numero $\beta = \frac{R_1}{R_1 + R_2}$ (compreso tra $0$ e $1$) è proprio questa frazione di ritorno: ad esempio, se $\beta = 0.1$, sul morsetto $-$ torna il $10\%$ della tensione d'uscita.
+* **Il confronto in ingresso:** in un sistema a retroazione negativa con segnale d'ingresso $v_i$ sul morsetto $+$ e ritorno $\beta v_o$ sul morsetto $-$, l'Op-Amp vede ai suoi ingressi la differenza $v_d = v^+ - v^- = v_i - \beta v_o$, e la amplifica secondo la sua legge interna $v_o = A \, v_d$ (dove $A$ è il guadagno ad anello aperto reale finito, pari ad $A_0$ in DC).
+* **Perché il guadagno ideale vale $1/\beta$:** se $A \to \infty$, la differenza residua $v_d = v_o / A$ tende a zero, quindi $v_i \approx \beta v_o$, cioè $A_v^{\text{ideale}} = \frac{v_o}{v_i} = \frac{1}{\beta}$ (se riporti indietro il $10\%$ dell'uscita, l'Op-Amp deve moltiplicare l'ingresso per $1/0.1 = 10$ per pareggiare $v_i$).
+
+Quando invece $A$ è grande ma **finito**, sostituendo $v_d = v_i - \beta v_o$ dentro $v_o = A v_d$ si ricava $v_o (1 + \beta A) = A v_i$, da cui il guadagno reale ad anello chiuso:
 
 $$
 A_v = \frac{v_o}{v_i} = \frac{A}{1 + \beta A} = \frac{1}{\beta}\left(\frac{\beta A}{1 + \beta A}\right) = A_v^{\text{ideale}}\left(\frac{T}{1 + T}\right)
 $$
 
-dove $T = \beta A$ è il **guadagno d'anello** (*loop gain*, $T \gt 0$ per retroazione negativa). La differenza tra il guadagno ideale e quello reale è l'errore di guadagno (**Gain Error**, $\text{GE} = A_v^{\text{ideale}} - A_v = \frac{A_v^{\text{ideale}}}{1+T}$); dividendola per il guadagno ideale si definisce l'**errore frazionario di guadagno** (**Fractional Gain Error**, $\text{FGE}$):
+dove $T = \beta A$ è il **guadagno d'anello** (*loop gain*, $T \gt 0$ in retroazione negativa): misura quanto è "forte" la correzione dell'anello. Più $T$ è grande, più $\frac{T}{1+T}$ si avvicina a $1$ e l'errore sparisce. La differenza tra il guadagno ideale e quello reale è l'errore di guadagno (**Gain Error**, $\text{GE} = A_v^{\text{ideale}} - A_v = \frac{A_v^{\text{ideale}}}{1+T}$); dividendola per il guadagno ideale si ottiene l'errore relativo, cioè l'**errore frazionario di guadagno** (**Fractional Gain Error**, $\text{FGE}$):
 
 $$
 \text{FGE} = \frac{\text{GE}}{A_v^{\text{ideale}}} = \frac{1}{1 + T} \approx \frac{1}{T}
@@ -76,13 +81,15 @@ $$
 
 #### Resistenza d'Uscita Reale ($R_o \neq 0$) e Resistenza d'Ingresso Reale ($R_{id} \lt \infty$)
 
-* **Resistenza d'uscita $R_{out}$ ([la figura](#fig-opamp-real-io) a sinistra):** è indipendente dalla topologia perché si valuta spegnendo l'ingresso ($v_{in} = 0$). Applicando un generatore di prova $v_x$ sull'uscita, la corrente entrante si divide tra lo stadio d'uscita e il partitore di retroazione: $i_x = i_o + i_2$, con $i_2 = \frac{v_x}{R_1 + R_2}$. Sul morsetto invertente arriva $v_1 = \beta v_x$, per cui $v_d = -v_1 = -\beta v_x$ e la corrente nello stadio interno vale:
+Finora abbiamo supposto impedenze perfette, ma dentro un Op-Amp reale tra i morsetti $+$ e $-$ esiste una resistenza finita $R_{id}$ (non $\infty$) e in serie all'uscita esiste una resistenza interna $R_o$ (non $0$). Come le trasforma la retroazione negativa?
+
+* **Resistenza d'uscita $R_{out}$ ([la figura](#fig-opamp-real-io) a sinistra):** intuitivamente, se un carico assorbe corrente e cerca di far abbassare la tensione d'uscita $v_o$, il partitore $\beta$ riporta subito questo calo sul morsetto $-$ e l'Op-Amp spinge di più per compensarlo, rendendo l'uscita molto più "rigida" di quanto permetterebbe la sola $R_o$. Poiché $R_{out}$ si misura spegnendo il generatore d'ingresso ($v_{in} = 0$), il risultato è identico per invertente e non invertente. Applicando un generatore di prova $v_x$ sull'uscita, la corrente entrante si divide tra lo stadio d'uscita e il partitore di retroazione: $i_x = i_o + i_2$, con $i_2 = \frac{v_x}{R_1 + R_2}$. Sul morsetto invertente arriva $v_1 = \beta v_x$, per cui $v_d = -v_1 = -\beta v_x$ e la corrente nello stadio interno vale:
 
 $$
 i_o = \frac{v_x - A_0 v_d}{R_o} = \frac{v_x + \beta A_0 v_x}{R_o} = \frac{1 + T}{R_o} v_x
 $$
 
-Sommando le due conduttanze in parallelo $\frac{1}{R_{out}} = \frac{i_x}{v_x} = \frac{1 + T}{R_o} + \frac{1}{R_1 + R_2}$, e osservando che in pratica $R_o/(1+T) \ll (R_1 + R_2)$, si ottiene:
+Sommando le due conduttanze in parallelo $\frac{1}{R_{out}} = \frac{i_x}{v_x} = \frac{1 + T}{R_o} + \frac{1}{R_1 + R_2}$, e osservando che in pratica $R_o/(1+T) \ll (R_1 + R_2)$, si ottiene che la retroazione **divide** $R_o$ per $(1 + T)$:
 
 $$
 R_{out} = \frac{R_o}{1 + T} \parallel (R_1 + R_2) \approx \frac{R_o}{1 + T}
@@ -93,14 +100,14 @@ $$
   <figcaption>Valutazione delle impedenze reali: la retroazione riduce $R_o$ di un fattore $(1 + T)$ in uscita (sinistra) ed eleva $R_{id}$ dello stesso fattore $(1 + T)$ all'ingresso non invertente (destra).</figcaption>
 </figure>
 
-* **Resistenza d'ingresso $R_{in}$ (dipende dalla configurazione):**
-  * **Nello stadio invertente:** poiché tra $v^-$ e massa si trovano in parallelo $R_{id}$ e la resistenza riflessa di $R_2$ ridotta dall'effetto Miller ($R_2/(1+A_0)$), risulta:
+* **Resistenza d'ingresso $R_{in}$ (dipende da dove entra il segnale):**
+  * **Nello stadio invertente:** il segnale entra attraverso $R_1$ sul nodo $v^-$, che la retroazione tiene quasi fermo a $0\,\text{V}$ (massa virtuale). Tra $v^-$ e massa si trovano in parallelo $R_{id}$ e la resistenza $R_2$ vista ridotta dal guadagno ad anello aperto ($R_2/(1+A_0)$ per effetto Miller); poiché questo parallelo è piccolissimo rispetto a $R_1$, la sorgente vede praticamente solo $R_1$:
 
 $$
 R_{in} = R_1 + \left(\frac{R_2}{1 + A_0} \parallel R_{id}\right) \approx R_1
 $$
 
-  * **Nello stadio non invertente ([la figura](#fig-opamp-real-io) a destra):** la corrente di prova $i_x$ attraversa in serie $R_{id}$ e il parallelo $R_1 \parallel R_2$; tuttavia la retroazione mantiene $v_1 \approx \beta v_o$, riducendo $v_d = v_x / (1 + T)$ e quindi moltiplicando l'impedenza vista dalla sorgente proprio di $(1 + T)$:
+  * **Nello stadio non invertente ([la figura](#fig-opamp-real-io) a destra):** il segnale $v_x$ entra direttamente sul morsetto $+$, mentre la retroazione porta $v^-$ quasi uguale a $v^+$. Di conseguenza ai capi di $R_{id}$ cade solo la minuscola tensione differenziale $v_d = v_x / (1 + T)$: scorre quindi una corrente di ingresso $(1 + T)$ volte più piccola, e la resistenza vista dalla sorgente si **moltiplica** di un fattore $(1 + T)$:
 
 $$
 R_{in} = \left[ R_{id} + (R_1 \parallel R_2) \right](1 + \beta A_0) \approx R_{id}(1 + T)
@@ -121,7 +128,7 @@ $$
 
 ### Imperfezioni dello Stadio Differenziale d'Ingresso
 
-Le tolleranze costruttive tra i due transistori dello stadio differenziale d'ingresso producono errori in continua: principalmente la **tensione di offset** $V_{OS}$ (oltre a piccole correnti continue di polarizzazione $I_{B1}, I_{B2}$ e corrente di offset $I_{OS}$ che nei datasheet accompagnano la polarizzazione interna) e una reiezione imperfetta del segnale di modo comune (**$\text{CMRR}$**).
+Le tolleranze costruttive tra i due transistori dello stadio differenziale d'ingresso producono errori in continua: principalmente la **tensione di offset** $V_{OS}$ e una reiezione imperfetta del segnale di modo comune (**$\text{CMRR}$**).
 
 Poiché $V_{OS}$ ha natura statistica con segno incognito, la si modella come un generatore DC in serie a un ingresso e la si misura in retroazione negativa; per il $\text{CMRR}$ si scompongono due segnali generici nella loro differenza ($v_{id}$) e nella loro media ($v_{icm}$).
 
@@ -154,7 +161,7 @@ $$
 
 #### Segnali Differenziali, Modo Comune e $\text{CMRR}$
 
-Un amplificatore differenziale pilotato da due generiche tensioni $v_1$ (sul morsetto $-$) e $v_2$ (sul morsetto $+$) è lineare: invece di studiare $v_1$ e $v_2$ separatamente, conviene scomporli nella combinazione lineare di un **segnale differenziale** $v_{id}$ e di un **segnale di modo comune** $v_{icm}$ ([la figura](#fig-opamp-cmrr-decomp)):
+Un Op-Amp dovrebbe amplificare solo la *differenza* tra i due morsetti ($v_2 - v_1$) e ignorare qualsiasi tensione o disturbo uguale su entrambi (come un ronzio di rete captato allo stesso modo dai due fili). Per quantificare quanto riesce a farlo, conviene riscrivere due tensioni generiche $v_1$ (sul morsetto $-$) e $v_2$ (sul morsetto $+$) come somma di un **segnale differenziale** $v_{id}$ (la parte utile, opposta sui due ingressi) e di un **segnale di modo comune** $v_{icm}$ (la loro media, identica su entrambi, [la figura](#fig-opamp-cmrr-decomp)):
 
 $$
 v_{id} = v_2 - v_1, \qquad v_{icm} = \frac{v_1 + v_2}{2} \iff v_1 = v_{icm} - \frac{1}{2}v_{id}, \qquad v_2 = v_{icm} + \frac{1}{2}v_{id}
