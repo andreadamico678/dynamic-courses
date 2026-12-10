@@ -98,10 +98,7 @@ Dal Flip-Flop JK si ricavano due varianti di uso universale ([la figura](#fig-ga
 
 ### Isolamento sul Fronte
 
-Per impedire al Flip-Flop JK (o SR) di commutare più volte durante un impulso di clock ampio ($t_{\text{impulso}} > t_p$), esistono due soluzioni circuitali classiche basate su porte logiche ([la figura](#fig-ms-et-jk-ff)):
-
-1. **Architettura Master-Slave ([la figura](#fig-ms-et-jk-ff)a):** collega in cascata due stadi *Gated SR* pilotati da segnali di clock complementari ($CLK$ sul **Master**, $\overline{CLK}$ sullo **Slave**), riportando le uscite finali $Q$ e $\overline{Q}$ dello Slave in retroazione sulle porte AND d'ingresso del Master. Quando $CLK = 1$, il Master campiona gli ingressi $(J, K)$ ma lo Slave è isolato e mantiene fermo $Q$; sul **fronte di discesa** ($CLK: 1 \to 0$) il Master si congela e lo Slave si apre trasferendo il bit su $Q$. Poiché Master e Slave non sono mai trasparenti insieme, l'uscita finale può commutare **una sola volta per ciclo** evitando il *race-around*.
-2. **Architettura Edge-Triggered a impulso $\Delta\tau$ ([la figura](#fig-ms-et-jk-ff)b):** interpone sull'ingresso di clock una rete logica a ritardo differenziale (es. $CLK$ e $\overline{CLK}$ ritardato di $\Delta\tau$ in una porta AND/NAND) che genera un impulso strettissimo di durata $\Delta\tau < t_p$ esclusivamente in corrispondenza del **fronte di salita (PET, *Positive Edge-Triggered*)** oppure del **fronte di discesa (NET, *Negative Edge-Triggered*)**. Abilitando le porte d'ingresso solo durante questa finestra brevissima, le uscite $Q, \overline{Q}$ non fanno in tempo a ripropagarsi indietro prima della chiusura dell'impulso. *(Occorre però che $\Delta\tau$ sia abbastanza largo da consentire la commutazione interna, ma sempre minore del ritardo di retroazione.)*
+Per impedire al Flip-Flop JK (o SR) di commutare più volte durante un impulso di clock ampio ($t_{\text{impulso}} > t_p$), esistono due architetture sincrone: **Master-Slave** (due stadi in cascata pilotati in controfase) ed **Edge-Triggered** (abilitazione limitata a una stretta finestra $\Delta\tau$ sul fronte attivo).
 
 ### Teoria — Master-Slave ed Edge-Triggered
 
@@ -109,6 +106,9 @@ Per impedire al Flip-Flop JK (o SR) di commutare più volte durante un impulso d
   <img src="/dynamic-courses/diagrams/elettronica/fig-ms-et-jk-ff.svg" alt="Soluzioni contro il race-around nel Flip-Flop JK: (a) architettura Master-Slave SR/JK; (b) architettura Edge-Triggered a finestra di impulso Delta tau (PET/NET)." />
   <figcaption>Eliminazione del *race-around* nel Flip-Flop JK: (a) architettura Master-Slave e (b) principio *Edge-Triggered* con finestra stretta $\Delta\tau$.</figcaption>
 </figure>
+
+1. **Architettura Master-Slave ([la figura](#fig-ms-et-jk-ff)a):** collega in cascata due stadi *Gated SR* pilotati da segnali di clock complementari ($CLK$ sul **Master**, $\overline{CLK}$ sullo **Slave**), riportando le uscite finali $Q$ e $\overline{Q}$ dello Slave in retroazione sulle porte AND d'ingresso del Master. Quando $CLK = 1$, il Master campiona gli ingressi $(J, K)$ ma lo Slave è isolato e mantiene fermo $Q$; sul **fronte di discesa** ($CLK: 1 \to 0$) il Master si congela e lo Slave si apre trasferendo il bit su $Q$. Poiché Master e Slave non sono mai trasparenti insieme, l'uscita finale può commutare **una sola volta per ciclo** evitando il *race-around*.
+2. **Architettura Edge-Triggered a impulso $\Delta\tau$ ([la figura](#fig-ms-et-jk-ff)b):** interpone sull'ingresso di clock una rete logica a ritardo differenziale (es. $CLK$ e $\overline{CLK}$ ritardato di $\Delta\tau$ in una porta AND/NAND) che genera un impulso strettissimo di durata $\Delta\tau < t_p$ esclusivamente in corrispondenza del **fronte di salita (PET, *Positive Edge-Triggered*)** oppure del **fronte di discesa (NET, *Negative Edge-Triggered*)**. Abilitando le porte d'ingresso solo durante questa finestra brevissima, le uscite $Q, \overline{Q}$ non fanno in tempo a ripropagarsi indietro prima della chiusura dell'impulso ($\Delta\tau$ deve consentire la commutazione interna restando inferiore al ritardo di retroazione).
 
 Confrontando le tre famiglie sincrone di Flip-Flop JK per uno stesso segnale di ingresso:
 * **Master-Slave:** è sensibile al valore di $(J, K)$ presente mentre $CLK = 1$, ma aggiorna l'uscita $Q$ sul fronte $1 \to 0$.
@@ -121,9 +121,7 @@ Confrontando le tre famiglie sincrone di Flip-Flop JK per uno stesso segnale di 
 
 ### Registri e Contatori NET
 
-Un **registro** memorizza una parola binaria di $n$ bit affiancando $n$ Flip-Flop D e si classifica in quattro configurazioni in base all'accesso in scrittura e lettura (**PI-PO**, **SI-SO**, **SI-PO**, **PI-SO**): per risparmiare piedini verso l'esterno del chip si ricorre all'accesso seriale, scambiando un singolo ciclo parallelo con $n$ cicli di clock consecutivi (e usando **Multiplexer 2:1** per caricare in parallelo e poi far scorrere i bit in serie nella configurazione **PI-SO**).
-
-In un **contatore asincrono (*Ripple Counter*)**, $n$ **Flip-Flop T** (ottenuti da JK **Negative Edge-Triggered — NET** con $J = K = 1$) vengono posti in cascata collegando l'uscita $Q_i$ di ciascuno stadio direttamente all'ingresso di clock dello stadio successivo. È fondamentale usare dispositivi sensibili al **fronte di discesa (NET)**: poiché $Q_i$ commuta sul fronte $1 \to 0$ dello stadio precedente, la sequenza binaria $(Q_{n-1}\dots Q_1 Q_0)$ avanza correttamente in senso crescente (`000 -> 001 -> 010 -> ...`), dividendo la frequenza di ingresso per $2^n$.
+Affiancando più Flip-Flop D si realizzano i **registri a scorrimento** (*Shift Register*) per convertire dati tra formato parallelo e seriale risparmiando piedini sul chip; collegando invece in cascata Flip-Flop T **Negative Edge-Triggered (NET)** si costruiscono **contatori asincroni** (*Ripple Counter*) che dividono la frequenza per $2^n$ avanzando in conteggio crescente.
 
 ### Teoria — Shift Register e Contatori NET
 
