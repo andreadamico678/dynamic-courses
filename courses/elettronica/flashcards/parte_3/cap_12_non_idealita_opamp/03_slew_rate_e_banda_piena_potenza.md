@@ -1,17 +1,35 @@
 #flashcards/elettronica/parte_3/cap_12_non_idealita_opamp/slew_rate_e_banda_piena_potenza
 
-Qual è l'origine fisica dello Slew-Rate ($SR$) in un Op-Amp reale?
+Qual è la definizione matematica e l'origine fisica dello *Slew-Rate* ($SR$) in un Op-Amp reale?
 ?
-La limitazione della corrente massima disponibile nello stadio d'ingresso per caricare il condensatore di compensazione interno ($SR = \max \left|\frac{dv_o}{dt}\right|$).
+$SR = \left.\frac{dv_o}{dt}\right|_{\max}$: è la massima velocità di variazione della tensione d'uscita, fissata dalla corrente massima disponibile per caricare le capacità interne.
 
 ---
 
-Qual è la frequenza massima di piena potenza $f_M$ prima che insorga distorsione triangolare da Slew-Rate ($SR$) per un segnale sinusoidale di ampiezza $V_p$?
+Come risponde un buffer ideale dotato di *Slew-Rate* finito $SR$ a un gradino ampio d'ingresso?
+?
+L'uscita non segue una curva esponenziale ma sale lungo una rampa rettilinea a pendenza costante pari a $SR$.
+
+---
+
+Come si calcola la banda a piena potenza $f_M$ per un'uscita sinusoidale di picco $V_p$?
 ?
 $$f_M = \frac{SR}{2\pi V_p}$$
 
 ---
 
-Che differenza c'è tra banda lineare ($f_{-3\,\text{dB}}$) e banda a piena potenza ($f_M$)?
+Cosa accade a un'uscita sinusoidale di ampiezza $V_p$ se la frequenza supera la banda a piena potenza $f_M$?
 ?
-$f_{-3\,\text{dB}}$ è un limite di **piccolo segnale** dovuto al prodotto $\text{GBW}$ (indipendente dall'ampiezza), mentre $f_M$ è un limite di **grande segnale** dovuto allo Slew-Rate (cala all'aumentare di $V_p$).
+L'onda subisce una distorsione non lineare trasformandosi in una rampa triangolare di pendenza $\pm SR$.
+
+---
+
+Che differenza passa tra il superamento della banda lineare $f_{3\text{dB}}$ e il superamento della banda a piena potenza $f_M$?
+?
+Oltre $f_{3\text{dB}}$ (piccolo segnale) la sinusoide si attenua di $-20\,\text{dB/dec}$ mantenendo la forma; oltre $f_M$ (grande segnale) si distorce in onda triangolare.
+
+---
+
+Da cosa è limitata l'escursione massima di tensione in uscita di un Op-Amp reale?
+?
+Dalle tensioni di alimentazione ($-V_{EE}$ e $+V_{CC}$), indipendentemente dalla frequenza del segnale.
