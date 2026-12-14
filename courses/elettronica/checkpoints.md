@@ -14,7 +14,7 @@
 - **Capitoli:**
   - Parte II: Cap 5 (Struttura MOS), Cap 6 (Caratteristiche Corrente), Cap 7 (Piccolo Segnale), Cap 8 (Capacità Parassite), Cap 9 (Polarizzazione DC)
   - Parte III: Cap 10 (Op-Amp Ideale), Cap 11 (Computazionali), Cap 12 (Non-Idealità Op-Amp)
-  - Parte IV: Cap 13 (Common Source), Cap 14 (Common Drain), Cap 15 (Common Gate), Cap 16 (Vuoto), Cap 17 (Risposta in Frequenza)
+  - Parte IV: Cap 13 (Principi Comuni e Banda Passante), Cap 14 (Common Source, Common Drain e Common Gate)
 - **Esercizi e Prove Orali:**
   - Dimostrazioni: Saturazione MOS, polarizzazione a 4 resistori, corto virtuale Op-Amp, guadagno finito invertente, $R_{\text{out}}$/$R_{\text{in}}$ ad anello chiuso, Teorema di Miller, SCTC/OCTC per CS, CD e CG.
   - Numerici: Punto $Q$ ($V_{GS}, I_D, V_{DS}$), guadagno/impedenze CS/CD/CG, banda $f_L$ (SCTC) e $f_H$ (OCTC), limite da Slew-Rate ($f_M = SR / 2\pi V_p$).

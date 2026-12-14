@@ -24,7 +24,7 @@ export const BACHELOR_COURSES = {
       { label: 'Parte I — Fondamenti dei Dispositivi', collapsed: true, dir: '01-fondamenti-dispositivi' },
       { label: 'Parte II — Transistori MOS', collapsed: true, dir: '02-transistori-mos' },
       { label: 'Parte III — Amplificatori Operazionali', collapsed: true, dir: '03-amplificatori-operazionali' },
-      { label: 'Parte IV — Amplificatori e Frequenza', collapsed: true, dir: '04-amplificatori-frequenza' },
+      { label: 'Parte IV — Amplificatori a Singolo Stadio', collapsed: true, dir: '04-amplificatori-frequenza' },
       { label: 'Parte V — Logica Combinatoria CMOS', collapsed: true, dir: '05-logica-cmos' },
       { label: 'Parte VI — Sequenziali, Memorie e CAD', collapsed: true, dir: '06-sequenziali-memorie' },
     ],

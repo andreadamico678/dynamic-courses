@@ -41,17 +41,12 @@
 
 ---
 
-## PARTE IV: AMPLIFICATORI A SINGOLO STADIO E FREQUENZA
+## PARTE IV: AMPLIFICATORI A SINGOLO STADIO
 
-- [x] Area 6: Stadi Elementari a MOSFET
-  - [x] Modulo: Topologie a Centro Banda
-    - [x] `04-amplificatori-frequenza/13-common-source.mdx` — Amplificatore Common Source
-    - [x] `04-amplificatori-frequenza/14-common-drain.mdx` — Amplificatore Common Drain
-    - [x] `04-amplificatori-frequenza/15-common-gate-multistadio.mdx` — Amplificatore Common Gate
-- [x] Area 7: Carichi Attivi e Risposta in Frequenza
-  - [x] Modulo: Banda Passante
-    - [ ] *Capitolo 16: (Vuoto — Specchi di corrente esclusi dal programma d'esame)*
-    - [x] `04-amplificatori-frequenza/17-risposta-frequenza.mdx` — Risposta in Frequenza
+- [x] Area 6: Stadi Elementari a MOSFET e Banda Passante
+  - [x] Modulo: Principi Comuni e Topologie CS, CD, CG
+    - [x] `04-amplificatori-frequenza/13-principi-comuni-banda.mdx` — Principi Comuni e Banda Passante
+    - [x] `04-amplificatori-frequenza/14-stadi-elementari.mdx` — Common Source, Common Drain e Common Gate
 
 ---
 

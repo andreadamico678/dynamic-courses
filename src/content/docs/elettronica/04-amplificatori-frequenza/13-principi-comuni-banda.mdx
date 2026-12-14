@@ -1,0 +1,139 @@
+---
+title: "13. Principi Comuni e Banda Passante"
+description: "Elettronica — Capitolo 13: Regole comuni agli amplificatori a singolo MOSFET, regimi di frequenza, SCTC, OCTC e Miller"
+sidebar:
+  order: 1
+---
+
+import Divider from "@components/Divider.astro";
+import Callout from "@components/Callout.astro";
+import Exercise from "@components/Exercise.tsx";
+import StepCheck from "@components/StepCheck.tsx";
+
+Questo capitolo raccoglie **tutto ciò che è comune** ai tre amplificatori a singolo MOSFET (Common Source, Common Drain, Common Gate): come si collegano, le regole di piccolo segnale a centro banda e i metodi generali per stimare la banda passante ($f_L$ e $f_H$).
+
+<Divider label="1 · Topologie Base e Regole a Centro Banda" />
+
+### Le Tre Configurazioni a Singolo MOSFET
+
+Un singolo MOSFET polarizzato in saturazione amplifica collegando uno dei tre terminali principali a **massa per il segnale alternato (AC)** (terminale comune tra ingresso e uscita) e usando gli altri due come porta d'ingresso e porta d'uscita:
+
+| Topologia | Terminale Comune (AC) | Ingresso / Uscita | Guadagno $A_v$ | $R_{in}$ | $R_{out}$ | Ruolo |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Common Source (CS)** | Source | Gate / Drain | Alto, invertente ($A_v \lt 0$) | Alta ($R_1 \parallel R_2$) | Media-alta ($R_D \parallel r_o$) | Amplificatore di tensione |
+| **Common Drain (CD)** | Drain | Gate / Source | $\simeq +1$, in fase ($0 \lt A_v \lt 1$) | Alta ($R_1 \parallel R_2$) | Bassa ($\simeq 1/g_m$) | Buffer di tensione |
+| **Common Gate (CG)** | Gate | Source / Drain | Alto, in fase ($A_v \gt 0$) | Bassa ($\simeq 1/g_m$) | Media-alta ($R_D \parallel r_o$) | Buffer di corrente |
+
+### Regole Generali di Piccolo Segnale (Centro Banda)
+
+Nel regime di **centro banda** si applicano sempre le stesse cinque regole:
+
+1. **Passaggio al modello AC:** si **cortocircuitano** i condensatori esterni ($C_G, C_D, C_S, C_B \to \text{c.c.}$), si **spengono** i generatori di tensione costante ($V_{DD} \to \text{massa AC}$) e si sostituisce il MOSFET con il modello linearizzato del [Capitolo 7](/dynamic-courses/elettronica/02-transistori-mos/07-modello-piccolo-segnale/).
+2. **Ingresso al Gate (CS e CD):** l'ossido isola il Gate ($i_g = 0$). Tra il nodo $G$ e massa AC restano in parallelo i resistori di polarizzazione $R_1$ (verso massa) e $R_2$ (verso $V_{DD} \to \text{massa AC}$), per cui:
+   $$R_{in} = R_1 \parallel R_2, \qquad v_g = \frac{R_1 \parallel R_2}{R_1 \parallel R_2 + R_{sig}} \, v_{sig}$$
+   Con i valori tipici $R_{sig} \simeq 1\,\text{k}\Omega$ e $R_1, R_2 \simeq 100\,\text{k}\Omega$, il partitore vale $\simeq 1$.
+3. **Convenzione dei segni su un resistore verso massa:** su un resistore $R$ collegato a massa con tensione d'uscita $v_{out}$ sul nodo superiore, se una corrente $i_{out}$ **entra** nel nodo superiore vale $v_{out} = +R \, i_{out}$; se **esce** dal nodo superiore vale $v_{out} = -R \, i_{out}$.
+4. **Regola pratica del parallelo:** in ogni parallelo **vince la resistenza più piccola** (es. $r_o \parallel R_D \parallel R_L \simeq R_D \parallel R_L$ se $r_o \gg R_D, R_L$; analogamente $R_S \parallel \frac{1}{g_m} \simeq \frac{1}{g_m}$ se $R_S \gg \frac{1}{g_m}$).
+5. **Generatore di prova per $R_{in}$ e $R_{out}$:**
+   * per $R_{in}$ si stacca la sorgente ($v_{sig}, R_{sig}$) e si applica $v_x$ (con corrente uscente $i_x$) al morsetto d'ingresso: $R_{in} = v_x / i_x$;
+   * per $R_{out}$ si stacca il carico $R_L$, si **spengono i generatori indipendenti** ($v_{sig} = 0$, cortocircuitato a massa) e si applica $v_x$ sul morsetto d'uscita: $R_{out} = v_x / i_x$. *(Spegnere $v_{sig}$ non annulla automaticamente $g_m v_{gs}$: lo annulla solo se impone $v_{gs} = 0$.)*
+
+<Divider label="2 · Regimi di Frequenza e Banda Passante" />
+
+Come in Teoria dei Segnali, la curva $|A_v(f)|$ (modulo della funzione di trasferimento in $\text{dB}$) divide il funzionamento dell'amplificatore in **tre regimi di frequenza** ([figura seguente](#fig-bode-response)):
+
+<figure id="fig-bode-response" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-bode-response.svg" alt="Risposta in frequenza tipica di un amplificatore con f_L, centro banda A_CB e f_H." />
+  <figcaption>Andamento di $|A_v(f)|$ in scala logaritmica: tre regimi separati dalle frequenze di taglio a $-3\,\text{dB}$ ($f_L$ e $f_H$).</figcaption>
+</figure>
+
+1. **Basse frequenze ($f < f_L$):** comandano i grandi condensatori esterni ($\sim\mu\text{F}$) in serie al segnale, che introducono zeri nell'origine ($|A_v| \to 0$, cioè $-\infty\,\text{dB}$ per $f \to 0$) e poli passa-alto.
+2. **Centro banda ($f_L \ll f \ll f_H$):** è la **banda passante** utile, dove i condensatori esterni sono cortocircuiti perfetti, le capacità interne sono circuiti aperti e il guadagno resta piatto pari ad $A_{CB}$.
+3. **Alte frequenze ($f > f_H$):** comandano le minuscole capacità parassite interne del MOSFET ($C_{gs}, C_{gd}, C_{db}, C_{sb} \sim \text{fF}\text{--}\text{pF}$), che deviano il segnale verso massa facendo calare il guadagno.
+
+Poiché i due gruppi di capacità operano su scale di frequenza separate da molti ordini di grandezza, la funzione di trasferimento totale si fattorizza in tre blocchi (somma in $\text{dB}$):
+
+$$
+F_{TOT}(s) = F_L(s) \cdot A_{CB} \cdot F_H(s), \qquad F_L(s) = \frac{s/\omega_L}{1 + s/\omega_L}, \qquad F_H(s) = \frac{1}{1 + s/\omega_H}
+$$
+
+dove $|F_L(j\omega)| \simeq 1$ per $\omega > \omega_L$ e $|F_H(j\omega)| \simeq 1$ per $\omega < \omega_H$. Le frequenze $f_L$ e $f_H$ rappresentano i punti a **$-3\,\text{dB}$** rispetto ad $A_{CB}$.
+
+<Divider label="3 · Metodi SCTC (f_L), OCTC (f_H) e Miller" />
+
+### Metodo delle Costanti di Tempo di Cortocircuito (SCTC — $f_L$)
+
+Per il contributo passa-alto $F_L(s) = \frac{s^m + b_{m-1}s^{m-1} + \dots + b_1 s}{s^n + a_{n-1}s^{n-1} + \dots + a_0}$ (con $m = n$ e uguali coefficienti direttivi affinché $F_L(s) \to 1$ a centro banda), fattorizzando il denominatore $D(s) = (s + p_1)(s + p_2)\cdots(s + p_n)$ si ha $a_{n-1} = \sum_{i=1}^n p_i = \sum_{i=1}^n \frac{1}{C_i R_i^\circ}$. Se un polo $p_1$ domina ($p_1 \gg p_2, \dots, p_n$):
+
+$$
+\omega_L \approx \sum_{i=1}^n \frac{1}{C_i R_i^\circ} \implies f_L \approx \frac{1}{2\pi} \sum_{i=1}^n \frac{1}{C_i R_i^\circ}
+$$
+
+* **Operazioni SCTC:**
+  1. si spegne il generatore di segnale ($v_{sig} = 0$);
+  2. si ignorano (aprono) tutte le capacità parassite;
+  3. si analizza **un condensatore esterno $C_i$ alla volta** cortocircuitando tutti gli altri condensatori esterni, per trovare la resistenza equivalente $R_i^\circ$ ai suoi morsetti.
+
+Questa formula fornisce una **sovrastima conservativa** di $f_L$ (in garanzia: oltre tale frequenza lo stadio è certamente in centro banda). Il termine con $C_i R_i^\circ$ più piccolo (resistenza vista più piccola) domina $f_L$.
+
+### Metodo delle Costanti di Tempo a Circuito Aperto (OCTC — $f_H$)
+
+In modo duale, scrivendo il denominatore passa-basso $D(s) = \left(\frac{s}{p_1} + 1\right)\cdots\left(\frac{s}{p_n} + 1\right) = \dots + a_1 s + 1$, si ha $a_1 = \sum_{i=1}^n \frac{1}{p_i} = \sum_{i=1}^n R_i^\infty C_i$. Se un polo $p_1$ domina ($p_1 \ll p_2, \dots, p_n$):
+
+$$
+\omega_H \approx \frac{1}{\sum_{i=1}^n R_i^\infty C_i} \implies f_H \approx \frac{1}{2\pi \sum_{i=1}^n R_i^\infty C_i}
+$$
+
+* **Operazioni OCTC:**
+  1. si spegne il generatore di segnale ($v_{sig} = 0$);
+  2. si cortocircuitano tutti i condensatori esterni (siamo oltre il centro banda);
+  3. si analizza **una capacità parassita $C_i$ alla volta** aprendo tutte le altre capacità parassite, per trovare la resistenza equivalente $R_i^\infty$ ai suoi capi.
+
+Questa formula fornisce una **sottostima conservativa** di $f_H$ (in garanzia: fino a tale frequenza lo stadio è certamente in centro banda). Qui domina la costante di tempo $R_i^\infty C_i$ più grande.
+
+### Teorema di Miller ed Effetto Miller
+
+Data un'ammettenza $Y$ collegata a ponte tra due nodi $1$ e $2$ con guadagno noto $K = V_2 / V_1$ ([figura seguente](#fig-miller-theorem)), il **Teorema di Miller** permette di spezzarla verso massa nei due nodi:
+
+$$
+Y_1 = Y(1 - K), \qquad Y_2 = Y\left(1 - \frac{1}{K}\right)
+$$
+
+<figure id="fig-miller-theorem" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-miller-theorem.svg" alt="Teorema di Miller per una capacità ponte tra due nodi." />
+  <figcaption>Teorema di Miller: sdoppiamento di una capacità ponte in due capacità equivalenti verso massa.</figcaption>
+</figure>
+
+Quando un condensatore $C$ collega ingresso e uscita con **guadagno invertente** ($K = -|A_v|$), al nodo d'ingresso appare una capacità moltiplicata:
+
+$$
+C_M = C(1 + |A_v|)
+$$
+
+Questo fenomeno è l'**effetto Miller**: una capacità parassita minuscola (come $C_{gd}$ nel Common Source) viene amplificata dal guadagno e può diventare il contributo dominante che limita $f_H$.
+
+<Callout type="warning" title="Errori Comuni su SCTC e OCTC all'Esame">
+
+1. **Scambiare cosa si apre e cosa si cortocircuita:** in **SCTC** ($f_L$) si **cortocircuitano** gli altri condensatori esterni (parassite aperte) e si sommano gli **inversi** $\frac{1}{C_i R_i^\circ}$; in **OCTC** ($f_H$) si **aprono** le altre capacità parassite (esterni cortocircuitati) e si sommano le costanti $R_i^\infty C_i$ al denominatore.
+2. **Dimenticare il segno di $K$ in Miller:** se il guadagno è invertente ($K < 0$), allora $(1 - K) = (1 + |K|)$ amplifica la capacità; se il guadagno è $\simeq +1$ (Common Drain), $(1 - K) \simeq 0$ e non c'è effetto Miller.
+
+</Callout>
+
+<Divider label="4 · Verifica Rapida" />
+
+<Exercise client:load lang="it" id="ex-13-1" title="Verifica Regole Comuni e Metodi di Frequenza" level="Base" hint="Confronta quali condensatori agiscono a bassa vs. alta frequenza e come si combinano le loro costanti di tempo.">
+
+Si vuole riassumere l'impostazione generale della risposta in frequenza di un amplificatore a singolo MOSFET.
+
+<StepCheck client:load lang="it" mode="choice" prompt="Quale affermazione distingue correttamente SCTC ($f_L$) e OCTC ($f_H$)?" options={["SCTC usa i condensatori esterni (gli altri esterni in corto, parassite aperte) sommando $\\sum 1/(C_i R_i^\\circ)$; OCTC usa le capacità parassite (esterni in corto, altre parassite aperte) sommando $\\sum R_i^\\infty C_i$ al denominatore", "SCTC e OCTC usano entrambe le sole capacità parassite", "In OCTC si cortocircuitano le altre capacità parassite", "SCTC fornisce una sottostima di $f_L$ mentre OCTC sovrastima $f_H$"]} correctIndex={0} explanation="In SCTC gli altri condensatori esterni sono già in conduzione (corto) e il taglio inferiore è dominato dal polo più alto ($\sum 1/\tau_i$, sovrastima conservativa); in OCTC le altre parassite sono ancora aperte e domina la costante di tempo più grande ($\sum \tau_i$, sottostima conservativa di $f_H$)." />
+
+<details className="dc-solution">
+<summary>Mostra Risposta Orale Modello</summary>
+
+1. **Tre regimi:** sotto $f_L$ attenuano i condensatori esterni ($\mu\text{F}$); tra $f_L$ e $f_H$ si ha il centro banda piatto $A_{CB}$; sopra $f_H$ attenuano le parassite ($\text{fF}\text{--}\text{pF}$).
+2. **SCTC ($f_L$):** $v_{sig}=0$, parassite aperte, altri esterni in corto $\implies f_L \approx \frac{1}{2\pi}\sum \frac{1}{C_i R_i^\circ}$.
+3. **OCTC ($f_H$):** $v_{sig}=0$, esterni in corto, altre parassite aperte $\implies f_H \approx \frac{1}{2\pi\sum R_i^\infty C_i}$.
+
+</details>
+
+</Exercise>

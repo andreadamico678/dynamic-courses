@@ -8,8 +8,8 @@ export const STADI_NODES: OralTopicNode[] = [
     part: 'stadi',
     title: 'Amplificatore Common Source',
     isMacro: true,
-    chapterLink: '/dynamic-courses/elettronica/04-amplificatori-frequenza/13-common-source/',
-    chapterLabel: 'Cap. 13 — Amplificatore Common Source',
+    chapterLink: '/dynamic-courses/elettronica/04-amplificatori-frequenza/14-stadi-elementari/',
+    chapterLabel: 'Cap. 14 — Common Source',
     openers: [
       {
         id: 'st-cs-op1',
@@ -53,8 +53,8 @@ export const STADI_NODES: OralTopicNode[] = [
     part: 'stadi',
     title: 'Amplificatore Common Drain',
     isMacro: true,
-    chapterLink: '/dynamic-courses/elettronica/04-amplificatori-frequenza/14-common-drain/',
-    chapterLabel: 'Cap. 14 — Amplificatore Common Drain',
+    chapterLink: '/dynamic-courses/elettronica/04-amplificatori-frequenza/14-stadi-elementari/',
+    chapterLabel: 'Cap. 14 — Common Drain',
     openers: [
       {
         id: 'st-cd-op1',
@@ -88,8 +88,8 @@ export const STADI_NODES: OralTopicNode[] = [
     part: 'stadi',
     title: 'Amplificatore Common Gate',
     isMacro: true,
-    chapterLink: '/dynamic-courses/elettronica/04-amplificatori-frequenza/15-common-gate-multistadio/',
-    chapterLabel: 'Cap. 15 — Amplificatore Common Gate',
+    chapterLink: '/dynamic-courses/elettronica/04-amplificatori-frequenza/14-stadi-elementari/',
+    chapterLabel: 'Cap. 14 — Common Gate',
     openers: [
       {
         id: 'st-cg-op1',
@@ -124,8 +124,8 @@ export const STADI_NODES: OralTopicNode[] = [
     part: 'stadi',
     title: 'Metodo delle costanti di tempo di circuito aperto e di corto circuito',
     isMacro: true,
-    chapterLink: '/dynamic-courses/elettronica/04-amplificatori-frequenza/17-risposta-frequenza/',
-    chapterLabel: 'Cap. 17 — Risposta in Frequenza',
+    chapterLink: '/dynamic-courses/elettronica/04-amplificatori-frequenza/13-principi-comuni-banda/',
+    chapterLabel: 'Cap. 13 — Principi Comuni e Banda Passante',
     openers: [
       {
         id: 'st-rf-op1',
