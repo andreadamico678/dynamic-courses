@@ -13,200 +13,205 @@ import SingleStageExplorer from "@components/SingleStageExplorer.tsx";
 
 ## Introduzione
 
-Lo stadio Common Source del [Capitolo 13](/dynamic-courses/elettronica/04-amplificatori-frequenza/13-common-source/) fornisce un elevato guadagno di tensione, ma presenta una resistenza d'uscita relativamente alta ($R_{out} = R_D \parallel r_o$) che fa crollare il segnale quando viene collegato direttamente a un carico resistivo piccolo come un altoparlante o una linea da poche centinaia di ohm.
+Mentre il [Common Source](/dynamic-courses/elettronica/04-amplificatori-frequenza/13-common-source/) fornisce elevato guadagno in tensione ma soffre quando pilota carichi resistivi bassi, l'**amplificatore Common Drain (CD)** (detto *Source Follower*, inseguitore di Source) sacrifica il guadagno in tensione ($A_v \simeq +1$) per realizzare un **buffer di tensione**.
 
-L'**amplificatore Common Drain** (chiamato *Source Follower*, cioè inseguitore di Source) risolve questo problema scambiando il guadagno di tensione con l'**adattamento d'impedenza**: mantiene un'altissima resistenza d'ingresso sul Gate, trasferisce la tensione sul Source in fase con guadagno poco inferiore all'unità ($0 \lt A_v \lesssim 1$) e offre una bassissima resistenza d'uscita ($\approx 1/g_m$) capace di pilotare carichi pesanti senza attenuazioni.
+In questa topologia il **Drain è il terminale comune** (collegato direttamente a $V_{DD}$, cioè a massa AC), il segnale entra sul **Gate** ed esce sul **Source**. Il risultato è uno stadio con **resistenza d'ingresso alta** ($R_1 \parallel R_2$) e **resistenza d'uscita molto bassa** ($\approx 1/g_m$), capace di disaccoppiare una sorgente ad alta impedenza da un carico a bassa impedenza senza attenuare il segnale.
 
-<Divider label="1 · Inseguitore di Source" />
+<Divider label="1 · Modello a Centro Banda e Guadagno" />
 
-### Inseguimento di Tensione
+### Circuito Retroazionale di Source
 
-Nel Common Drain il Drain è ancorato all'alimentazione fissa (massa AC), mentre l'uscita è prelevata sul terminale di Source. Poiché la tensione di controllo del canale dipende dalla differenza tra ingresso e uscita ($v_{gs} = v_i - v_{out}$), il circuito opera in **retroazione negativa unitaria**: appena $v_i$ sale, la corrente nel canale cresce e carica il nodo di Source finché $v_{out}$ segue $v_i$ mantenendo lo scarto $v_{gs}$ necessario a sostenere la corrente sul carico.
+Nel Common Drain la tensione d'uscita viene prelevata sul Source ($v_s = v_{out}$), per cui la tensione di controllo del canale dipende dalla differenza tra ingresso e uscita: $v_{gs} = v_g - v_{out}$. Poiché il generatore controllato $g_m v_{gs}$ eroga una corrente proporzionale a questa differenza verso la resistenza equivalente di Source, lo stadio realizza un **piccolo circuito retroazionale** che costringe $v_{out}$ a seguire $v_g$ in fase, mantenendosi leggermente inferiore all'unità ($0 < A_v < 1$).
 
-Di conseguenza l'uscita replica il segnale d'ingresso in fase con guadagno positivo leggermente inferiore all'unità ($0 < A_v < 1$). In prima analisi manuale si trascura spesso il piccolo contributo dell'effetto Body ($g_{mb}$), che nei circuiti integrati con substrato a massa riduce lievemente il guadagno asintotico intorno a $0.8$.
+### Teoria — Schema, Piccolo Segnale e Derivazione del Guadagno
 
-### Teoria — Guadagno ed Effetto Body
+#### Topologia e Rimozione di $R_D$ e $C_D$
 
-#### Architettura e Drain a Massa AC
-
-Nello schema completo di [la figura seguente](#fig-cd-amplifier), il segnale d'ingresso entra attraverso $C_G$ sul Gate polarizzato dal partitore $R_1, R_2$, il terminale di Drain è connesso direttamente all'alimentazione costante $V_{DD}$ e l'uscita viene prelevata dal terminale di Source tramite $C_D$ verso il carico $R_L$. Passando al circuito equivalente di piccolo segnale a centro banda ([seconda figura](#fig-cd-small-signal)), i condensatori $C_G$ e $C_D$ diventano cortocircuiti, mentre $V_{DD}$ diventa una **massa AC**, imponendo $v_d = 0$.
+Partendo dalla polarizzazione a quattro resistori del Common Source, nello stadio Common Drain ([figura seguente](#fig-cd-amplifier)) l'uscita viene prelevata dal Source tramite un condensatore di accoppiamento ($C_S$, talvolta indicato $C_D$ negli schemi generali) verso il carico $R_L$ in parallelo a $R_S$.
 
 <figure id="fig-cd-amplifier" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-cd-amplifier.svg" alt="Circuito dell'amplificatore Common Drain (Source Follower) a singola alimentazione." />
   <figcaption>Circuito dell'amplificatore Common Drain (Source Follower) a singola alimentazione.</figcaption>
 </figure>
 
+**Perché si tolgono $R_D$ e il condensatore sul Drain?** Nel Common Drain il terminale di Drain viene connesso **direttamente all'alimentazione $V_{DD}$**, eliminando sia $R_D$ sia il condensatore di accoppiamento al Drain. La ragione è duplice: $R_D$ è completamente assente dalle equazioni della corrente e del guadagno (compaiono solo $V_{GS}$ e il ramo di Source, al massimo $R_D$ interverrebbe solo nella verifica di saturazione $V_{DS} > V_{DS,sat}$); inoltre, non inserire alcuna resistenza sul Drain evita inutili cadute di tensione continua che ridurrebbero il margine disponibile su $V_{DS}$.
+
+#### Modello a Piccolo Segnale a Centro Banda
+
+Cortocircuitando i condensatori esterni e portando $V_{DD}$ a massa AC ($v_d = 0$), si ottiene il modello equivalente di piccolo segnale ([figura seguente](#fig-cd-small-signal)), in cui in prima analisi standard si trascura l'effetto Body ($g_{mb} \approx 0$):
+
+* **Ingresso:** $v_{sig}$ in serie a $R_{sig}$ fino al nodo $G$; tra $G$ e massa è connesso il parallelo $R_1 \parallel R_2$. La tensione sul Gate è $v_g$.
+* **Uscita:** il nodo $D$ è a massa AC. Il generatore controllato $g_m v_{gs}$ eroga corrente verso il nodo di Source $S$ (con $v_{gs} = v_g - v_s = v_g - v_{out}$). Tra $S$ e massa AC sono collegati in parallelo $r_o$, $R_S$ e $R_L$. La tensione sul nodo $S$ è $v_{out} = v_s$.
+
 <figure id="fig-cd-small-signal" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-cd-small-signal.svg" alt="Circuito equivalente di piccolo segnale dello stadio Common Drain con effetto Body (g_mb) e carichi al Source." />
-  <figcaption>Circuito equivalente di piccolo segnale dello stadio Common Drain con effetto Body ($g_{mb}$) e carichi al Source.</figcaption>
+  <img src="/dynamic-courses/diagrams/elettronica/fig-cd-small-signal.svg" alt="Circuito equivalente di piccolo segnale dello stadio Common Drain." />
+  <figcaption>Circuito equivalente di piccolo segnale dello stadio Common Drain (nell'analisi base si trascura il contributo di $g_{mb}$).</figcaption>
 </figure>
 
-Poiché il Gate isolato non assorbe corrente ($i_g = 0$), la sorgente $v_{sig}$ vede oltre $C_G$ soltanto i due resistori di polarizzazione collegati verso massa AC ($R_1$ attraverso $V_{DD}$ ed $R_2$ verso massa). La resistenza d'ingresso resta quindi identica a quella del Common Source:
+#### Derivazione del Guadagno di Tensione
+
+Dal partitore di tensione nella sezione d'ingresso si ricava la tensione sul Gate:
 
 $$
-R_{in} = R_1 \parallel R_2
+v_g = \frac{R_1 \parallel R_2}{R_1 \parallel R_2 + R_{sig}} \, v_{sig}
 $$
 
-La tensione $v_i = v_{sig} \frac{R_{in}}{R_{sig} + R_{in}}$ si applica al Gate, mentre il terminale di Source coincide con il nodo d'uscita ($v_s = v_{out}$). Di conseguenza, la tensione di comando tra Gate e Source vale:
+Nella sezione d'uscita, raccogliendo le resistenze in parallelo tra Source e massa AC in un'unica resistenza equivalente $R^* = r_o \parallel R_S \parallel R_L$, la corrente $g_m v_{gs}$ entra nel nodo di Source producendo la tensione d'uscita:
 
 $$
-v_{gs} = v_i - v_{out}
+v_{out} = g_m v_{gs} \, R^* = g_m (v_g - v_{out}) \, R^*
 $$
 
-#### Effetto Body Dinamico
-
-Nello stadio Common Source base del capitolo precedente, il Source era fermo a massa AC ($v_s = 0$): anche nei circuiti integrati in cui il substrato (Body) è collegato a massa ($v_b = 0$), la tensione tra Body e Source restava nulla ($v_{bs} = 0$) e l'**effetto Body** non interveniva in piccolo segnale.
-
-Nel Common Drain integrato con Body a massa ($v_b = 0$), invece, il terminale di Source oscilla insieme alla tensione d'uscita ($v_s = v_{out}$). Nasce quindi una tensione alternata tra Body e Source pari a:
+Sviluppando l'equazione per raccogliere $v_{out}$:
 
 $$
-v_{bs} = v_b - v_s = -v_{out}
+v_{out} = v_g \, g_m R^* - v_{out} \, g_m R^* \implies v_{out} (1 + g_m R^*) = v_g \, g_m R^*
 $$
 
-Fisicamente, quando $v_{out}$ sale rispetto al substrato, cresce la tensione inversa $V_{SB}$ e la tensione di soglia $V_{th}$ aumenta leggermente ([Capitolo 6](/dynamic-courses/elettronica/02-transistori-mos/06-caratteristiche-corrente/)). Nel modello linearizzato ([Capitolo 7](/dynamic-courses/elettronica/02-transistori-mos/07-modello-piccolo-segnale/)), questa modulazione è rappresentata dal generatore di corrente controllato $g_{mb} v_{bs} = -g_{mb} v_{out}$ in parallelo a $g_m v_{gs}$, che frena la salita della corrente quando l'uscita cresce. (Se invece si usa un transistore discreto o in pozzetto isolato con Body cortocircuitato al Source, risulta $v_{bs} = 0$ e il termine $g_{mb}$ si annulla.)
-
-#### Guadagno e Effetto di $g_{mb}$
-
-Poiché il Drain è a massa AC ($v_d = 0$), la resistenza interna di modulazione di canale $r_o$ si trova collegata tra il Source e massa AC, in parallelo al resistore di polarizzazione $R_S$ e al carico esterno $R_L$. Raccogliendo questi rami in un unico carico equivalente al Source:
+Da cui si ottiene il guadagno dal Gate al Source:
 
 $$
-R_L' = R_S \parallel r_o \parallel R_L \quad (\text{oppure } R_S \parallel R_L \text{ se } r_o \gg R_S, R_L)
+A_v = \frac{v_{out}}{v_g} = \frac{g_m R^*}{1 + g_m R^*}
 $$
 
-Trascurando inizialmente l'effetto Body ($g_{mb} \approx 0$), la KCL al nodo di Source uguaglia la corrente uscente verso massa su $R_L'$ alla corrente $g_m (v_i - v_{out})$ erogata dal canale:
+Sostituendo $v_g$, il **guadagno complessivo dalla sorgente** risulta:
 
 $$
-\frac{v_{out}}{R_L'} = g_m (v_i - v_{out}) \implies A_v = \frac{v_{out}}{v_i} = \frac{g_m R_L'}{1 + g_m R_L'} = \frac{R_L'}{\frac{1}{g_m} + R_L'}
+A_{vs} = \frac{v_{out}}{v_{sig}} = \frac{g_m R^*}{1 + g_m R^*} \cdot \frac{R_1 \parallel R_2}{R_1 \parallel R_2 + R_{sig}}
 $$
 
-Per il guadagno complessivo dalla sorgente $A_{vs}$, si moltiplica come di consueto per il partitore d'ingresso $\frac{R_{in}}{R_{sig} + R_{in}}$. Questa formula evidenzia subito la natura di **inseguitore in fase** ($0 < A_v < 1$): lo stadio equivale a un partitore di tensione tra la resistenza serie interna $1/g_m$ e il carico $R_L'$, avvicinandosi a $1$ quando $g_m R_L' \gg 1$ ma restando sempre strettamente minore di $1$ perché serve un piccolo scarto $v_{gs} = v_i - v_{out} > 0$ per pilotare la corrente alternata sul carico.
+Considerando che di regola $R_{sig} \ll R_1 \parallel R_2$ (partitore d'ingresso $\simeq 1$) e che $g_m R^* \gg 1$ (poiché $g_m R^*$ ha la struttura di un guadagno molto maggiore dell'unità), il termine $\frac{g_m R^*}{1 + g_m R^*}$ tende a $1$:
 
-<Callout type="tip" title="Nota d'Esame sull'Effetto Body nel Common Drain">
+$$
+v_{out} \simeq v_{sig} \implies A_v \simeq +1
+$$
 
-In prima approssimazione l'effetto Body ($g_{mb} \approx 0.2\,g_m$) si trascura nei calcoli manuali del Source Follower. Quando però il Source oscilla mentre il substrato resta a massa ($v_{bs} = -v_{out}$), includendo il generatore $g_{mb} v_{bs}$ la KCL diventa $v_{out}/R_L' = g_m(v_i - v_{out}) - g_{mb} v_{out}$, portando a $A_v = \frac{g_m R_L'}{1 + (g_m + g_{mb})R_L'}$. A carico aperto ($R_L' \to \infty$), il guadagno asintotico scende da $1$ a $A_{v,\max} = \frac{g_m}{g_m + g_{mb}} \approx 0.8\,\text{V/V}$ (uno scarto inferiore a $2\text{--}3\,\text{dB}$ rispetto al modello ideale).
+<StepCheck client:load lang="it" mode="choice" prompt="Perché nella realizzazione di uno stadio Common Drain si rimuovono $R_D$ e il condensatore sul Drain, collegando quest'ultimo direttamente a $V_{DD}$?" options={["Perché $R_D$ non compare nelle equazioni di corrente e guadagno di piccolo segnale, e toglierlo evita cadute di tensione DC inutili", "Perché $R_D$ renderebbe invertente il guadagno sul Source", "Perché senza $R_D$ la resistenza d'ingresso diventa infinita", "Perché il Drain deve essere collegato a massa fisica anche in continua"]} correctIndex={0} explanation="Nel Common Drain l'uscita è sul Source: $R_D$ non contribuisce al guadagno né alle correnti di uscita e introdurrebbe solo una caduta di tensione continua inutile che ridurrebbe il margine di saturazione $V_{DS}$." />
 
-</Callout>
+<Divider label="2 · Resistenze Terminali e Buffer di Tensione" />
 
-<StepCheck client:load lang="it" mode="choice" prompt="Perché, anche trascurando l'effetto Body ($g_{mb} = 0$) e con carico infinito, il guadagno del Common Drain non può superare l'unità?" options={["Perché l'alimentazione $V_{DD}$ taglia il segnale positivo", "Perché $v_{gs} = v_i - v_{out}$: se $v_{out}$ raggiungesse $v_i$, la tensione di comando $v_{gs}$ si annullerebbe e non scorrerebbe corrente AC nel canale", "Perché $R_1 \\parallel R_2$ inverte la fase del segnale", "Perché $C_D$ dimezza sempre la tensione sul Source"]} correctIndex={1} explanation="Dal modello a partitore $A_v = R_L' / (1/g_m + R_L')$, serve sempre una differenza non nulla $v_{gs} = v_i - v_{out} > 0$ affinché il MOSFET generi la corrente alternata che alimenta $R_L'$." />
+### Regola del Transconduttore e Disaccoppiamento
 
-<Divider label="2 · Resistenza d'Uscita" />
+La vera forza del Common Drain risiede nelle sue impedenze terminali. Poiché il Gate rimane isolato, la resistenza d'ingresso resta elevata ($R_{in} = R_1 \parallel R_2$). Sul lato di uscita, invece, muovere la tensione di Source con il Gate fermo a massa AC accende direttamente il generatore $g_m v_{gs} = -g_m v_s$: il MOSFET si comporta come un **transconduttore**, cioè come una resistenza equivalente di valore $1/g_m$ verso massa.
 
-### Adattamento d'Impedenza
+Questa bassa resistenza d'uscita ($\approx 1/g_m$) consente al Common Drain di comportarsi da **buffer di tensione**, isolando una sorgente ad alta impedenza da un carico a bassa impedenza.
 
-La funzione primaria del Common Drain non è l'amplificazione in tensione, bensì il **disaccoppiamento di impedenza**. Un precedente stadio Common Source ad alto guadagno presenta un'elevata resistenza d'uscita ($R_D \parallel r_o$): collegarlo direttamente a un carico resistivo piccolo $R_L$ attenuerebbe gran parte del segnale per partizione di tensione.
+### Teoria — Calcolo di $R_{in}$, $R_{out}$ e Ruolo di Buffer
 
-Interponendo un *Source Follower*, il Gate isolato presenta al CS un'impedenza d'ingresso altissima evitando perdite di carico a monte, mentre dal terminale di Source il carico vede la bassissima resistenza differenziale $R_{out} = \frac{1}{g_m} \parallel R_S \parallel r_o \approx \frac{1}{g_m}$, trasferendo la tensione quasi intatta anche verso carichi di poche centinaia di ohm.
+#### Resistenza d'Ingresso ($R_{in}$)
 
-### Teoria — Resistenza d'Uscita e Buffer
+Staccando la sorgente ($v_{sig}, R_{sig}$) e applicando il generatore di prova $v_x$ sul Gate con corrente uscente $i_x$, la corrente di Gate del MOSFET è nulla e l'unico percorso verso massa AC è il partitore di polarizzazione:
 
-#### Generatore di Prova
+$$
+R_{in} = \frac{v_x}{i_x} = R_1 \parallel R_2
+$$
 
-Per calcolare la resistenza d'uscita $R_{out}$ vista guardando nel Source (escludendo $R_L$), spegniamo la sorgente di segnale al Gate imponendo $v_i = 0$ e colleghiamo al nodo di Source un generatore di tensione di prova $v_x$ che eroga una corrente $i_x$ ([figura seguente](#fig-cd-rout)).
+#### Resistenza d'Uscita ($R_{out}$)
+
+Per determinare $R_{out}$ si stacca il carico $R_L$, si spegne il generatore di segnale ($v_{sig} = 0$, portando il Gate a massa AC: $v_g = 0$) e si applica un generatore di prova $v_x$ sul nodo di Source che eroga la corrente $i_x$ ([figura seguente](#fig-cd-rout)).
 
 <figure id="fig-cd-rout" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-cd-rout.svg" alt="Circuito con generatore di prova v_x per il calcolo analitico della resistenza d'uscita R_out." />
   <figcaption>Circuito con generatore di prova $v_x$ per il calcolo analitico della resistenza d'uscita $R_{out}$.</figcaption>
 </figure>
 
-A differenza del Common Source base—dove spegnere il Gate spegneva anche il generatore controllato perché il Source era fermo a massa—nel Common Drain muovere il terminale di Source di $+v_x$ con Gate a massa AC ($v_g = 0$) genera immediatamente una tensione di controllo negativa:
+Con $v_g = 0$ e $v_s = v_x$, il generatore controllato vale $g_m(v_g - v_s) = -g_m v_x$: una corrente proporzionale alla tensione ai propri capi viene aspirata dal nodo $S$ verso massa AC. Per il **principio del transconduttore**, un generatore di corrente pilotato dalla tensione ai propri morsetti con coefficiente $g_m$ equivale esattamente a una **resistenza di valore $\frac{1}{g_m}$** verso massa ($i = \frac{V_A - V_B}{R}$).
+
+Leggendo direttamente il parallelo al nodo $S$ verso massa AC (oppure scrivendo la KCL $i_x = g_m v_x + \frac{v_x}{r_o \parallel R_S}$):
 
 $$
-v_{gs} = v_g - v_s = -v_x
+R_{out} = \frac{v_x}{i_x} = r_o \parallel R_S \parallel \frac{1}{g_m} = \frac{r_o \parallel R_S}{1 + g_m (r_o \parallel R_S)}
 $$
 
-Di conseguenza il generatore controllato $g_m v_{gs} = -g_m v_x$ si accende in senso opposto al normale, cioè **aspira corrente dal Source verso il Drain** (che è a massa AC). Scrivendo la KCL al nodo di Source (nel modello standard con $g_{mb}$ trascurato), la corrente totale $i_x$ fornita dal generatore di prova si divide nei tre rami verso massa AC:
+Poiché per un transistore polarizzato in saturazione $g_m (r_o \parallel R_S) \gg 1$, risulta necessariamente $(r_o \parallel R_S) \gg \frac{1}{g_m}$ e quindi la resistenza piccola domina il parallelo:
 
 $$
-i_x = g_m v_x + \frac{v_x}{r_o} + \frac{v_x}{R_S} = v_x \left( g_m + \frac{1}{r_o} + \frac{1}{R_S} \right)
+R_{out} \simeq \frac{1}{g_m}
 $$
 
-Il rapporto $v_x / i_x$ corrisponde esattamente al parallelo di tre resistenze:
+#### Perché il Common Drain è un Buffer di Tensione
 
-$$
-R_{out} = \frac{v_x}{i_x} = \frac{1}{g_m} \parallel r_o \parallel R_S
-$$
+Consideriamo valori tipici di progetto:
+* **Resistenza d'ingresso alta:** $R_{in} = R_1 \parallel R_2 \approx 10\text{--}100\,\text{k}\Omega$.
+* **Resistenza d'uscita bassa:** $\frac{1}{g_m} \approx \frac{1}{2\,\text{mS}} = 500\,\Omega$ (o anche inferiore, $100\text{--}300\,\Omega$, aumentando $g_m$).
 
-Poiché per valori tipici di transconduttanza il termine $1/g_m$ vale poche decine o centinaia di ohm (ad esempio $250\,\Omega$ per $g_m = 4\,\text{mA/V}$), mentre $R_S$ ed $r_o$ sono nell'ordine dei chilo-ohm o decine di chilo-ohm, il termine $1/g_m$ domina il parallelo:
+Se collegassimo direttamente un circuito con resistenza equivalente di Thévenin alta (es. $R_{sig} = 10\,\text{k}\Omega$) a un carico a bassa impedenza (es. $R_L = 1\,\text{k}\Omega$), il partitore diretto causerebbe un'attenuazione disastrosa ($v_{out} = \frac{1}{10+1} v_{sig} \approx 0.09\,v_{sig}$). Interponendo invece il **Common Drain** tra i due blocchi:
+* All'ingresso, con $R_{in} = 100\,\text{k}\Omega$ e $R_{sig} = 10\,\text{k}\Omega$, il partitore trasferisce $v_g = \frac{100\,\text{k}\Omega}{110\,\text{k}\Omega} v_{sig} \approx 0.9\,v_{sig}$.
+* All'uscita, con $R_{out} \approx 100\,\Omega$ e $R_L = 1\,\text{k}\Omega$, il partitore verso il carico trasferisce $v_{out} = \frac{1\,\text{k}\Omega}{1.1\,\text{k}\Omega} v_g \approx 0.9\,v_g \approx 0.81\,v_{sig}$.
 
-$$
-R_{out} \approx \frac{1}{g_m}
-$$
+In questo modo i due stadi vengono **disaccoppiati** evitando perdite significative di segnale. Idealmente, un buffer di tensione ha $R_{in} = \infty$, $R_{out} = 0$ e $A_v = 1$.
 
-(Se si include l'effetto Body $g_{mb}$, si aggiunge in parallelo il ramo $1/g_{mb}$ dando $\frac{1}{g_m + g_{mb}} \parallel R_S \parallel r_o$.)
-
-#### Impiego come Buffer
-
-Mettendo insieme le proprietà d'ingresso e d'uscita del Source Follower si comprende la sua funzione di **buffer di tensione**. Se un preamplificatore Common Source ($A_{vo,\text{CS}} = -20\,\text{V/V}$, $R_{out,\text{CS}} = 10\,\text{k}\Omega$) pilotasse direttamente un carico pesante $R_L = 500\,\Omega$, il partitore di uscita ridurrebbe il guadagno a $-20 \cdot \frac{0.5}{10 + 0.5} \approx -0.95\,\text{V/V}$.
-
-Interponendo un Common Drain ($g_m = 4\,\text{mA/V}$, $R_S = 2\,\text{k}\Omega$, $r_o = 40\,\text{k}\Omega$, $g_{mb} = 0$, $R_{in,\text{CD}} = 200\,\text{k}\Omega$):
-* Al suo ingresso il Common Drain presenta $R_{in,\text{CD}} \gg R_{out,\text{CS}}$, non carica lo stadio precedente e gli permette di conservare quasi tutto il guadagno $-20\,\text{V/V}$.
-* All'uscita presenta $R_{out,\text{CD}} = 250\,\Omega \parallel 2000\,\Omega \parallel 40\,\text{k}\Omega \approx 221\,\Omega$: il carico equivalente sul Source è $R_L' = 2000 \parallel 40\,000 \parallel 500 \approx 396\,\Omega$, quindi il buffer trasferisce il segnale con $A_{v,\text{CD}} = \frac{4 \cdot 0.396}{1 + 4 \cdot 0.396} \approx 0.613\,\text{V/V}$, portando il guadagno totale a circa $-12.3\,\text{V/V}$ (oltre $12$ volte maggiore rispetto al collegamento diretto).
-
-<Callout type="tip" title="Adattamento d'Impedenza con un Solo MOSFET">
-
-Il Common Drain realizza in un solo transistore un adattatore unidirezionale ideale per segnali di tensione: ingresso isolato sul Gate ad altissima impedenza verso la sorgente e uscita sul Source a bassissima impedenza ($\approx 1/g_m$) verso il carico.
-
-</Callout>
-
-Seleziona **Common Drain** nel simulatore interattivo qui sotto e varia $g_m$ e $R_L$: osserva come $A_v$ resti positivo e inferiore a $1$, mentre $R_{out}$ scala inversamente a $g_m$.
+Seleziona **Common Drain** nel simulatore interattivo qui sotto e varia $g_m$ e $R_L$: osserva come $A_v$ resti positivo e inferiore a $1$, mentre $R_{out}$ scala inversamente con $g_m$.
 
 <SingleStageExplorer client:load />
 
-<StepCheck client:load lang="it" mode="choice" prompt="Perché nello stadio Common Drain la resistenza d'uscita $R_{out}$ è molto bassa ($\approx 1/g_m$), a differenza del Common Source ($R_D \parallel r_o$)?" options={["Perché il condensatore $C_D$ cortocircuita $R_S$", "Perché applicando $v_x$ al Source con Gate fermo si induce $v_{gs} = -v_x$, accendendo il generatore $g_m v_{gs}$ che assorbe corrente proporzionale a $g_m v_x$", "Perché il Drain non è collegato a nessuna resistenza", "Perché $r_o$ nel Common Drain è sempre nulla"]} correctIndex={1} explanation="Muovendo il Source di $v_x$ a Gate spento, varia direttamente $v_{gs} = -v_x$ (e $v_{bs} = -v_x$): il transistore reagisce assorbendo una forte corrente $(g_m + g_{mb})v_x$, che equivale a una bassa resistenza $1/(g_m + g_{mb})$." />
+<StepCheck client:load lang="it" mode="choice" prompt="Nel calcolo di $R_{out}$ del Common Drain con ingresso spento ($v_{sig} = 0$), perché compare il termine $1/g_m$ in parallelo a $R_S$ e $r_o$?" options={["Perché alzando il Source di $v_x$ con Gate a massa AC si induce $v_{gs} = -v_x$, facendo assorbire al generatore $g_m v_{gs}$ una corrente $g_m v_x$ equivalente a una resistenza $1/g_m$", "Perché $R_D$ vale sempre $1/g_m$", "Perché $R_1 \\parallel R_2$ si trasforma in $1/g_m$ attraverso $C_G$", "Perché $r_o$ è sempre molto più piccola di $1/g_m$"]} correctIndex={0} explanation="Con $v_g = 0$, la tensione sul generatore di prova impone $v_{gs} = -v_x$: il MOSFET agisce come un transconduttore che assorbe $i = g_m v_x$, equivalente a una resistenza $1/g_m$ verso massa AC." />
 
-<Divider label="3 · Esercizi" />
+<Divider label="3 · Sintesi" />
 
-<Exercise client:load lang="it" id="ex-14-1" title="Esercizio 14.1 — Ruolo dell'Effetto Body nel Source Follower" level="Base" hint="Confronta la tensione del Source e del Body in un Common Source base rispetto a un Common Drain integrato con substrato a massa.">
+| Parametro CD (Centro Banda) | Espressione Esatta | Approssimazione Tipica ($R_{in} \gg R_{sig}$, $g_m R^* \gg 1$) |
+| :--- | :--- | :--- |
+| **Tensione di comando** $v_{gs}$ | $v_g - v_{out}$ | Retroazione negativa unitaria |
+| **Guadagno di tensione** $A_v = \frac{v_{out}}{v_g}$ | $\dfrac{g_m (r_o \parallel R_S \parallel R_L)}{1 + g_m (r_o \parallel R_S \parallel R_L)}$ | $\simeq +1$ (in fase, $0 < A_v < 1$) |
+| **Guadagno dalla sorgente** $A_{vs}$ | $\dfrac{g_m R^*}{1 + g_m R^*} \cdot \dfrac{R_1 \parallel R_2}{R_1 \parallel R_2 + R_{sig}}$ | $\simeq +1$ |
+| **Resistenza d'ingresso** $R_{in}$ | $R_1 \parallel R_2$ | $R_1 \parallel R_2$ (alta) |
+| **Resistenza d'uscita** $R_{out}$ | $r_o \parallel R_S \parallel \dfrac{1}{g_m}$ | $\simeq \dfrac{1}{g_m}$ (molto bassa) |
 
-In un circuito integrato CMOS il substrato (Body) di tutti i transistori NMOS è collegato al potenziale fisso di massa ($V_B = 0$).
+<Callout type="warning" title="Errori Comuni all'Esame Orale">
 
-<StepCheck client:load lang="it" mode="choice" prompt="Perché l'effetto Body ($g_{mb}$) altera il guadagno di piccolo segnale del Common Drain, mentre non interviene nello stadio Common Source con condensatore di bypass $C_S$?" options={["Perché nel Common Drain il Source oscilla con $v_{out}$ generando $v_{bs} = -v_{out} \\neq 0$, mentre nel CS bypassato il Source è fermo a massa AC ($v_{bs} = 0$)", "Perché nel Common Source il Drain è collegato al Body", "Perché l'effetto Body esiste solo quando il Drain è a massa", "Perché nel Common Drain $v_{gs}$ è sempre nullo"]} correctIndex={0} explanation="Nel CS base $C_S$ mantiene $v_s = 0$ come $v_b = 0$, quindi $v_{bs} = 0$ e $g_{mb} v_{bs} = 0$. Nel CD invece $v_s = v_{out}$ oscilla rispetto al Body fisso, attivando $g_{mb} v_{bs} = -g_{mb} v_{out}$." />
+1. **Dire che $A_v = 1$ esatto:** il guadagno del Common Drain è sempre **strettamente minore di $1$** ($\frac{g_m R^*}{1 + g_m R^*} < 1$), perché serve una differenza finita $v_{gs} = v_g - v_{out} > 0$ per generare la corrente alternata sul carico.
+2. **Dimenticare che $v_g = 0$ non spegne il MOSFET durante il calcolo di $R_{out}$:** a differenza del CS, nel CD spegnere il Gate non azzera $v_{gs}$ perché il generatore di prova $v_x$ muove il Source, creando $v_{gs} = -v_x \neq 0$.
+3. **Lasciare $R_D$ nello schema del CD:** ricordare che il Drain va connesso direttamente a $V_{DD}$ senza resistore $R_D$ né condensatore sul Drain.
+
+</Callout>
+
+<Divider label="4 · Esercizi" />
+
+<Exercise client:load lang="it" id="ex-14-1" title="Esercizio 14.1 — Derivazione del Guadagno e Limite di Unità" level="Base" hint="Imposta l'equazione al nodo di Source $v_{out} = g_m (v_g - v_{out}) R^*$ con $R^* = r_o \\parallel R_S \\parallel R_L$.">
+
+All'esame orale viene chiesto di ricavare il guadagno $A_v$ dello stadio Common Drain a centro banda e spiegare perché non può superare $+1$.
+
+<StepCheck client:load lang="it" mode="choice" prompt="Qual è l'espressione corretta di $A_v = v_{out}/v_g$ (con $R^* = r_o \\parallel R_S \\parallel R_L$) e perché resta inferiore a $1$?" options={["$A_v = \\frac{g_m R^*}{1 + g_m R^*}$, perché se $v_{out}$ eguagliasse $v_g$ si annullerebbe $v_{gs}$ e non scorrerebbe corrente sul carico", "$A_v = -g_m R^*$, perché la corrente entra nel Gate", "$A_v = \\frac{1}{1 + g_m R^*}$, perché il Source attenua il segnale", "$A_v = g_m R^*$, perché il Drain è a $V_{DD}$"]} correctIndex={0} explanation="Dalla relazione $v_{out} = g_m(v_g - v_{out})R^*$ si ricava $v_{out}/v_g = g_m R^* / (1 + g_m R^*) < 1$: serve sempre un residuo $v_{gs} = v_g - v_{out} > 0$." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. **Condizione per l'effetto Body dinamico:** il generatore di piccolo segnale $g_{mb} v_{bs}$ si attiva ogni volta che esiste una variazione di tensione alternata tra Body e Source ($v_{bs} = v_b - v_s \neq 0$).
-2. **Confronto CS base vs. CD:** nello stadio Common Source con condensatore di bypass $C_S$, il Source è ancorato a massa AC ($v_s = 0$) esattamente come il substrato ($v_b = 0$), quindi $v_{bs} = 0$ e il generatore $g_{mb} v_{bs}$ resta spento. Nel Common Drain integrato, invece, l'uscita viene prelevata sul Source ($v_s = v_{out}$): quando l'uscita sale, il Source si alza rispetto al Body creando $v_{bs} = -v_{out} < 0$, che innalza dinamicamente la soglia $V_{th}$ e sottrae corrente tramite $g_{mb} v_{out}$, riducendo il guadagno asintotico a $\frac{g_m}{g_m + g_{mb}}$.
+1. **Equazione al Source:** posto $R^* = r_o \parallel R_S \parallel R_L$, la corrente del canale $g_m v_{gs} = g_m(v_g - v_{out})$ scorre in $R^*$, dando $v_{out} = g_m (v_g - v_{out}) R^*$.
+2. **Guadagno:** raccogliendo $v_{out}$ si ottiene $v_{out}(1 + g_m R^*) = g_m R^* v_g \implies A_v = \frac{g_m R^*}{1 + g_m R^*}$, che si avvicina a $+1$ quando $g_m R^* \gg 1$ ma resta sempre $< 1$.
 
 </details>
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-14-2" title="Esercizio 14.2 — Funzione di Buffer e Resistenza d'Uscita" level="Intermedio" hint="Collega le proprietà delle due porte del Source Follower ($R_{in}$ al Gate, $R_{out}$ al Source) a ciò che accade quando è interposto tra un CS e un carico piccolo.">
+<Exercise client:load lang="it" id="ex-14-2" title="Esercizio 14.2 — Funzione di Buffer di Tensione tra Sorgente e Carico" level="Intermedio" hint="Confronta cosa accade collegando $R_{sig} = 10\\,\\text{k}\\Omega$ direttamente su $R_L = 1\\,\\text{k}\\Omega$ rispetto a interporre un Common Drain.">
 
-Uno stadio Common Source con $R_{out,\text{CS}} = 10\,\text{k}\Omega$ deve pilotare un carico resistivo $R_L = 500\,\Omega$. Si decide di interporre un Source Follower tra l'uscita del Common Source e il carico $R_L$.
+Una sorgente con resistenza interna $R_{sig} = 10\,\text{k}\Omega$ deve pilotare un carico resistivo piccolo $R_L = 1\,\text{k}\Omega$. Si decide di interporre uno stadio Common Drain ($R_{in} = 100\,\text{k}\Omega$, $R_{out} \approx 1/g_m = 100\,\Omega$).
 
-<StepCheck client:load lang="it" mode="choice" prompt="Quale coppia di proprietà del Common Drain permette di recuperare quasi tutto il segnale sul carico $R_L = 500\,\Omega$?" options={["Alta $R_{in}$ (non carica il CS a monte) e bassa $R_{out} \\approx 1/g_m$ (non crea partitore sfavorevole con $R_L$)", "Guadagno di tensione elevato ($|A_v| \\gg 10$) e inversione di fase", "Bassa $R_{in}$ e altissima $R_{out}$", "Capacità di bloccare la tensione di uscita sotto $V_{DD}$"]} correctIndex={0} explanation="Grazie a $R_{in} = R_1 \parallel R_2 \gg R_{out,\text{CS}}$, il CD lascia intatto il guadagno del CS; grazie a $R_{out} \approx 1/g_m$, trasferisce efficacemente la tensione al carico piccolo $R_L$." />
+<StepCheck client:load lang="it" mode="choice" prompt="Perché il Common Drain riesce a evitare il crollo del segnale sul carico $R_L = 1\\,\\text{k}\\Omega$ pur avendo guadagno $A_v < 1$?" options={["Perché presenta alta $R_{in}$ alla sorgente ($100\\,\\text{k}\\Omega \\gg 10\\,\\text{k}\\Omega$) e bassa $R_{out}$ al carico ($100\\,\\Omega \\ll 1\\,\\text{k}\\Omega$), disaccoppiando i due partitori", "Perché raddoppia l'ampiezza della corrente di Gate", "Perché trasforma $R_{sig}$ in un cortocircuito", "Perché inverte la fase del segnale compensando la caduta su $R_L$"]} correctIndex={0} explanation="Senza buffer, $1\,\text{k}\Omega / (10\,\text{k}\Omega + 1\,\text{k}\Omega) \approx 0.09$. Con il CD si ottengono due partitori favorevoli: $100/110 \approx 0.91$ in ingresso e $1000/1100 \approx 0.91$ in uscita, trasferendo oltre l'80% del segnale." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. **Il problema del collegamento diretto:** collegando $R_L = 500\,\Omega$ direttamente al Drain del CS ($R_{out,\text{CS}} = 10\,\text{k}\Omega$), il carico si pone in parallelo a $R_D \parallel r_o$ facendo crollare la resistenza di carico vista dal CS a meno di $500\,\Omega$ e distruggendo il guadagno $|A_v| = g_m R_L'$.
-2. **Come agisce il buffer CD:** il Common Drain presenta al Gate un'alta impedenza d'ingresso ($R_{in} = R_1 \parallel R_2 \gg 10\,\text{k}\Omega$), quindi non carica il Drain del CS che conserva il proprio guadagno a vuoto. Allo stesso tempo, dal Source il CD presenta una bassa resistenza d'uscita $R_{out} = \frac{1}{g_m + g_{mb}} \parallel R_S \parallel r_o \approx \frac{1}{g_m}$ (tipicamente $100\text{--}300\,\Omega$), formando con $R_L = 500\,\Omega$ un partitore favorevole che consegna gran parte del segnale al carico senza inversione di fase.
+1. **Connessione diretta:** collegando $R_{sig}$ e $R_L$, il partitore di tensione $R_L/(R_{sig}+R_L)$ attenua fortemente il segnale.
+2. **Disaccoppiamento con CD:** il Common Drain offre alla sorgente $R_{in} = R_1 \parallel R_2 \gg R_{sig}$ (non carica la sorgente) e al carico $R_{out} = r_o \parallel R_S \parallel \frac{1}{g_m} \approx \frac{1}{g_m} \ll R_L$ (non attenua l'uscita). Si comporta così da **buffer di tensione**.
 
 </details>
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-14-3" title="Esercizio 14.3 — Verifica Rapida su Guadagno e Resistenza d'Uscita" level="Base" hint="Calcola prima $R_L' = R_S \parallel R_L$ (con $r_o \to \infty$), poi applica $A_v = \frac{g_m R_L'}{1 + g_m R_L'}$ e $R_{out} = \frac{1}{g_m} \parallel R_S$.">
+<Exercise client:load lang="it" id="ex-14-3" title="Esercizio 14.3 — Verifica Numerica su Guadagno e R_out del CD" level="Base" hint="Calcola $R^* = R_S \\parallel R_L$ (con $r_o \\to \\infty$), poi $A_v = \\frac{g_m R^*}{1 + g_m R^*}$ e $R_{out} = R_S \\parallel \\frac{1}{g_m}$.">
 
-Un Source Follower ha $g_m = 5\,\text{mA/V}$, $R_S = 2\,\text{k}\Omega$, $R_L = 2\,\text{k}\Omega$ e $r_o \to \infty$ (trascurando l'effetto Body).
+Un Common Drain ha $g_m = 5\,\text{mA/V}$, $R_S = 2\,\text{k}\Omega$, $R_L = 2\,\text{k}\Omega$ e $r_o \to \infty$ ($R_{in} \gg R_{sig}$).
 
-<StepCheck client:load lang="it" prompt="Calcola il guadagno di tensione $A_v$ dello stadio a centro banda:" expected={0.833} tolerance={0.015} unit="$\text{V/V}$" explanation="$R_L' = 2 \parallel 2 = 1\,\text{k}\Omega$; $A_v = (5 \cdot 1) / (1 + 5 \cdot 1) = 5 / 6 \approx 0.833\,\text{V/V}$." />
+<StepCheck client:load lang="it" prompt="Calcola il guadagno di tensione $A_v$ dello stadio a centro banda:" expected={0.833} tolerance={0.015} unit="$\text{V/V}$" explanation="$R^* = 2 \parallel 2 = 1\,\text{k}\Omega$; $A_v = (5 \cdot 1) / (1 + 5 \cdot 1) = 5/6 \approx 0.833\,\text{V/V}$." />
 
-<StepCheck client:load lang="it" mode="choice" prompt="Quanto vale la resistenza d'uscita $R_{out}$ dello stadio e cosa accadrebbe al guadagno se in un integrato considerassimo anche $g_{mb} = 1\,\text{mA/V}$?" options={["$R_{out} \\approx 182\\,\\Omega$; includendo $g_{mb}$ il guadagno scende leggermente da $0.833$ a $0.714$", "$R_{out} = 2\\,\\text{k}\\Omega$; includendo $g_{mb}$ il guadagno sale sopra $1$", "$R_{out} = 1\\,\\text{k}\\Omega$; il guadagno resta identico", "$R_{out} = 200\\,\\Omega$; il guadagno diventa negativo"]} correctIndex={0} explanation="$R_{out} = (1/g_m) \parallel R_S = 200 \parallel 2000 \approx 181.8\,\Omega$; con $g_{mb} = 1\,\text{mA/V}$ si aggiunge al denominatore dando $A_v = 5 / [1 + (5 + 1)\cdot 1] = 5/7 \approx 0.714\,\text{V/V}$." />
+<StepCheck client:load lang="it" prompt="Quanto vale la resistenza d'uscita $R_{out}$ vista al Source (in $\Omega$)?" expected={181.8} tolerance={3} unit="$\Omega$" explanation="$R_{out} = R_S \parallel (1/g_m) = 2000 \parallel 200 = 400000 / 2200 \approx 181.8\,\Omega$." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. **Analisi standard ($g_{mb}$ trascurato):** il carico equivalente al Source è $R_L' = R_S \parallel R_L = 2\,\text{k}\Omega \parallel 2\,\text{k}\Omega = 1\,\text{k}\Omega$. Applicando la formula canonica:
-
-$$
-A_v = \frac{g_m R_L'}{1 + g_m R_L'} = \frac{5 \cdot 1}{1 + 5 \cdot 1} = \frac{5}{6} \approx 0.833\,\text{V/V}
-$$
-
-   La resistenza d'uscita vista nel Source escludendo $R_L$ vale $R_{out} = \frac{1}{g_m} \parallel R_S = 200\,\Omega \parallel 2000\,\Omega \approx 181.8\,\Omega$.
-2. **Stima con effetto Body ($g_{mb} = 1\,\text{mA/V}$):** l'effetto Body aggiunge $g_{mb}$ in parallelo a $g_m$ rispetto a massa, abbassando leggermente il guadagno a $\frac{5}{1 + (5+1)\cdot 1} = \frac{5}{7} \approx 0.714\,\text{V/V}$.
+1. **Guadagno:** $R^* = R_S \parallel R_L = 2\,\text{k}\Omega \parallel 2\,\text{k}\Omega = 1\,\text{k}\Omega$, quindi $A_v = \frac{5 \cdot 1}{1 + 5 \cdot 1} = \frac{5}{6} \approx 0.833\,\text{V/V}$.
+2. **Resistenza d'uscita:** con $1/g_m = 1 / 5\,\text{mS} = 200\,\Omega$, risulta $R_{out} = R_S \parallel \frac{1}{g_m} = 2000\,\Omega \parallel 200\,\Omega \approx 181.8\,\Omega \simeq 1/g_m$.
 
 </details>
 

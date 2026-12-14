@@ -47,7 +47,7 @@
   - [x] Modulo: Topologie a Centro Banda
     - [x] `04-amplificatori-frequenza/13-common-source.mdx` — Amplificatore Common Source
     - [x] `04-amplificatori-frequenza/14-common-drain.mdx` — Amplificatore Common Drain
-    - [x] `04-amplificatori-frequenza/15-common-gate-multistadio.mdx` — Common Gate e Multistadio
+    - [x] `04-amplificatori-frequenza/15-common-gate-multistadio.mdx` — Amplificatore Common Gate
 - [x] Area 7: Carichi Attivi e Risposta in Frequenza
   - [x] Modulo: Banda Passante
     - [ ] *Capitolo 16: (Vuoto — Specchi di corrente esclusi dal programma d'esame)*

@@ -1,6 +1,6 @@
 ---
-title: "15. Common Gate e Multistadio"
-description: "Elettronica — Capitolo 15: Common Gate e Multistadio"
+title: "15. Amplificatore Common Gate"
+description: "Elettronica — Capitolo 15: Amplificatore Common Gate"
 sidebar:
   order: 3
 ---
@@ -13,146 +13,146 @@ import SingleStageExplorer from "@components/SingleStageExplorer.tsx";
 
 ## Introduzione
 
-Dopo aver analizzato il [Common Source](/dynamic-courses/elettronica/04-amplificatori-frequenza/13-common-source/) (alto guadagno invertente, alta $R_{in}$) e il [Common Drain](/dynamic-courses/elettronica/04-amplificatori-frequenza/14-common-drain/) (buffer d'uscita a bassa $R_{out}$), resta la terza topologia elementare: lo stadio **Common Gate** (CG). In questa configurazione il Gate è mantenuto fermo a massa AC: il segnale entra dal Source a bassissima impedenza ($\approx 1/g_m$) ed esce dal Drain in fase, comportandosi come un **buffer di corrente** immune all'effetto Miller grazie allo schermo offerto dal Gate fisso.
+Dopo il [Common Source](/dynamic-courses/elettronica/04-amplificatori-frequenza/13-common-source/) (ingresso al Gate, uscita al Drain) e il [Common Drain](/dynamic-courses/elettronica/04-amplificatori-frequenza/14-common-drain/) (ingresso al Gate, uscita al Source), l'**amplificatore Common Gate (CG)** completa le tre topologie elementari portando il **Gate a massa AC** tramite un condensatore di bypass, applicando l'ingresso al **Source** e prelevando l'uscita dal **Drain**.
 
-Poiché nessun singolo stadio soddisfa contemporaneamente tutte le specifiche di progetto (alta $R_{in}$, grande guadagno, larga banda e bassa $R_{out}$), la seconda parte del capitolo mostra come combinare le topologie elementari in **amplificatori multistadio**, distinguendo tra la **cascata orizzontale CS–CD** (per pilotare carichi resistivi bassi preservando il guadagno) e un cenno alla **struttura impilata Cascode CS–CG** (per annullare l'effetto Miller e ampliare la banda superiore).
+Questa configurazione offre una **bassa resistenza d'ingresso** ($\approx 1/g_m$), una **resistenza d'uscita medio-alta** ($\approx R_D$) e un guadagno **non invertente**. Pilotata con una sorgente di tensione sembra penalizzata dal partitore in ingresso, ma pilotata tramite il suo equivalente di **Norton** rivela la sua natura di **buffer di corrente** ideale.
 
-<Divider label="1 · Common Gate" />
+<Divider label="1 · Common Gate a Centro Banda" />
 
-### Buffer di Corrente al Source
+### Gate a Massa AC e Inversione del Generatore
 
-Nello stadio Common Gate il Gate è ancorato a massa AC, il segnale entra sul terminale di Source ed esce dal Drain in fase ($A_v > 0$). A differenza di CS e CD, la sorgente pilota direttamente il canale attraverso il Source vedendo una bassa resistenza d'ingresso ($\approx 1/g_m$), proprietà sfruttata nei front-end a radiofrequenza per adattare cavi coassiali da $50\,\Omega$ senza introdurre resistori passivi che dissiperebbero segnale e aggiungerebbero rumore termico.
+Nello stadio Common Gate il Gate è ancorato a massa AC ($v_g = 0$). Applicando una tensione di segnale positiva $v_s$ sul Source, la tensione di controllo diventa negativa ($v_{gs} = v_g - v_s = -v_s$), riducendo la corrente richiamata dal nodo di Drain verso il Source: di conseguenza la tensione di uscita sul Drain sale insieme all'ingresso ($A_v > 0$).
 
-Poiché quasi tutta la corrente entrante nel Source fluisce verso il nodo di Drain ad alta impedenza ($A_i \approx 1$), lo stadio agisce come un **buffer di corrente** e, grazie allo schermo elettrostatico del Gate a massa AC tra ingresso e uscita, elimina l'effetto Miller ampliando notevolmente la banda superiore.
+Nel modello di piccolo segnale a centro banda (dove si possono trascurare in prima analisi sia $g_{mb}$ sia $r_o$), guardando nel Source si vede la bassa resistenza equivalente $1/g_m$, mentre guardando nel Drain con ingresso spento si vede circuito aperto ($\infty$).
 
-### Teoria — Impedenze, Guadagno e Schermo
+### Teoria — Schema, Impedenze e Guadagno in Tensione
 
-#### Gate a Massa AC
+#### Circuito Completo e Piccolo Segnale
 
-Nello schema completo di [la figura seguente](#fig-cg-amplifier), il partitore $R_1, R_2$ fissa la tensione continua di Gate, mentre il condensatore di bypass $C_B$ ancora dinamicamente il Gate a massa AC ($v_g = 0$). Il segnale entra attraverso il condensatore di accoppiamento sul terminale di Source ($v_s = v_{in}$) e l'uscita viene prelevata dal Drain attraverso il condensatore verso $R_L$.
+Nello schema polarizzato a quattro resistori ([figura seguente](#fig-cg-amplifier)), il partitore $R_1, R_2$ fissa la tensione continua di Gate, mentre il condensatore di bypass $C_B$ (in parallelo a $R_1$ verso massa) ancora il Gate a massa AC. Il segnale d'ingresso entra sul terminale di Source tramite il condensatore di accoppiamento $C_S$, mentre l'uscita esce dal Drain tramite $C_D$ verso $R_L$.
 
 <figure id="fig-cg-amplifier" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-cg-amplifier.svg" alt="Circuito dell'amplificatore Common Gate con Gate polarizzato a potenziale fisso e bypassato a massa AC tramite C_B." />
   <figcaption>Circuito dell'amplificatore Common Gate con Gate polarizzato a potenziale fisso e bypassato a massa AC tramite $C_B$.</figcaption>
 </figure>
 
+Cortocircuitando i condensatori esterni e spegnendo $V_{DD}$ (massa AC), otteniamo il modello a piccolo segnale a centro banda ([figura seguente](#fig-cg-small-signal)), in cui trascuriamo $g_{mb}$ e $r_o$:
+* poiché $v_g = 0$, il generatore controllato vale $g_m(v_g - v_s) = -g_m v_s$: possiamo quindi **invertire il verso della freccia**, disegnandolo con corrente positiva $g_m v_s$ diretta **dal Source verso il Drain**;
+* nella sezione d'ingresso, $v_{sig}$ è in serie a $R_{sig}$ fino al nodo $S$, collegato a massa attraverso $R_S$;
+* nella sezione d'uscita, la corrente $g_m v_s$ entra nel nodo $D$ (in uscita dal generatore verso il Drain) attraversando verso massa il parallelo $R_D \parallel R_L$, ai cui capi si misura $v_{out}$.
+
 <figure id="fig-cg-small-signal" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-cg-small-signal.svg" alt="Circuito equivalente di piccolo segnale a centro banda dello stadio Common Gate." />
   <figcaption>Circuito equivalente di piccolo segnale a centro banda dello stadio Common Gate.</figcaption>
 </figure>
 
-Nel circuito equivalente a centro banda ([seconda figura](#fig-cg-small-signal)), il Gate e l'alimentazione $V_{DD}$ sono a massa AC ($v_g = 0$) e il segnale viene applicato sul terminale di Source ($v_s = v_{in}$). Trascurando in prima approssimazione la modulazione di canale ($r_o \to \infty$) e l'effetto Body ($g_{mb} \approx 0$), la tensione di comando tra Gate e Source risulta opposta al segnale d'ingresso:
+#### Resistenza d'Ingresso ($R_{in}$) e d'Uscita ($R_{out}$)
+
+* **Resistenza d'ingresso al Source:** applicando un generatore di prova $v_x$ sul nodo $S$ (con $R_D \parallel R_L$ ininfluenti per la corrente del generatore pilotato, che dipende esclusivamente da $v_s = v_x$), per il principio del transconduttore il generatore $g_m v_s$ equivale a una resistenza $\frac{1}{g_m}$ tra $S$ e massa:
+  $$R_{eq,S} = \frac{v_x}{i_x} = \frac{1}{g_m}$$
+  Sommando in parallelo il resistore di polarizzazione $R_S$ connesso al nodo $S$, la resistenza d'ingresso dello stadio vale:
+  $$R_{in} = R_S \parallel \frac{1}{g_m} \simeq \frac{1}{g_m}$$
+* **Resistenza d'uscita al Drain:** spegnendo il generatore d'ingresso ($v_{sig} = 0$), risulta $v_s = 0$ e quindi $g_m v_s = 0$ (circuito aperto). Guardando dentro il nodo $D$ (staccando $R_L$) resta soltanto $R_D$ (oppure $R_D \parallel r_o$ se non si trascura $r_o$):
+  $$R_{out} = R_D \quad (\text{o } R_D \parallel r_o \simeq R_D)$$
+
+#### Guadagno in Tensione
+
+Nella sezione d'uscita, la corrente $g_m v_s$ entra nel nodo $D$ sul parallelo $R_D \parallel R_L$, generando una tensione positiva (in fase con $v_s$):
 
 $$
-v_{gs} = v_g - v_s = -v_{in}
+v_{out} = +g_m v_s (R_D \parallel R_L) \implies A_v = \frac{v_{out}}{v_s} = +g_m (R_D \parallel R_L)
 $$
 
-Da questo modello emergono due **regole rapide d'impedenza ai morsetti** del MOSFET (valide in prima approssimazione con $r_o \to \infty$ e Gate a massa AC):
-* Guardando dentro il **Source**, un aumento $+v_x$ sul Source induce $v_{gs} = -v_x$ e richiama una corrente entrante $g_m v_x$: si vede quindi una **bassa impedenza** pari a **$1/g_m$**.
-* Guardando dentro il **Drain** con l'ingresso spento ($v_s = 0 \implies g_m v_{gs} = 0$), il generatore di corrente controllato è aperto: si vede quindi un'**impedenza infinita** ($\infty$).
-
-#### Resistenza d'Ingresso e d'Uscita
-
-Combinando le due regole d'ispezione con i resistori esterni collegati verso massa AC, si leggono immediatamente entrambe le resistenze terminali dello stadio:
-* **Resistenza d'ingresso al Source:** guardando dal condensatore d'ingresso verso il Source si vedono in parallelo il resistore di polarizzazione $R_S$ e la resistenza vista nel canale $1/g_m$:
+In ingresso, il segnale della sorgente $v_{sig}$ si ripartisce tra $R_{sig}$ e la bassa resistenza d'ingresso $R_{in} = R_S \parallel \frac{1}{g_m}$:
 
 $$
-R_{in} = R_S \parallel \frac{1}{g_m} \approx \frac{1}{g_m}
+v_s = \frac{R_S \parallel \frac{1}{g_m}}{R_{sig} + \left(R_S \parallel \frac{1}{g_m}\right)} \, v_{sig} \implies A_{vs} = \frac{v_{out}}{v_{sig}} = g_m (R_D \parallel R_L) \cdot \frac{R_S \parallel \frac{1}{g_m}}{R_{sig} + \left(R_S \parallel \frac{1}{g_m}\right)}
 $$
 
-  Si tratta di un valore molto basso (tipicamente $20\text{--}200\,\Omega$), tarabile agendo sulla corrente di polarizzazione DC per adattare direttamente linee coassiali a $50\,\Omega$.
-* **Resistenza d'uscita al Drain:** con ingresso spento ($v_{sig} = 0$), guardando dentro il Drain si vede $\infty$, che in parallelo al resistore di Drain fornisce:
+<StepCheck client:load lang="it" mode="choice" prompt="Perché nello stadio Common Gate la resistenza d'ingresso $R_{in}$ è molto bassa ($\approx 1/g_m$), a differenza di CS e CD?" options={["Perché il segnale entra direttamente sul Source mentre il Gate è a massa AC, cosicché una variazione $v_s$ pilota direttamente il canale richiamando corrente $g_m v_s$", "Perché $R_D$ viene collegata in parallelo al Source", "Perché il Gate assorbe tutta la corrente di segnale attraverso l'ossido", "Perché $C_B$ cortocircuita il Drain al Source"]} correctIndex={0} explanation="Con il Gate fermo a massa AC ($v_g = 0$), il generatore $g_m v_{gs} = -g_m v_s$ risponde direttamente a $v_s$ comportandosi come una resistenza $\frac{1}{g_m}$ tra Source e massa in parallelo a $R_S$." />
+
+<Divider label="2 · Pilotaggio Norton e Buffer di Corrente" />
+
+### Perché Guidarlo in Corrente
+
+Dalla formula di $A_{vs}$ ottenuta con sorgente di tensione, se $R_{sig}$ è grande rispetto a $\frac{1}{g_m}$, il partitore d'ingresso attenua fortemente il segnale nascondendo la vera utilità dello stadio. Rappresentando la sorgente con il suo **equivalente di Norton** ($i_{sig}$ in parallelo a un'alta resistenza $R_{sig}$), diventa invece immediato vedere che la bassissima $R_{in} \simeq 1/g_m$ cattura praticamente tutta la corrente di sorgente e la consegna sul Drain ad alta impedenza: il Common Gate è un eccellente **buffer di corrente**.
+
+### Teoria — Analisi Norton e Schermo ad Alta Frequenza
+
+Trasformando la sorgente d'ingresso nell'equivalente di Norton ($i_{sig} = v_{sig} / R_{sig}$ in parallelo a $R_{sig}$), la corrente si divide tra $R_{sig} \parallel R_S$ e il ramo del MOSFET di resistenza equivalente $\frac{1}{g_m}$. La corrente $i_s$ che entra effettivamente nel Source (e che coincide con la corrente $g_m v_s$ trasferita al Drain) è data dal **partitore di corrente**:
 
 $$
-R_{out} = R_D \parallel \infty = R_D
+i_s = \frac{R_S \parallel R_{sig}}{\frac{1}{g_m} + \left(R_S \parallel R_{sig}\right)} \, i_{sig} = \frac{g_m (R_S \parallel R_{sig})}{1 + g_m (R_S \parallel R_{sig})} \, i_{sig}
 $$
 
-#### Guadagno e Pilotaggio Norton
-
-Quando il segnale sul Source $v_{in}$ sale, $v_{gs} = -v_{in}$ diminuisce, riducendo la corrente richiamata dal Drain verso il Source. Con meno corrente richiamata attraverso il carico parallelo $R_D \parallel R_L$, la tensione sul nodo di Drain **sale** insieme all'ingresso. Il Common Gate fornisce quindi un **guadagno di tensione non invertente** ($A_v \gt 0$):
+Poiché con una sorgente di corrente reale $R_{sig}$ è grande e risulta $g_m (R_S \parallel R_{sig}) \gg 1$, quasi tutta la corrente entra nel MOSFET:
 
 $$
-A_v = \frac{v_{out}}{v_{in}} = +g_m (R_D \parallel R_L)
+i_s \simeq i_{sig}
 $$
 
-Includendo il partitore d'ingresso formato con la resistenza interna della sorgente $R_{sig}$ (con $R_S \gg 1/g_m$, quindi $R_{in} \approx 1/g_m$), il guadagno complessivo dalla sorgente vale:
+Nella sezione d'uscita, questa corrente alimenta il parallelo $R_D \parallel R_L$, generando sia la tensione d'uscita sia la corrente di carico $i_{out}$ tramite partitore di corrente tra $R_D$ e $R_L$:
 
 $$
-A_{vs} = \frac{v_{out}}{v_{sig}} = \left(\frac{R_{in}}{R_{sig} + R_{in}}\right) g_m (R_D \parallel R_L) \approx \frac{g_m (R_D \parallel R_L)}{1 + g_m R_{sig}}
+v_{out} = i_s (R_D \parallel R_L) \simeq (R_D \parallel R_L) \, i_{sig}, \qquad i_{out} = \frac{R_D}{R_D + R_L} \, i_s \simeq \frac{R_D}{R_D + R_L} \, i_{sig}
 $$
 
-(Se $R_S$ è confrontabile con $R_{sig}$, basta porre $R_{in} = R_S \parallel \frac{1}{g_m}$ nel partitore o raggruppare $R_p = R_{sig} \parallel R_S$.) Perché il guadagno dalla sorgente non venga penalizzato dal partitore con $R_{sig}$, il Common Gate è naturalmente predisposto per il **pilotaggio in corrente**. Sostituendo il ramo d'ingresso $(v_{sig}, R_{sig})$ con il suo equivalente di Norton ($i_N = v_{sig}/R_{sig}$ in parallelo a $R_{sig} \parallel R_S$), la corrente che effettivamente entra nel Source e risale al Drain vale $i_s = i_N \frac{g_m (R_{sig} \parallel R_S)}{1 + g_m (R_{sig} \parallel R_S)}$: quando $g_m (R_{sig} \parallel R_S) \gg 1$, tutta la corrente della sorgente fluisce al Drain ($A_i \approx +1$) rendendo lo stadio un **buffer di corrente** ideale.
+Se inoltre $R_D$ è molto grande rispetto a $R_L$ ($\frac{R_D}{R_D + R_L} \simeq 1$), tutta la corrente giunge sul carico ($i_{out} \simeq i_{sig}$):
+* **$R_{in} \simeq \frac{1}{g_m}$ (piccolissima) $\ll R_{sig}$:** tutta la corrente della sorgente entra nello stadio.
+* **$R_{out} \simeq R_D$ (grande) $\gg R_L$:** tutta la corrente esce verso il carico ($A_i \simeq +1$).
 
-#### Schermo Elettrostatico
+*(Nota ad alta frequenza: il Gate ancorato a massa AC tramite $C_B$ funge anche da schermo tra ingresso al Source e uscita al Drain, evitando la moltiplicazione capacitiva di Miller discussa nel [Capitolo 17](/dynamic-courses/elettronica/04-amplificatori-frequenza/17-risposta-frequenza/).)*
 
-Oltre all'adattamento a bassa impedenza, il Common Gate presenta un enorme vantaggio alle alte frequenze: è **immune dall'effetto Miller**. Nello stadio Common Source, la [capacità parassita](/dynamic-courses/elettronica/02-transistori-mos/08-capacita-parassite/) $C_{gd}$ collega direttamente il nodo d'ingresso (Gate) al nodo d'uscita invertito (Drain), risultando moltiplicata all'ingresso per il guadagno dello stadio (come analizzeremo in dettaglio nel [Capitolo 17](/dynamic-courses/elettronica/04-amplificatori-frequenza/17-risposta-frequenza/)).
-
-Nel Common Gate, invece, il terminale di Gate è bloccato a massa AC tramite $C_B$ e agisce da **schermo elettrostatico** tra ingresso (Source) e uscita (Drain): la capacità $C_{gs}$ resta confinata tra Source e massa, mentre $C_{gd}$ resta confinata tra Drain e massa. Non essendoci alcuna capacità a ponte tra ingresso e uscita, non si verifica alcuna moltiplicazione capacitiva e la banda superiore raggiunge frequenze molto più elevate.
-
-Seleziona **Common Gate** nel simulatore interattivo qui sotto e regola $g_m$ e $R_D$: osserva come $R_{in}$ scenda a poche decine o centinaia di ohm, $A_v$ resti positivo e la banda superiore $f_H$ cresca drasticamente rispetto al Common Source.
+Seleziona **Common Gate** nel simulatore interattivo qui sotto e varia $g_m$ e $R_D$: osserva come $R_{in}$ scenda a poche decine o centinaia di ohm e il guadagno di tensione resti positivo ($A_v > 0$).
 
 <SingleStageExplorer client:load />
 
-<StepCheck client:load lang="it" mode="choice" prompt="Perché nello stadio Common Gate la tensione d'uscita sul Drain varia in fase con il segnale applicato al Source ($A_v > 0$)?" options={["Perché un aumento di $v_{in}$ sul Source riduce $v_{gs} = -v_{in}$, diminuisce la corrente richiamata dal Drain e fa quindi salire $v_{out}$", "Perché il Gate amplifica e inverte due volte il segnale", "Perché $C_B$ sfasa la tensione di $360^\\circ$", "Perché la corrente entra dal Drain ed esce dal Gate"]} correctIndex={0} explanation="Con il Gate fermo a massa AC, alzare il Source significa ridurre $v_{gs} = -v_{in}$: il MOSFET riduce la corrente assorbita dal nodo di Drain attraverso $R_L'$, facendo salire il potenziale d'uscita $v_{out}$." />
+<StepCheck client:load lang="it" mode="choice" prompt="Quali valori di resistenza d'ingresso $R_{in}$ e d'uscita $R_{out}$ rendono il Common Gate un buon buffer di corrente?" options={["$R_{in}$ molto bassa ($\approx 1/g_m$) rispetto a $R_{sig}$ per assorbire tutta la corrente in ingresso, e $R_{out} \\approx R_D$ alta rispetto a $R_L$ per trasferirla al carico", "$R_{in}$ infinita e $R_{out}$ nulla come nel Common Drain", "$R_{in}$ alta e $R_{out}$ molto bassa per attenuare il guadagno", "$R_{in}$ e $R_{out}$ entrambe nulle"]} correctIndex={0} explanation="Un buffer di corrente ideale ha $R_{in} \\to 0$ (cattura tutta la corrente dal generatore di Norton) e $R_{out} \\to \\infty$ (eroga tutta la corrente sul carico $R_L$)." />
 
-<Divider label="2 · Stadi Multistadio" />
+<Divider label="3 · Sintesi" />
 
-### Cascata CS–CD e Cascode
+| Topologia (Centro Banda) | Terminale Comune | Ingresso / Uscita | Guadagno $A_v$ | $R_{in}$ | $R_{out}$ | Ruolo Principale |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Common Source (CS)** | Source | Gate / Drain | $-g_m (r_o \parallel R_D \parallel R_L)$ | $R_1 \parallel R_2$ (alta) | $R_D \parallel r_o$ (alta) | Amplificatore di tensione |
+| **Common Drain (CD)** | Drain | Gate / Source | $\dfrac{g_m R^*}{1 + g_m R^*} \simeq +1$ | $R_1 \parallel R_2$ (alta) | $r_o \parallel R_S \parallel \dfrac{1}{g_m} \simeq \dfrac{1}{g_m}$ (bassa) | Buffer di tensione |
+| **Common Gate (CG)** | Gate | Source / Drain | $+g_m (R_D \parallel R_L)$ | $R_S \parallel \dfrac{1}{g_m} \simeq \dfrac{1}{g_m}$ (bassa) | $R_D$ (alta) | Buffer di corrente |
 
-Nessuno stadio a singolo transistore soddisfa contemporaneamente alta resistenza d'ingresso, elevato guadagno di tensione, larga banda e bassa resistenza d'uscita. Le architetture multistadio combinano le tre celle elementari in base all'obiettivo progettuale:
-* **Cascata orizzontale CS–CD:** un primo stadio Common Source fornisce alto $R_{in}$ e guadagno di tensione, mentre un buffer Common Drain a valle abbassa $R_{out}$ per pilotare carichi resistivi bassi senza attenuazione.
-* **Cenno alla struttura impilata Cascode (CS–CG):** collegando un Common Source ($M_1$, generatore di corrente controllato ideale) in ingresso a un Common Gate ($M_2$), il Drain di $M_1$ vede la bassa resistenza $\approx 1/g_{m2}$ del Source di $M_2$: il guadagno locale di $M_1$ resta circa $-1\,\text{V/V}$ eliminando il collo di bottiglia capacitivo dell'effetto Miller e allargando nettamente la banda superiore.
+<Callout type="warning" title="Errori Comuni all'Esame Orale">
 
-### Teoria — Cascata CS–CD e Cascode
+1. **Sbagliare il segno di $A_v$ nel Common Gate:** a differenza del CS, il guadagno del CG è **positivo** ($A_v > 0$, nessuna inversione di fase), perché con $v_g = 0$ un aumento di $v_s$ riduce $v_{gs} = -v_s$ e riduce la corrente sottratta al Drain.
+2. **Scambiare le condizioni di buffer di tensione e di corrente:** il buffer di tensione (CD) vuole $R_{in}$ alta e $R_{out}$ bassa; il buffer di corrente (CG) vuole l'esatto opposto, cioè $R_{in}$ bassa ($\approx 1/g_m$) e $R_{out}$ alta ($\approx R_D$).
 
-#### Cascata CS–CD
+</Callout>
 
-La configurazione a due stadi **CS–CD** ([figura seguente](#fig-multistage-cs-cd)) affianca uno stadio Common Source ($M_1$) per ottenere alto guadagno e alta resistenza d'ingresso, seguito da un buffer Common Drain ($M_2$) per pilotare un carico resistivo piccolo $R_L$. I condensatori di accoppiamento isolano i punti di lavoro DC dei due stadi ma li collegano in cascata a centro banda.
+<Divider label="4 · Esercizi" />
 
-<figure id="fig-multistage-cs-cd" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/elettronica/fig-multistage-cs-cd.svg" alt="Amplificatore multistadio accoppiato in AC costituito da uno stadio Common Source (M_1, guadagno di tensione) seguito da un buffer Common Drain (M_2, adattatore d'impedenza verso il carico R_L)." />
-  <figcaption>Amplificatore multistadio accoppiato in AC costituito da uno stadio Common Source ($M_1$, guadagno di tensione) seguito da un buffer Common Drain ($M_2$, adattatore d'impedenza verso il carico $R_L$).</figcaption>
-</figure>
+<Exercise client:load lang="it" id="ex-15-1" title="Esercizio 15.1 — Segno del Guadagno e Impedenze del Common Gate" level="Base" hint="Imponi $v_g = 0$ e $v_s = v_{in}$, da cui $v_{gs} = -v_{in}$, e applica la regola del transconduttore sul Source.">
 
-Nell'analisi da destra verso sinistra, il buffer $M_2$ presenta sul Gate una resistenza d'ingresso elevata $R_{in2} = R_{G3} \parallel R_{G4} \gg R_{D1}$ che preserva il guadagno a vuoto dello stadio CS ($A_{v1} \approx -g_{m1}(R_{D1} \parallel r_{o1} \parallel R_{in2})$), mentre sul Source offre una bassa resistenza d'uscita ($\approx 1/g_{m2}$) che trasferisce il segnale su $R_L$ con $A_{v2} \lesssim 1$, dando un guadagno complessivo pari al prodotto $A_{vs} = \frac{R_{in1}}{R_{sig} + R_{in1}} \cdot A_{v1} \cdot A_{v2}$.
+All'esame orale viene chiesto di ricavare il modello di piccolo segnale del Common Gate (trascurando $r_o$ e $g_{mb}$) e spiegarne il funzionamento.
 
-#### Architettura Cascode
-
-Poiché il Common Gate funziona idealmente quando è pilotato in corrente, un modo naturale per alimentarlo è porre al di sotto uno stadio **Common Source** ($M_1$), ottenendo la topologia **Cascode** ($M_1$ CS + $M_2$ CG con Gate a tensione DC fissa, quindi a massa AC):
-
-* **Eliminazione dell'effetto Miller su $M_1$:** il Drain di $M_1$ vede direttamente la bassa impedenza al Source di $M_2$ ($\approx 1/g_{m2}$). Con transistori simili ($g_{m1} \approx g_{m2}$), il guadagno di tensione tra Gate e Drain di $M_1$ vale $K \approx -g_{m1}(1/g_{m2}) \approx -1\,\text{V/V}$ anziché $-g_m R_D$: la moltiplicazione di Miller su $C_{gd1}$ si riduce quindi da $(1 + g_m R_D)$ a un modesto fattore $2$, estendendo notevolmente la banda superiore rispetto a un singolo Common Source.
-
-<StepCheck client:load lang="it" mode="choice" prompt="In uno stadio Cascode (CS $M_1$ sotto, CG $M_2$ sopra), perché l'effetto Miller sul transistore d'ingresso $M_1$ viene drasticamente ridotto?" options={["Perché $M_1$ è spento alle alte frequenze", "Perché il Drain di $M_1$ vede la bassa resistenza al Source di $M_2$ ($\\approx 1/g_{m2}$), mantenendo il guadagno locale di $M_1$ intorno a $-1\\,\\text{V/V}$", "Perché il Gate di $M_1$ è collegato direttamente al Drain di $M_2$", "Perché il condensatore $C_{gd1}$ viene cortocircuitato a massa"]} correctIndex={1} explanation="Il carico visto dal Drain di $M_1$ è la bassa impedenza d'ingresso del Common Gate $M_2$ ($\approx 1/g_{m2}$): il guadagno tra Gate e Drain di $M_1$ resta vicino a $-1$, riducendo drasticamente la capacità di Miller riflessa." />
-
-<Divider label="3 · Esercizi" />
-
-<Exercise client:load lang="it" id="ex-15-1" title="Esercizio 15.1 — Bassa Impedenza e Schermo Elettrostatico nel Common Gate" level="Base" hint="Ricorda che $v_g = 0$ e $v_s = v_{in}$ fissano $v_{gs} = -v_{in}$, mentre il Gate a massa AC separa ingresso e uscita.">
-
-Uno stadio Common Gate viene impiegato come primo stadio di un ricevitore ad alta frequenza collegato a una sorgente con resistenza interna $R_{sig} = 50\,\Omega$.
-
-<StepCheck client:load lang="it" mode="choice" prompt="Perché il Common Gate riesce ad adattare la sorgente a $50\,\Omega$ e a evitare l'effetto Miller alle alte frequenze?" options={["Perché $R_{in} \\approx 1/g_m$ può essere tarata a $50\\,\\Omega$ tramite la polarizzazione e il Gate a massa AC funge da schermo elettrostatico tra Source e Drain", "Perché il Gate assorbe tutta la corrente della sorgente", "Perché $C_{gd}$ collega direttamente il Source al carico", "Perché il guadagno di tensione è sempre minore di $1$"]} correctIndex={0} explanation="Entrando sul Source con Gate fermo a massa AC, la resistenza vista nel MOS vale $1/(g_m + g_{mb})$ e il Gate fisso confina $C_{gs}$ verso massa e $C_{gd}$ verso massa senza ponte ingresso-uscita." />
+<StepCheck client:load lang="it" mode="choice" prompt="Perché nello stadio Common Gate il guadagno di tensione $A_v = v_{out} / v_s$ è positivo?" options={["Perché con il Gate a massa AC, aumentare $v_s$ riduce $v_{gs} = -v_s$, diminuendo la corrente assorbita dal Drain e facendo salire $v_{out}$", "Perché la corrente entra nel Gate e inverte il segno due volte", "Perché $C_B$ sfasa il segnale di $180^\\circ$", "Perché $R_S$ è in serie al carico $R_L$"]} correctIndex={0} explanation="Essendo $v_{gs} = -v_s$, il generatore controllato vale $-g_m v_s$ verso il basso, ovvero $+g_m v_s$ verso il nodo di Drain, generando una tensione positiva $v_{out} = +g_m v_s (R_D \parallel R_L)$." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. **Bassa resistenza d'ingresso:** poiché il Gate è ancorato a massa AC ($v_g = 0$), una variazione $+v_{in}$ sul Source impone $v_{gs} = -v_{in}$, richiamando una corrente entrante nel Source pari a $g_m v_{in}$ e dando $R_{in} = R_S \parallel \frac{1}{g_m} \approx \frac{1}{g_m}$, tarabile su $50\,\Omega$.
-2. **Assenza di effetto Miller:** il Gate a massa AC separa elettrostaticamente ingresso (Source) e uscita (Drain), confinando $C_{gs}$ e $C_{gd}$ verso massa senza capacità ponte amplificate.
+1. **Modello a centro banda:** il Gate è a massa AC tramite $C_B$ ($v_g = 0$), quindi $v_{gs} = -v_s$. Invertendo la freccia del generatore controllato, scorre una corrente positiva $g_m v_s$ dal Source verso il Drain.
+2. **Impedenze e guadagno:** guardando nel Source si vede la resistenza di transconduttore $\frac{1}{g_m}$, quindi $R_{in} = R_S \parallel \frac{1}{g_m} \simeq \frac{1}{g_m}$. Guardando nel Drain con $v_s = 0$ si vede circuito aperto, quindi $R_{out} = R_D$. Il guadagno dal Source al Drain vale $A_v = +g_m (R_D \parallel R_L)$ (non invertente).
 
 </details>
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-15-2" title="Esercizio 15.2 — Confronto Concettuale tra Cascata CS–CD e Cascode CS–CG" level="Intermedio" hint="Chiediti quale problema risolve ciascuna delle due architetture: carico resistivo piccolo all'uscita vs. banda larga senza effetto Miller.">
+<Exercise client:load lang="it" id="ex-15-2" title="Esercizio 15.2 — Pilotaggio Norton e Buffer di Corrente" level="Intermedio" hint="Sostituisci $(v_{sig}, R_{sig})$ con il generatore di corrente Norton $i_{sig}$ in parallelo a $R_{sig}$ e scrivi il partitore di corrente al nodo di Source.">
 
-Un progettista dispone di due configurazioni a due transistori: la cascata **CS–CD** e lo stadio **Cascode (CS–CG)**.
+Una sorgente di segnale ad alta resistenza interna ($R_{sig} = 20\,\text{k}\Omega$) eroga corrente verso uno stadio Common Gate con $g_m = 4\,\text{mA/V}$ ($1/g_m = 250\,\Omega$), $R_S = 5\,\text{k}\Omega$, $R_D = 10\,\text{k}\Omega$ e $R_L = 1\,\text{k}\Omega$.
 
-<StepCheck client:load lang="it" mode="choice" prompt="In quale situazione conviene scegliere la cascata CS–CD rispetto al Cascode CS–CG?" options={["Quando occorre pilotare un carico resistivo piccolo $R_L$ preservando il guadagno dello stadio CS a monte", "Quando occorre aumentare l'effetto Miller alle alte frequenze", "Quando occorre una bassa resistenza d'ingresso di $50\\,\\Omega$", "Quando si vuole un guadagno non invertente senza inversione di fase"]} correctIndex={0} explanation="La cascata CS–CD termina con un Source Follower ($R_{out} \approx 1/g_{m2}$), ideale per carichi resistivi bassi. Il Cascode invece termina sul Drain di un CG (alta $R_{out} \approx R_D$), quindi si attenuerebbe molto su una $R_L$ piccola." />
+<StepCheck client:load lang="it" mode="choice" prompt="Quale frazione approssimata della corrente di Norton $i_{sig}$ entra effettivamente nel terminale di Source del MOSFET?" options={["Circa il $94\\%$ ($i_s \\approx i_{sig}$), perché $1/g_m = 250\\,\\Omega$ è molto più piccola di $R_{sig} \\parallel R_S = 4\\,\\text{k}\\Omega$", "Circa il $5\\%$, perché $R_D$ blocca la corrente in ingresso", "Esattamente il $50\\%$, indipendentemente da $g_m$", "Zero, perché il Source è isolato come il Gate"]} correctIndex={0} explanation="Con $R_S \parallel R_{sig} = 5 \parallel 20 = 4\,\text{k}\Omega$ e $1/g_m = 250\,\Omega$, il partitore di corrente dà $i_s / i_{sig} = 4000 / (4000 + 250) \approx 0.941$." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. **Cascata CS–CD:** si sceglie quando il carico finale $R_L$ è piccolo: il buffer CD ($M_2$) presenta al CS ($M_1$) un'alta impedenza d'ingresso che ne conserva il guadagno e offre al carico una bassa $R_{out} \approx 1/g_{m2}$.
-2. **Cascode (CS–CG):** si sceglie quando si vuole amplificare su carichi medio-alti estendendo la **banda passante superiore**: $M_2$ presenta un carico $\approx 1/g_{m2}$ al Drain di $M_1$, riducendo il guadagno locale a $\approx -1$ e azzerando quasi del tutto l'effetto Miller su $C_{gd1}$.
+1. **Partitore di corrente in ingresso:** rappresentando la sorgente con il suo equivalente di Norton, il parallelo $R_S \parallel R_{sig} = 5\,\text{k}\Omega \parallel 20\,\text{k}\Omega = 4\,\text{k}\Omega$ è molto maggiore di $\frac{1}{g_m} = 250\,\Omega$, quindi quasi tutta la corrente entra nel canale: $i_s = \frac{4000}{4000 + 250} i_{sig} \approx 0.94\,i_{sig}$.
+2. **Trasferimento al carico:** la corrente $i_s$ risale al Drain e si ripartisce tra $R_D = 10\,\text{k}\Omega$ e $R_L = 1\,\text{k}\Omega$, consegnando $i_{out} = \frac{10}{11} i_s \approx 0.85\,i_{sig}$.
 
 </details>
 

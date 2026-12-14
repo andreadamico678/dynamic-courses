@@ -27,12 +27,12 @@ export const STADI_NODES: OralTopicNode[] = [
     followUps: [
       {
         id: 'st-cs-f1',
-        prompt: 'Quali sono i limiti di escursione dinamica (swing) dell’amplificatore Common Source verso l’alto e verso il basso, e cosa impone il vincolo di distorsione quadratica su $v_{gs}$?',
+        prompt: 'Perché il guadagno del Common Source crolla se colleghiamo direttamente un carico resistivo piccolo $R_L \\ll R_D$, e come si ricava $R_{out}$?',
         angle: 'Meccanismo',
-        hint: 'Verso l’alto: interdizione ($V_{DD}$); verso il basso: uscita dalla saturazione ($v_D < v_G - V_{th}$); linearità: $|v_{gs}| \\ll 2 V_{OV}$.',
+        hint: 'Spegni $v_{sig}$ ($v_{gs} = 0 \\implies g_m v_{gs} = 0$ c.a.): resta $R_{out} = R_D \\parallel r_o$; in parallelo a $R_L$ vince la resistenza più piccola.',
         keyPoints: [
-          'Verso l’alto l’uscita è limitata dall’interdizione del MOSFET ($V_{o,\\max} = V_{DD}$ quando $i_D \\to 0$); verso il basso è limitata dall’ingresso in triodo ($V_{o,\\min} = v_G - V_{th}$).',
-          'La transcaratteristica quadratica genera un termine di distorsione di seconda armonica proporzionale a $v_{gs}^2$: per rimanere in regime lineare di piccolo segnale occorre $|v_{gs}| \\ll 2 V_{OV}$.',
+          'Con $v_{sig} = 0$ si annulla $v_{gs} = 0$, quindi il generatore controllato $g_m v_{gs}$ si apre lasciando $R_{out} = R_D \\parallel r_o \\simeq R_D$.',
+          'Poiché nel parallelo $r_o \\parallel R_D \\parallel R_L$ domina la resistenza più piccola, un carico basso $R_L \\ll R_D$ abbatte $|A_v| = g_m(R_{out} \\parallel R_L)$ e richiede un buffer Common Drain.',
         ],
       },
       {
@@ -89,7 +89,7 @@ export const STADI_NODES: OralTopicNode[] = [
     title: 'Amplificatore Common Gate',
     isMacro: true,
     chapterLink: '/dynamic-courses/elettronica/04-amplificatori-frequenza/15-common-gate-multistadio/',
-    chapterLabel: 'Cap. 15 — Common Gate e Multistadio',
+    chapterLabel: 'Cap. 15 — Amplificatore Common Gate',
     openers: [
       {
         id: 'st-cg-op1',

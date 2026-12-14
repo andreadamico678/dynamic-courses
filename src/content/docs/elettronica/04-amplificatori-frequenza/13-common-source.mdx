@@ -13,186 +13,203 @@ import SingleStageExplorer from "@components/SingleStageExplorer.tsx";
 
 ## Introduzione
 
-Quando un sensore o un microfono genera appena pochi millivolt senza poter erogare corrente, serve uno stadio capace di moltiplicare la tensione senza disturbare la sorgente. L'**amplificatore Common Source** (CS) realizza esattamente questa funzione: sfrutta il terminale isolato di Gate per leggere la tensione d'ingresso a corrente nulla e modula la corrente di canale sul Drain per produrre una tensione d'uscita amplificata e invertita rispetto all'ingresso.
+L'**amplificatore Common Source (CS)** è lo stadio di amplificazione in tensione fondamentale a singolo MOSFET. Il nome deriva dal fatto che il terminale di **Source è comune tra ingresso e uscita** (ancorato a massa in regime alternato), mentre il segnale entra sul **Gate** ed esce sul **Drain**.
 
-In questo capitolo analizziamo lo stadio **Common Source base**, in cui un condensatore di bypass $C_S$ ancora dinamicamente il Source a massa AC. Nella prima parte ricaviamo resistenza d'ingresso, guadagno di tensione invertente e resistenza d'uscita tramite il modello linearizzato di piccolo segnale a centro banda; nella seconda esploriamo i limiti fisici reali del grande segnale, ovvero l'**escursione dinamica d'uscita** (*swing* tra interdizione e triodo) e la **distorsione asimmetrica** introdotta dalla legge quadratica del MOSFET.
+Partendo dal circuito polarizzato con rete a quattro resistori visto nel [Capitolo 9](/dynamic-courses/elettronica/02-transistori-mos/09-polarizzazione-dc/), l'analisi a centro banda si riduce a determinare tre grandezze fondamentali — **guadagno di tensione**, **resistenza d'ingresso ($R_{in}$)** e **resistenza d'uscita ($R_{out}$)** — prima di estendere lo studio alla banda passante nel [Capitolo 17](/dynamic-courses/elettronica/04-amplificatori-frequenza/17-risposta-frequenza/).
 
-<Divider label="1 · Common Source" />
+<Divider label="1 · Modello a Centro Banda e Guadagno" />
 
-### Amplificazione Invertente
+### Separazione DC/AC e Inversione di Fase
 
-Nella configurazione Common Source base, un condensatore di bypass $C_S$ mantiene il Source fermo a massa AC, cosicché l'intera tensione di segnale applicata al Gate cade direttamente su $v_{gs}$ senza assorbire corrente statica o di centro banda ($i_g = 0$).
+Per funzionare da amplificatore lineare senza distorcere il segnale, il MOSFET deve restare polarizzato in **saturazione** tramite la rete a quattro resistori ($R_1, R_2, R_D, R_S$). Tre condensatori esterni di capacità elevata separano la polarizzazione continua dal segnale alternato: $C_G$ e $C_D$ bloccano la DC rispettivamente verso la sorgente e verso il carico, mentre il condensatore di bypass $C_S$ ancora il Source a massa AC lasciando agire $R_S$ solo in continua.
 
-Il transistore in saturazione converte la variazione di tensione $v_{gs}$ in una variazione di corrente di Drain $i_d = g_m v_{gs}$: quando $v_{gs}$ aumenta, la corrente richiamata verso massa cresce e produce una caduta maggiore sul carico equivalente al Drain $R_L'$, facendo scendere il potenziale di uscita $v_{out} = -g_m v_{gs} R_L'$. Questo meccanismo genera un elevato guadagno di tensione invertente, limitato però dall'elevata resistenza d'uscita $R_{out} = R_D \parallel r_o$.
+A **centro banda** tutti i condensatori esterni si comportano come cortocircuiti ideali e il generatore costante $V_{DD}$ equivale a una massa AC. Un aumento della tensione di segnale $v_i$ sul Gate incrementa direttamente $v_{gs}$, facendo crescere la corrente $g_m v_{gs}$ richiamata dal Drain verso massa e provocando una caduta negativa sul parallelo delle resistenze al Drain: lo stadio amplifica invertendo la fase di $180^\circ$.
 
-### Teoria — Modello, Impedenze e Guadagno
+### Teoria — Circuito Completo, Piccolo Segnale e Guadagno
 
-#### Polarizzazione e Condensatori
+#### Circuito Completo e Passaggio al Piccolo Segnale
 
-Per amplificare segnali alternati senza distorcerli, il MOSFET deve lavorare stabilmente in **regione di saturazione** attorno a un punto di riposo DC $Q$, fissato dalla rete a quattro resistori ($R_1, R_2, R_D, R_S$) studiata nel [Capitolo 9](/dynamic-courses/elettronica/02-transistori-mos/09-polarizzazione-dc/). Come mostrato nella [figura seguente](#fig-cs-amplifier), la separazione tra regime continuo e regime alternato è affidata a tre condensatori esterni di capacità elevata (tipicamente nell'ordine dei $\mu\text{F}$):
+Nello schema completo dell'amplificatore Common Source con polarizzazione a quattro resistori ([figura seguente](#fig-cs-amplifier)), i rami sono collegati come segue:
 
-* **Condensatori di accoppiamento ($C_G$ e $C_D$):** in continua si comportano come circuiti aperti, impedendo alla tensione di polarizzazione del Gate o del Drain di riversarsi sulla sorgente $v_{sig}$ o sul carico $R_L$; a **centro banda** (cioè alle frequenze di lavoro intermedie), la loro reattanza è trascurabile ed essi lasciano passare integralmente il segnale alternato.
-* **Condensatore di bypass ($C_S$):** in continua è aperto, lasciando che la corrente di riposo $I_D$ attraversi $R_S$ per stabilizzare il punto di lavoro contro le variazioni termiche e di soglia $V_{th}$; a centro banda, invece, $C_S$ cortocircuita $R_S$ verso massa, fissando il Source a zero volt in AC ($v_s = 0$).
+* **Alimentazione:** il nodo superiore di $V_{DD}$ alimenta sia $R_2$ (o il resistore superiore del partitore) sia $R_D$.
+* **Rete di Gate ($G$):** il generatore di segnale $v_{sig}$ (riferito a massa) è posto in serie alla sua resistenza interna $R_{sig}$ e al condensatore di accoppiamento $C_G$, connesso al nodo $G$ dove convergono anche i due resistori di polarizzazione verso $V_{DD}$ e verso massa.
+* **MOSFET:** il Drain ($D$) è connesso a $V_{DD}$ tramite $R_D$; il Source ($S$) è connesso a massa tramite il parallelo tra $R_S$ e il condensatore di bypass $C_S$.
+* **Rete di uscita ($D$):** dal nodo $D$ parte il condensatore di accoppiamento $C_D$ verso il carico $R_L$ (chiuso a massa), ai cui capi si preleva la tensione d'uscita $v_{out}$.
 
 <figure id="fig-cs-amplifier" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-cs-amplifier.svg" alt="Circuito completo dell'amplificatore Common Source alimentato a singola alimentazione con polarizzazione a 4 resistori e condensatori di accoppiamento (C_G, C_D) e bypass (C_S)." />
   <figcaption>Circuito completo dell'amplificatore Common Source alimentato a singola alimentazione con polarizzazione a 4 resistori e condensatori di accoppiamento ($C_G, C_D$) e bypass ($C_S$).</figcaption>
 </figure>
 
-Per passare dal circuito completo al **modello equivalente di piccolo segnale** a centro banda ([figura seguente](#fig-cs-small-signal)), si applicano tre passaggi sistematici: si spegne l'alimentazione costante $V_{DD}$ sostituendola con una **massa AC** (una tensione costante ha variazione nulla nel tempo), si cortocircuitano $C_G, C_D, C_S$ e si sostituisce il MOSFET con il modello linearizzato del [Capitolo 7](/dynamic-courses/elettronica/02-transistori-mos/07-modello-piccolo-segnale/) formato dal generatore controllato $g_m v_{gs}$ in parallelo alla resistenza di modulazione di canale $r_o = 1/(\lambda I_D)$.
+Per passare al **modello di piccolo segnale a centro banda** ([figura seguente](#fig-cs-small-signal)), si applicano due regole fondamentali:
+1. **I condensatori esterni si cortocircuitano** ($C_G, C_D, C_S \to \text{c.c.}$). In particolare $C_S$ in cortocircuito porta direttamente il terminale di Source a massa AC ($v_s = 0$).
+2. **I generatori di tensione costante si spengono**, quindi l'alimentazione $V_{DD}$ diventa un cortocircuito verso massa (massa AC).
 
 <figure id="fig-cs-small-signal" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-cs-small-signal.svg" alt="Circuito equivalente di piccolo segnale a centro banda dello stadio Common Source base (con Source bypassato a massa AC)." />
   <figcaption>Circuito equivalente di piccolo segnale a centro banda dello stadio Common Source base (con Source bypassato a massa AC).</figcaption>
 </figure>
 
-#### Resistenza d'Ingresso
+Spezzando lo schema in **sezione d'ingresso** e **sezione d'uscita** (come nel modello del [Capitolo 7](/dynamic-courses/elettronica/02-transistori-mos/07-modello-piccolo-segnale/)):
 
-L'ossido isolante sotto il Gate impedisce qualsiasi passaggio di corrente in bassa e media frequenza ($i_g = 0$). Tuttavia, dal punto di vista della sorgente $v_{sig}$, il segnale attraversa $C_G$ e incontra i due resistori di polarizzazione: $R_1$ collegato verso $V_{DD}$ (massa AC) e $R_2$ collegato verso massa. Di conseguenza, la resistenza d'ingresso dello stadio coincide con il loro parallelo:
+* **Sezione d'ingresso:** $v_{sig}$ in serie a $R_{sig}$ si chiude su $R_1 \parallel R_2$ verso massa (poiché un estremo del partitore è a massa e l'altro è collegato a $V_{DD}$, che in piccolo segnale è massa AC). Essendo $S$ a massa AC, la tensione ai capi di $R_1 \parallel R_2$ coincide esattamente con $v_{gs}$.
+* **Sezione d'uscita:** con $S$ a massa, tra $D$ e massa risultano tutti in parallelo il generatore controllato $g_m v_{gs}$ (freccia diretta verso il basso, da $D$ a $S$), l'eventuale generatore di effetto body $g_{mb} v_{sb}$, la resistenza interna $r_o$, la resistenza $R_D$ e il carico $R_L$.
 
-$$
-R_{in} = R_1 \parallel R_2
-$$
+Prima di scrivere le equazioni, notiamo che il generatore di effetto body $g_{mb} v_{sb}$ **si annulla sempre** nello stadio Common Source bypassato:
+* se il Bulk è cortocircuitato al Source ($B \equiv S$), allora $v_{sb} = 0$ per definizione;
+* se il Bulk è collegato al potenziale più basso del circuito (massa), poiché $C_S$ ancora anche il Source a massa AC, risulta comunque $v_s = v_b = 0 \implies v_{sb} = 0$.
 
-Poiché il Source è a massa AC ($v_s = 0$), la tensione di comando $v_{gs}$ del MOSFET coincide con la tensione $v_i$ presente sul Gate, determinata dal partitore tra la resistenza interna del generatore $R_{sig}$ e $R_{in}$:
+#### Calcolo del Guadagno di Tensione
 
-$$
-v_{gs} = v_i = v_{sig} \cdot \frac{R_{in}}{R_{sig} + R_{in}}
-$$
-
-Per non attenuare il segnale prima ancora di amplificarlo, in fase di progetto si scelgono $R_1$ ed $R_2$ molto maggiori di $R_{sig}$, così che quasi tutta la tensione di sorgente raggiunga il Gate.
-
-#### Guadagno di Tensione
-
-Sul nodo di Drain confluiscono il generatore di corrente $g_m v_{gs}$ e tre rami resistivi collegati verso massa AC: la resistenza interna $r_o$, il resistore di Drain $R_D$ e il carico esterno $R_L$. Raccogliendoli in un'unica resistenza equivalente di carico $R_L'$:
+Nella sezione d'ingresso, il circuito forma un partitore di tensione tra $R_{sig}$ e $R_1 \parallel R_2$:
 
 $$
-R_L' = R_D \parallel r_o \parallel R_L
+v_{gs} = \frac{R_1 \parallel R_2}{R_1 \parallel R_2 + R_{sig}} \, v_{sig}
 $$
 
-Il meccanismo che genera l'amplificazione e l'inversione di fase è diretto: quando la tensione d'ingresso $v_i = v_{gs}$ aumenta, il generatore $g_m v_{gs}$ richiama una corrente maggiore dal nodo di Drain verso massa. Poiché questa corrente deve scendere da massa AC attraverso $R_L'$, sul nodo di Drain si produce una caduta di tensione negativa rispetto a massa ($v_{out} = -g_m v_{gs} R_L'$). Il **guadagno di tensione** dello stadio vale dunque:
+Nella sezione d'uscita, il generatore di corrente $g_m v_{gs}$ (diretto verso il basso, quindi **uscente** dal nodo superiore di Drain) alimenta il parallelo resistivo $r_o \parallel R_D \parallel R_L$ verso massa. Ricordando la convenzione dei segni su un resistore $R$ collegato a massa con tensione $v_{out}$ sul nodo superiore (se la corrente $i_{out}$ entra nel nodo superiore vale $v_{out} = +R i_{out}$; se esce dal nodo superiore vale $v_{out} = -R i_{out}$), otteniamo:
 
 $$
-A_v = \frac{v_{out}}{v_i} = -g_m R_L' = -g_m (R_D \parallel r_o \parallel R_L)
+v_{out} = -g_m v_{gs} (r_o \parallel R_D \parallel R_L)
 $$
 
-Il segno meno indica uno sfasamento di $180^\circ$ tra ingresso e uscita. Moltiplicando $A_v$ per il partitore d'ingresso si ottiene il **guadagno complessivo dalla sorgente**:
+Sostituendo $v_{gs}$, si ricava il guadagno complessivo dalla sorgente al carico:
 
 $$
-A_{vs} = \frac{v_{out}}{v_{sig}} = \left(\frac{R_{in}}{R_{sig} + R_{in}}\right) A_v = -\left(\frac{R_{in}}{R_{sig} + R_{in}}\right) g_m (R_D \parallel r_o \parallel R_L)
+A_{vs} = \frac{v_{out}}{v_{sig}} = -g_m \left( \frac{R_1 \parallel R_2}{R_1 \parallel R_2 + R_{sig}} \right) (r_o \parallel R_D \parallel R_L)
 $$
 
-Se si scollega il carico ($R_L \to \infty$) e si immagina di sostituire $R_D$ con un carico ideale a resistenza infinita, l'unica resistenza sul Drain resta $r_o$. Si raggiunge allora il limite fisico massimo ottenibile da un singolo transistore (**guadagno a vuoto** o intrinseco):
+Mentre il guadagno riferito alla tensione effettivamente applicata sul Gate ($v_i = v_{gs}$) è:
 
 $$
-A_{v0} = -g_m r_o \implies |A_{v0}| = g_m r_o
+A_v = \frac{v_{out}}{v_i} = -g_m (r_o \parallel R_D \parallel R_L)
 $$
 
-Nei processi CMOS tipici $|A_{v0}|$ è compreso tra $20$ e $100\,\text{V/V}$.
+Applicando la regola pratica secondo cui **nei paralleli vincono le resistenze più piccole** e considerando ordini di grandezza tipici:
+* se $R_{sig} \simeq 1\,\text{k}\Omega$ e $R_1, R_2 \simeq 100\,\text{k}\Omega$, il partitore d'ingresso vale $\frac{R_1 \parallel R_2}{R_1 \parallel R_2 + R_{sig}} \simeq 1$;
+* se $r_o \gg R_D, R_L$, il parallelo d'uscita si riduce a $r_o \parallel R_D \parallel R_L \simeq R_D \parallel R_L$.
 
-#### Resistenza d'Uscita
-
-Per determinare la resistenza d'uscita $R_{out}$ vista dal carico $R_L$, si scollega $R_L$ e si spegne il generatore di segnale ($v_{sig} = 0$). Con ingresso nullo, sul partitore d'ingresso cade $v_i = 0$ e quindi $v_{gs} = 0$: il generatore controllato $g_m v_{gs}$ si annulla diventando un circuito aperto. Guardando dentro il morsetto di uscita rimangono perciò soltanto $R_D$ e $r_o$ in parallelo verso massa AC:
-
-$$
-R_{out} = R_D \parallel r_o
-$$
-
-Poiché per avere un guadagno elevato occorre scegliere $R_D$ grande (spesso diversi chilo-ohm), lo stadio Common Source presenta una resistenza d'uscita relativamente alta. Se lo si collega direttamente a un carico $R_L$ piccolo rispetto a $R_D$, il parallelo $R_D \parallel r_o \parallel R_L$ crolla vicino a $R_L$ e il guadagno si riduce drasticamente.
-
-A titolo di verifica numerica immediata, con $g_m = 2.5\,\text{mA/V}$, $R_D = 10\,\text{k}\Omega$, $r_o = 40\,\text{k}\Omega$ e $R_L = 10\,\text{k}\Omega$, la resistenza d'uscita vale $R_{out} = 10 \parallel 40 = 8.0\,\text{k}\Omega$, il carico equivalente scende a $R_L' = 8.0 \parallel 10 \approx 4.44\,\text{k}\Omega$ e il guadagno vale $A_v = -2.5 \cdot 4.44 \approx -11.1\,\text{V/V}$ (che salirebbe a $-20.0\,\text{V/V}$ a vuoto).
-
-<StepCheck client:load lang="it" mode="choice" prompt="Perché nello stadio Common Source con condensatore $C_S$ collegato il guadagno $A_v$ risulta invertente ($A_v < 0$)?" options={["Perché l'alimentazione $V_{DD}$ ha segno negativo in AC", "Perché un aumento di $v_{gs}$ fa crescere la corrente richiamata dal Drain verso massa attraverso $R_L'$, abbassando $v_{out}$", "Perché il Gate assorbe una corrente negativa dal generatore", "Perché il condensatore $C_D$ inverte la fase del segnale"]} correctIndex={1} explanation="Quando $v_i = v_{gs}$ sale, il generatore $g_m v_{gs}$ richiama più corrente dal nodo di Drain verso massa AC; tale corrente scende da massa attraverso $R_L'$ creando una tensione negativa $v_{out} = -g_m v_{gs} R_L'$." />
-
-<Divider label="2 · Escursione e Linearità" />
-
-### Clipping e Asimmetria della Semionda
-
-Il modello di piccolo segnale prevede un'uscita perfettamente simmetrica e proporzionale all'ingresso. Quando l'ampiezza cresce, emergono due limiti fisici reali:
-
-* **Taglio agli estremi (*clipping*):** l'uscita non può superare l'alimentazione $V_{DD}$ (interdizione) né scendere sotto il confine di saturazione entrando in triodo.
-* **Distorsione quadratica:** la legge quadratica $I_D \propto (V_{OV} + v_{gs})^2$ rende le due semionde asimmetriche prima ancora del taglio netto.
-
-### Teoria — Swing Utile e Linearità
-
-#### Escursione Dinamica di Uscita
-
-Considerando i potenziali istantanei al punto di lavoro $Q$ (con il Source bloccato dal condensatore $C_S$ al valore continuo fisso $V_S = R_S I_D$), l'uscita sul nodo di Drain oscilla attorno al valore di riposo $V_D = V_{DD} - R_D I_D$:
-* **Escursione positiva (limite di interdizione):** quando $v_{gs} < 0$ annulla progressivamente il canale fino a spegnere il transistore ($i_D = 0$), il Drain non può superare $V_{DD}$ (o, in presenza di $R_L$, la tensione massima imposta dal partitore $R_D$–$R_L$).
-* **Escursione negativa (limite di triodo):** quando $v_{gs} > 0$ aumenta la corrente di Drain, il potenziale $v_D$ scende; appena $v_{DS} < v_{GS} - V_{th}$, il MOSFET esce dalla saturazione ed entra in triodo, schiacciando i picchi negativi d'uscita.
-
-Per massimizzare l'escursione simmetrica indistorta, il progettista sceglie il punto di lavoro $Q$ collocando $V_D$ approssimativamente a metà tra $V_{DD}$ e la soglia di triodo ($V_S + V_{OV}$).
-
-#### Distorsione Quadratica e Linearità
-
-Espandendo la corrente di canale al variare di $v_{gs}$ in saturazione ([Capitolo 7](/dynamic-courses/elettronica/02-transistori-mos/07-modello-piccolo-segnale/)):
+In queste condizioni l'espressione del guadagno si semplifica in:
 
 $$
-i_D(t) = \frac{1}{2} K_n (V_{OV} + v_{gs})^2 = I_D + K_n V_{OV} v_{gs} + \frac{1}{2} K_n v_{gs}^2
+v_{out} \simeq -g_m (R_D \parallel R_L) \, v_{sig}
 $$
 
-Il termine quadratico $\frac{1}{2} K_n v_{gs}^2$ è sempre **positivo**, qualunque sia il segno di $v_{gs}$: esso si somma all'incremento di corrente quando $v_{gs} > 0$ (spingendo più in basso la semionda negativa di $v_{out} = V_{DD} - R_D i_D$ sul Drain) e si sottrae in valore assoluto alla diminuzione di corrente quando $v_{gs} < 0$ (frenando la salita della semionda positiva). Solo mantenendo la condizione di piccolo segnale $\lvert v_{gs} \rvert \ll 2 V_{OV}$ questa asimmetria (misurata tramite la distorsione armonica totale, THD) resta trascurabile.
+Nel caso limite ideale a vuoto ($R_L \to \infty$ e $R_D \to \infty$, ovvero carico attivo ideale), l'unica resistenza sul Drain resta $r_o$ e lo stadio raggiunge il **guadagno intrinseco massimo** del MOSFET $A_{v0} = -g_m r_o$.
 
-<Callout type="tip" title="Compromesso Fondamentale nella Polarizzazione del CS">
+<StepCheck client:load lang="it" mode="choice" prompt="Nello stadio Common Source con condensatore di bypass $C_S$ collegato, perché il generatore di effetto body $g_{mb} v_{sb}$ scompare dal circuito di piccolo segnale anche quando il Bulk è collegato a massa?" options={["Perché in piccolo segnale $C_S$ porta il Source a massa AC ($v_s = 0$), quindi $v_{sb} = v_s - v_b = 0$", "Perché $g_{mb}$ è nullo in regione di saturazione", "Perché il condensatore $C_D$ blocca la corrente di Bulk", "Perché $r_o$ cortocircuita il terminale di Body al Drain"]} correctIndex={0} explanation="Con $C_S$ in cortocircuito a centro banda, il Source è a potenziale AC nullo esattamente come il Bulk a massa: pertanto $v_{sb} = 0$ e $g_{mb} v_{sb} = 0$." />
 
-Scegliere una resistenza $R_D$ molto grande aumenta il guadagno $\lvert A_v \rvert = g_m (R_D \parallel r_o \parallel R_L)$, ma riduce il margine di escursione prima che il Drain scenda in regione di triodo e restringe la banda superiore $f_H$ (come vedremo nel [Capitolo 17](/dynamic-courses/elettronica/04-amplificatori-frequenza/17-risposta-frequenza/)). Analogamente, aumentare $V_{OV}$ estende l'intervallo lineare $\lvert v_{gs} \rvert \ll 2 V_{OV}$ a scapito dell'escursione di tensione disponibile sul carico.
+<Divider label="2 · Resistenze d'Ingresso, d'Uscita e Banda" />
 
-</Callout>
+### Generatore di Prova e Parametri di Porta
 
-Nel simulatore interattivo qui sotto seleziona **Common Source** e varia $g_m$, $R_D$ e $R_L$: osserva come il guadagno cresca al crescere di $R_D$ e $g_m$, mentre un carico piccolo $R_L$ abbatte subito $|A_v|$ tramite il parallelo $R_L'$.
+Oltre al guadagno, la caratterizzazione completa a centro banda richiede la resistenza vista in ingresso ($R_{in}$) e la resistenza vista in uscita ($R_{out}$). Si procede staccando rispettivamente la sorgente di segnale ($v_{sig}, R_{sig}$) per $R_{in}$ o il carico ($R_L$) per $R_{out}$, spegnendo tutti i generatori indipendenti (cioè cortocircuitando a massa $v_{sig}$) e applicando al morsetto considerato un generatore di prova $v_x$ che eroga una corrente uscente $i_x$.
+
+Quando i generatori indipendenti sono spenti ($v_{sig} = 0$), la tensione di comando $v_{gs}$ nel Common Source si annulla: di conseguenza **anche il generatore controllato di corrente $g_m v_{gs}$ si annulla**, comportandosi come un **circuito aperto (c.a.)** che disaccoppia ingresso e uscita.
+
+### Teoria — Calcolo Analitico di $R_{in}$ e $R_{out}$
+
+#### Resistenza d'Ingresso ($R_{in}$)
+
+Per calcolare $R_{in}$ si stacca l'equivalente di Thévenin della sorgente ($v_{sig}$ e $R_{sig}$) guardando dentro il circuito subito a valle di $R_{sig}$ (prima di $C_G$, che a centro banda è un cortocircuito).
+
+Applicando il generatore di prova $v_x$ tra il nodo $G$ e massa con corrente uscente $i_x$ verso $G$: poiché il Gate è isolato dall'ossido ($i_g = 0$), tutta la corrente $i_x$ scorre nel parallelo tra $R_1$ e $R_2$ verso massa AC:
+
+$$
+R_{in} = \frac{v_x}{i_x} = R_1 \parallel R_2
+$$
+
+#### Resistenza d'Uscita ($R_{out}$)
+
+Per calcolare $R_{out}$ si stacca il carico $R_L$ guardando dentro il circuito a monte di $R_L$ (dopo $C_D$, in cortocircuito a centro banda) e si spegne il generatore indipendente $v_{sig}$ (cortocircuito a massa).
+
+* Nella sezione d'ingresso, $R_{sig}$ risulta ora in parallelo a $R_1 \parallel R_2$ verso massa senza alcun generatore attivo: quindi **$v_{gs} = 0$**.
+* Nella sezione d'uscita, essendo $v_{gs} = 0$, il generatore controllato vale **$g_m v_{gs} = 0$**, ovvero è un **circuito aperto**.
+* Applicando il generatore di prova $v_x$ tra il nodo di Drain $D$ e massa con corrente $i_x$ entrante in $D$, la corrente può scorrere soltanto attraverso $r_o$ e $R_D$ in parallelo verso massa AC:
+
+$$
+R_{out} = \frac{v_x}{i_x} = R_D \parallel r_o \simeq R_D \quad (\text{poiché normalmente } r_o \gg R_D)
+$$
+
+Poiché per ottenere guadagno elevato si sceglie $R_D$ nell'ordine di diversi $\text{k}\Omega$, lo stadio Common Source presenta una resistenza d'uscita medio-alta. Se lo si collega direttamente a un carico resistivo piccolo ($R_L \ll R_D$), il parallelo $R_D \parallel R_L$ crolla vicino a $R_L$ abbattendo il guadagno: per pilotare carichi piccoli senza attenuazione occorre interporre il buffer **Common Drain** studiato nel [Capitolo 14](/dynamic-courses/elettronica/04-amplificatori-frequenza/14-common-drain/).
+
+#### Il Quarto Parametro: Banda Passante
+
+Completati guadagno, $R_{in}$ e $R_{out}$ a centro banda, il quarto parametro fondamentale dell'amplificatore è la **banda passante**, delimitata da una frequenza minima di utilizzo $f_L$ (fissata dai condensatori esterni $C_G, C_D, C_S$) e da una frequenza massima $f_H$ (fissata dalle capacità parassite interne del MOSFET), trattate nel [Capitolo 17](/dynamic-courses/elettronica/04-amplificatori-frequenza/17-risposta-frequenza/).
+
+Nel simulatore interattivo qui sotto seleziona **Common Source** e varia $g_m$, $R_D$ e $R_L$: osserva come il guadagno $A_v$ sia proporzionale a $g_m (R_D \parallel r_o \parallel R_L)$ e come un carico piccolo $R_L$ abbatta subito $|A_v|$.
 
 <SingleStageExplorer client:load />
 
-<StepCheck client:load lang="it" mode="choice" prompt="In uno stadio Common Source polarizzato in saturazione, perché una sinusoide d'ingresso di ampiezza moderata produce una semionda d'uscita più ampia verso il basso (negativa) che verso l'alto (positiva) ancora prima del clipping netto?" options={["Perché $C_D$ lascia passare solo la semionda negativa", "Perché la caratteristica $I_D(V_{GS})$ è quadratica: un ingresso $+v_{gs}$ aumenta la corrente più di quanto $-v_{gs}$ la riduca, abbassando maggiormente $v_{out}$", "Perché $V_{DD}$ raddoppia durante la semionda negativa", "Perché la resistenza $R_D$ si dimezza ad ogni semiperiodo"]} correctIndex={1} explanation="Nella legge $i_D = \frac{1}{2}K_n(V_{OV} + v_{gs})^2$, il termine non lineare $+\frac{1}{2}K_n v_{gs}^2$ è sempre positivo: accentua gli incrementi di corrente (picco negativo di $v_{out}$) e attenua le riduzioni di corrente (picco positivo di $v_{out}$)." />
+<StepCheck client:load lang="it" mode="choice" prompt="Nel calcolo di $R_{out}$ dello stadio Common Source con generatore indipendente spento ($v_{sig} = 0$), perché il generatore controllato $g_m v_{gs}$ si comporta come un circuito aperto?" options={["Perché $v_{sig} = 0$ azzera la tensione $v_{gs}$ sul partitore d'ingresso, annullando la corrente controllata $g_m v_{gs} = 0$", "Perché il condensatore $C_D$ blocca la corrente di prova", "Perché $r_o$ diventa infinita quando $v_{sig} = 0$", "Perché il Source si stacca da massa quando $v_{sig} = 0$"]} correctIndex={0} explanation="Con il Source a massa AC e $v_{sig} = 0$, al Gate non giunge tensione ($v_i = 0 \implies v_{gs} = 0$): il generatore di corrente $g_m v_{gs}$ eroga corrente nulla, equivalente a un circuito aperto." />
 
-<Divider label="3 · Esercizi" />
+<Divider label="3 · Sintesi" />
 
-<Exercise client:load lang="it" id="ex-13-1" title="Esercizio 13.1 — Resistenza d'Ingresso e Segno del Guadagno" level="Base" hint="Ricorda che $i_g = 0$, ma i resistori di polarizzazione $R_1$ ed $R_2$ sono collegati al nodo di Gate verso $V_{DD}$ e massa.">
+| Parametro CS (Centro Banda) | Espressione Esatta | Approssimazione Tipica ($R_{in} \gg R_{sig}$, $r_o \gg R_D, R_L$) |
+| :--- | :--- | :--- |
+| **Tensione Gate-Source** $v_{gs}$ | $\dfrac{R_1 \parallel R_2}{R_1 \parallel R_2 + R_{sig}} \, v_{sig}$ | $\simeq v_{sig}$ |
+| **Guadagno di tensione** $A_v = \frac{v_{out}}{v_i}$ | $-g_m (r_o \parallel R_D \parallel R_L)$ | $\simeq -g_m (R_D \parallel R_L)$ |
+| **Guadagno dalla sorgente** $A_{vs} = \frac{v_{out}}{v_{sig}}$ | $-g_m \dfrac{R_1 \parallel R_2}{R_1 \parallel R_2 + R_{sig}} (r_o \parallel R_D \parallel R_L)$ | $\simeq -g_m (R_D \parallel R_L)$ |
+| **Resistenza d'ingresso** $R_{in}$ | $R_1 \parallel R_2$ | $R_1 \parallel R_2$ (alta) |
+| **Resistenza d'uscita** $R_{out}$ | $R_D \parallel r_o$ | $\simeq R_D$ (medio-alta) |
 
-In uno stadio Common Source polarizzato con rete a quattro resistori ($R_1, R_2, R_D, R_S$) e condensatore di bypass $C_S$ collegato, si vuole verificare l'effetto dei resistori esterni su $R_{in}$ e sulla fase di $v_{out}$.
+<Callout type="warning" title="Errori Comuni all'Esame Orale">
 
-<StepCheck client:load lang="it" mode="choice" prompt="Se l'ossido di Gate isola perfettamente il terminale ($i_g = 0$), perché la resistenza d'ingresso $R_{in}$ dello stadio non è infinita ma vale $R_1 \parallel R_2$?" options={["Perché $R_D$ compare in parallelo al Gate", "Perché in AC l'alimentazione $V_{DD}$ è a massa, quindi $R_1$ ed $R_2$ collegano il Gate verso massa AC in parallelo tra loro", "Perché $C_G$ cortocircuita il Gate a massa in DC", "Perché $r_o$ collega il Gate al Source"]} correctIndex={1} explanation="Nel modello di piccolo segnale $V_{DD}$ è una massa AC: il segnale proveniente da $C_G$ vede il Gate aperto in parallelo ai due rami $R_1$ (verso $V_{DD}$) e $R_2$ (verso massa)." />
+1. **Dimenticare il segno meno in $A_v$:** la freccia di $g_m v_{gs}$ esce dal nodo superiore di Drain verso massa, quindi la corrente sul carico equivalente $r_o \parallel R_D \parallel R_L$ produce una tensione negativa $v_{out} = -g_m v_{gs} (r_o \parallel R_D \parallel R_L)$.
+2. **Includere $R_L$ dentro $R_{out}$:** la resistenza d'uscita $R_{out} = R_D \parallel r_o$ si calcola **staccando** il carico $R_L$, mentre $R_L$ compare invece nel parallelo del guadagno $A_v$.
+3. **Sbagliare $R_{in}$ dicendo che è infinita:** $i_g = 0$ vale per il singolo MOSFET, ma nello stadio completo la rete di polarizzazione fissa $R_{in} = R_1 \parallel R_2$ verso massa AC.
+
+</Callout>
+
+<Divider label="4 · Esercizi" />
+
+<Exercise client:load lang="it" id="ex-13-1" title="Esercizio 13.1 — Dal Circuito a 4 Resistori al Modello di Piccolo Segnale" level="Base" hint="Ricorda le due regole del centro banda: cortocircuita i condensatori esterni e porta a massa AC i generatori DC costanti.">
+
+All'esame orale viene chiesto di disegnare lo stadio Common Source completo e ricavare il modello di piccolo segnale a centro banda.
+
+<StepCheck client:load lang="it" mode="choice" prompt="Quale coppia di trasformazioni descrive correttamente il passaggio dallo schema completo al modello di piccolo segnale a centro banda del Common Source?" options={["$C_G, C_D, C_S$ diventano cortocircuiti (ancorando il Source a massa AC) e $V_{DD}$ diventa massa AC, portando $R_1$ ed $R_2$ in parallelo verso massa", "$C_G$ e $C_D$ diventano circuiti aperti e $V_{DD}$ resta a tensione costante positiva", "$C_S$ rimane aperto per mantenere la retroazione su $R_S$, mentre $R_D$ viene cortocircuitata", "Il Gate si collega direttamente al Drain attraverso $r_o$"]} correctIndex={0} explanation="A centro banda i condensatori esterni hanno reattanza trascurabile (cortocircuiti) e le tensioni continue costanti ($V_{DD}$) hanno variazione nulla (massa AC)." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. **Resistenza d'ingresso:** sebbene la corrente assorbita dal Gate del MOSFET sia nulla ($i_g = 0$) grazie all'ossido isolante $\text{SiO}_2$, il terminale di Gate è collegato alla rete di polarizzazione formata da $R_1$ (verso $V_{DD}$) e $R_2$ (verso massa). Nel circuito equivalente di piccolo segnale l'alimentazione costante $V_{DD}$ diventa una massa AC, per cui il generatore di segnale vede $R_1$ ed $R_2$ in parallelo verso massa: $R_{in} = R_1 \parallel R_2$.
-2. **Inversione di fase:** quando la tensione di segnale $v_i$ sul Gate aumenta, con il Source ancorato a massa AC tramite $C_S$ cresce $v_{gs} = v_i$ e quindi cresce la corrente $i_d = g_m v_{gs}$ richiamata dal Drain verso massa. Tale corrente scorre da massa attraverso $R_L' = R_D \parallel r_o \parallel R_L$, provocando una caduta negativa $v_{out} = -g_m v_{gs} R_L'$ (sfasamento di $180^\circ$).
+1. **Regole di linearizzazione a centro banda:** si cortocircuitano i tre condensatori esterni ($C_G, C_D, C_S$) e si spengono le sorgenti continue costanti ($V_{DD} \to \text{massa AC}$).
+2. **Sezione d'ingresso:** $v_{sig}$ in serie a $R_{sig}$ vede verso massa il parallelo $R_1 \parallel R_2$ (poiché $R_2$ era collegata a $V_{DD}$). Poiché $C_S$ cortocircuita $R_S$ a massa AC ($v_s = 0$), la tensione ai capi di $R_1 \parallel R_2$ coincide con $v_{gs}$.
+3. **Sezione d'uscita:** con $v_{sb} = 0$ (quindi $g_{mb} v_{sb} = 0$), tra Drain e massa risultano in parallelo il generatore $g_m v_{gs}$ (diretto verso massa) e le tre resistenze $r_o$, $R_D$ e $R_L$, da cui $v_{out} = -g_m v_{gs}(r_o \parallel R_D \parallel R_L)$.
 
 </details>
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-13-2" title="Esercizio 13.2 — Effetto di Carico in Uscita e Limiti di Swing nel Common Source" level="Intermedio" hint="Collega l'effetto di $R_L$ in parallelo a $R_{out} = R_D \parallel r_o$ e verifica le soglie di triodo e interdizione attorno a $V_D$.">
+<Exercise client:load lang="it" id="ex-13-2" title="Esercizio 13.2 — Effetto di Carico in Uscita e Ruolo di R_out" level="Intermedio" hint="Confronta i due termini di $R_D \\parallel r_o \\parallel R_L$ quando $R_L$ diventa molto più piccolo di $R_D$.">
 
-In uno stadio Common Source si osserva prima cosa accade collegando un carico resistivo molto piccolo ($R_L \ll R_D$), poi aumentando l'ampiezza del segnale d'ingresso oltre il regime di piccolo segnale.
+Uno stadio Common Source ($R_D = 10\,\text{k}\Omega$, $r_o = 100\,\text{k}\Omega$) viene collegato direttamente a un carico piccolo $R_L = 500\,\Omega$.
 
-<StepCheck client:load lang="it" mode="choice" prompt="Perché collegando un carico molto piccolo $R_L \ll R_D$ direttamente al Drain di un CS il guadagno $|A_v|$ crolla?" options={["Perché $R_L$ mette in cortocircuito il Gate", "Perché $R_L$ finisce in parallelo a $R_{out} = R_D \\parallel r_o$, abbattendo la resistenza equivalente $R_L'$ su cui la corrente $g_m v_{gs}$ sviluppa tensione", "Perché $R_L$ spegne il transistore in interdizione", "Perché $R_L$ annulla $R_{in}$"]} correctIndex={1} explanation="Il CS ha una $R_{out}$ relativamente elevata: $R_L$ si pone in parallelo a $R_D$ e $r_o$, facendo crollare $R_L' \approx R_L$ e quindi $|A_v| = g_m R_L'$." />
+<StepCheck client:load lang="it" mode="choice" prompt="Perché il guadagno di tensione $|A_v|$ crolla collegando $R_L = 500\,\Omega$ direttamente al Drain del Common Source?" options={["Perché nel parallelo $r_o \\parallel R_D \\parallel R_L$ vince la resistenza più piccola ($R_L = 500\\,\\Omega$), facendo scendere la resistenza equivalente sul Drain e quindi $|A_v| = g_m R_L'$", "Perché $R_L$ riduce la resistenza d'ingresso $R_1 \\parallel R_2$", "Perché $R_L$ spegne il generatore $g_m v_{gs}$ rendendolo un circuito aperto", "Perché $C_S$ smette di cortocircuitare $R_S$"]} correctIndex={0} explanation="Nel parallelo vincono le resistenze più piccole: con $R_{out} = R_D \parallel r_o \approx 9.1\,\text{k}\Omega$ e $R_L = 500\,\Omega$, quasi tutta la corrente $g_m v_{gs}$ sviluppa tensione su soli $\approx 474\,\Omega$, riducendo $|A_v|$ di quasi 20 volte." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. **Limite su carichi piccoli:** nel CS la resistenza d'uscita $R_{out} = R_D \parallel r_o$ è elevata. Poiché $A_v = -g_m (R_{out} \parallel R_L)$, un carico piccolo ($R_L \ll R_{out}$) domina il parallelo e fa crollare $R_L' \approx R_L$, riducendo drasticamente la tensione d'uscita. Per pilotare carichi piccoli occorre interporre un buffer a bassa resistenza d'uscita (Common Drain, Capitolo 14).
-2. **Limiti di swing:** al crescere dell'ampiezza, la tensione istantanea di Drain $v_D(t)$ è confinata tra $V_{DD}$ (interdizione) e $V_G - V_{th}$ (ingresso in regione di triodo), mentre la legge quadratica $I_D \propto V_{OV}^2$ rende più ampia l'escursione negativa rispetto a quella positiva.
+1. **Resistenza d'uscita:** staccando $R_L$ e spegnendo $v_{sig}$ ($v_{gs} = 0 \implies g_m v_{gs}$ aperto), si vede $R_{out} = R_D \parallel r_o \simeq R_D$.
+2. **Partizione sul carico:** collegando $R_L$, l'ampiezza del guadagno diventa $|A_v| = g_m (R_{out} \parallel R_L)$. Se $R_L \ll R_D$, nel parallelo domina la resistenza minore ($R_L$) e il guadagno crolla. Per pilotare carichi bassi mantenendo il guadagno si interpone un buffer **Common Drain**.
 
 </details>
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-13-3" title="Esercizio 13.3 — Verifica Rapida su Guadagno e Resistenza d'Uscita del CS" level="Base" hint="Applica $R_{out} = R_D \parallel r_o$ e $R_L' = R_{out} \parallel R_L$.">
+<Exercise client:load lang="it" id="ex-13-3" title="Esercizio 13.3 — Verifica Numerica di Guadagno e Impedenze del CS" level="Base" hint="Applica $R_{out} = R_D \parallel r_o$ e $A_v = -g_m (R_D \parallel r_o \parallel R_L)$.">
 
-Uno stadio Common Source ha $g_m = 4\,\text{mA/V}$, $r_o = 50\,\text{k}\Omega$, $R_D = 5\,\text{k}\Omega$ e $R_L = 10\,\text{k}\Omega$ ($R_{in} \gg R_{sig}$).
+Uno stadio Common Source ha $g_m = 4\,\text{mA/V}$, $r_o = 50\,\text{k}\Omega$, $R_D = 5\,\text{k}\Omega$, $R_L = 10\,\text{k}\Omega$, con $R_1 \parallel R_2 = 100\,\text{k}\Omega$ e $R_{sig} = 1\,\text{k}\Omega$.
 
-<StepCheck client:load lang="it" prompt="Quanto vale il guadagno di tensione $A_v$ dello stadio (con segno)?" expected={-12.5} tolerance={0.2} unit="$\text{V/V}$" explanation="$R_{out} = 5 \parallel 50 \approx 4.55\,\text{k}\Omega$, quindi $R_L' = 4.55 \parallel 10 = 3.125\,\text{k}\Omega$ e $A_v = -4 \cdot 3.125 = -12.5\,\text{V/V}$." />
+<StepCheck client:load lang="it" prompt="Quanto vale il guadagno di tensione $A_v = v_{out} / v_i$ (con segno)?" expected={-12.5} tolerance={0.2} unit="$\text{V/V}$" explanation="$r_o \parallel R_D \parallel R_L = 50 \parallel 5 \parallel 10 = 3.125\,\text{k}\Omega$, quindi $A_v = -4 \cdot 3.125 = -12.5\,\text{V/V}$." />
 
-<StepCheck client:load lang="it" mode="choice" prompt="Se scolleghiamo il carico ($R_L \to \infty$) mantenendo lo stesso stadio, quale diventa il guadagno a vuoto e quanto vale $R_{out}$?" options={["$A_v \\approx -18.2\\,\\text{V/V}$ ed $R_{out} \\approx 4.55\\,\\text{k}\\Omega$", "$A_v = -40\\,\\text{V/V}$ ed $R_{out} = 10\\,\\text{k}\\Omega$", "$A_v = -200\\,\\text{V/V}$ ed $R_{out} = 50\\,\\text{k}\\Omega$", "$A_v \\approx -12.5\\,\\text{V/V}$ ed $R_{out} = 3.125\\,\\text{k}\\Omega$"]} correctIndex={0} explanation="Con $R_L \to \infty$, il carico sul Drain coincide con $R_{out} = R_D \parallel r_o = 5 \parallel 50 \approx 4.545\,\text{k}\Omega$, quindi $A_v = -4 \cdot 4.545 \approx -18.2\,\text{V/V}$." />
+<StepCheck client:load lang="it" mode="choice" prompt="Quanto valgono $R_{in}$, $R_{out}$ e il guadagno approssimato trascurando $r_o$ e l'attenuazione in ingresso?" options={["$R_{in} = 100\\,\\text{k}\\Omega$, $R_{out} \\approx 4.55\\,\\text{k}\\Omega$, $A_{vs,\\text{approx}} = -13.3\\,\\text{V/V}$", "$R_{in} = 1\\,\\text{k}\\Omega$, $R_{out} = 10\\,\\text{k}\\Omega$, $A_{vs,\\text{approx}} = -20\\,\\text{V/V}$", "$R_{in} = 100\\,\\text{k}\\Omega$, $R_{out} = 3.125\\,\\text{k}\\Omega$, $A_{vs,\\text{approx}} = +12.5\\,\\text{V/V}$", "$R_{in} = \\infty$, $R_{out} = 50\\,\\text{k}\\Omega$, $A_{vs,\\text{approx}} = -200\\,\\text{V/V}$"]} correctIndex={0} explanation="$R_{in} = R_1 \parallel R_2 = 100\,\text{k}\Omega$, $R_{out} = R_D \parallel r_o = 5 \parallel 50 \approx 4.55\,\text{k}\Omega$, mentre $-g_m(R_D \parallel R_L) = -4 \cdot (5 \parallel 10) = -13.33\,\text{V/V}$." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
-1. **Resistenza d'uscita:** con $v_{sig} = 0$, $R_{out} = R_D \parallel r_o = 5\,\text{k}\Omega \parallel 50\,\text{k}\Omega \approx 4.545\,\text{k}\Omega$.
-2. **Guadagno su carico $R_L = 10\,\text{k}\Omega$:** il carico equivalente sul Drain vale $R_L' = R_{out} \parallel R_L = 4.545 \parallel 10 = 3.125\,\text{k}\Omega$, da cui $A_v = -g_m R_L' = -4 \cdot 3.125 = -12.5\,\text{V/V}$.
-3. **Guadagno a vuoto ($R_L \to \infty$):** resta solo $R_{out}$, dando $A_v = -4 \cdot 4.545 \approx -18.2\,\text{V/V}$.
+1. **$R_{in}$ e partitore d'ingresso:** $R_{in} = R_1 \parallel R_2 = 100\,\text{k}\Omega \gg R_{sig} = 1\,\text{k}\Omega$, quindi $v_{gs} \approx 0.99\,v_{sig} \simeq v_{sig}$.
+2. **$R_{out}$:** $R_{out} = R_D \parallel r_o = 5\,\text{k}\Omega \parallel 50\,\text{k}\Omega \approx 4.55\,\text{k}\Omega \simeq R_D$.
+3. **Guadagno:** $A_v = -g_m(r_o \parallel R_D \parallel R_L) = -4 \cdot 3.125 = -12.5\,\text{V/V}$ (approssimando $r_o \to \infty$ si ottiene $-4 \cdot (5 \parallel 10) \approx -13.3\,\text{V/V}$).
 
 </details>
 
