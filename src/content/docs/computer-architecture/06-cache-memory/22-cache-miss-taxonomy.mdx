@@ -12,26 +12,25 @@ import StepCheck from "@components/StepCheck.tsx";
 
 ## Why Cache Misses Happen
 
-A cache's **miss rate** ($\text{MR} = \text{Misses} / \text{Memory Accesses}$) tells you *how often* lookups miss, but not *why* they miss. Increasing the number of ways per set ($N$) does nothing if your program's active data simply exceeds the cache's total capacity ($C$), and enlarging capacity wastes silicon if every miss is on a brand-new block that has never been touched before.
+A cache's **miss rate** ($\text{MR} = \text{Misses} / \text{Accesses}$) tells you *how often* lookups miss, but not *why*. Adding ways ($N$) will not help if your active data exceeds total cache capacity ($C$), and enlarging capacity wastes silicon if every miss is a brand-new block touched for the first time.
 
-The **3 C's Taxonomy** sorts every cache miss on a single processor into three root causes—**Compulsory**, **Capacity**, and **Conflict**—so you know which hardware or software change actually fixes the problem, and what speed penalty that fix brings with it.
+The **3 C's Taxonomy** classifies every single-processor miss into **Compulsory**, **Capacity**, or **Conflict**—linking each cause to the hardware knob (and latency trade-off) or software rewrite that fixes it.
 
 <Divider label="1 · Example" />
 
-### Tracing the 3 C's on Two Short Access Sequences
+### Tracing the 3 C's on Two Short Sequences
 
-Consider a tiny cache holding $B_{\text{num}} = 4$ blocks (initially empty) under two block-address sequences:
+Consider an initially empty cache holding $B_{\text{num}} = 4$ blocks under two block-address traces:
 
-1. **Alternating Two-Block Trace (`0, 4, 0, 4, 0, 4`):**
-   - In a **Direct-Mapped** cache ($S_{\text{num}} = 4$ slots), both $0 \bmod 4 = 0$ and $4 \bmod 4 = 0$ map to **Slot 0**, leaving Slots 1, 2, and 3 completely empty.
-   - The first access to `0` and the first access to `4` are **Compulsory misses** ($2$ misses)—no cache of any size could avoid them on first touch.
-   - The next four accesses (`0, 4, 0, 4`) all miss too because `0` and `4` keep kicking each other out of Slot 0. Those $4$ repeat misses are **Conflict misses**: if we switched to a $4$-block **Fully Associative** cache (same capacity $B_{\text{num}} = 4$, just no set collisions), `0` and `4` would sit side-by-side and all $4$ repeat accesses would hit.
-2. **Cyclic Five-Block Trace (`0, 1, 2, 3, 4, 0, 1, 2, 3, 4`):**
-   - Test this trace on a $4$-block **Fully Associative `LRU`** cache (so there are zero set conflicts).
-   - The first five accesses (`0, 1, 2, 3, 4`) are **$5$ Compulsory misses**. Because the cache holds only $4$ blocks total, loading block `4` must evict the oldest block (`0`).
-   - On the second pass (`0, 1, 2, 3, 4`), every block was kicked out earlier and misses again—$5$ **Capacity misses**, because $5$ active blocks physically cannot fit inside a $4$-block cache. Only enlarging cache capacity $C$ (from $4$ blocks to $\ge 5$ blocks) eliminates them.
+1. **Alternating Trace (`0, 4, 0, 4, 0, 4`) in Direct-Mapped ($S_{\text{num}} = 4$):**
+   - Both $0 \bmod 4 = 0$ and $4 \bmod 4 = 0$ map to **Slot 0**, leaving Slots 1–3 empty.
+   - The first access to `0` and first access to `4` are **$2$ Compulsory misses** (unavoidable on first touch).
+   - The remaining four accesses (`0, 4, 0, 4`) keep evicting each other from Slot 0: **$4$ Conflict misses**. In a $4$-block Fully Associative cache (same capacity, zero set collisions), `0` and `4` sit side-by-side and all $4$ repeat accesses hit.
+2. **Cyclic Trace (`0, 1, 2, 3, 4, 0, 1, 2, 3, 4`) in 4-Block Fully Associative (`LRU`):**
+   - The first five accesses (`0, 1, 2, 3, 4`) are **$5$ Compulsory misses**. Loading block `4` evicts the oldest block (`0`) because the cache only holds $4$ blocks.
+   - On the second pass (`0, 1, 2, 3, 4`), every block was evicted earlier: **$5$ Capacity misses**. Only enlarging capacity $C$ to $\ge 5$ blocks eliminates them.
 
-[The 3 C's classification diagram](#fig-three-cs-taxonomy) summarizes all three miss categories alongside the hardware knob that reduces each one.
+[The 3 C's diagram](#fig-three-cs-taxonomy) summarizes all three miss types and their hardware fixes.
 
 <figure id="fig-three-cs-taxonomy" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/computer-architecture/fig-three-cs-taxonomy.svg" alt="The 3 C's cache miss taxonomy: compulsory, capacity, and conflict misses and their hardware causes." />
@@ -41,65 +40,54 @@ Consider a tiny cache holding $B_{\text{num}} = 4$ blocks (initially empty) unde
 <StepCheck
   client:load
   mode="choice"
-  prompt="Increasing cache block size $B$ reduces Compulsory misses via spatial prefetching, but what potential side effects must be weighed against that benefit?"
+  prompt="Increasing block size $B$ reduces Compulsory misses via spatial prefetching, but what side effects must be weighed against that gain?"
   options={[
-    "Increased Miss Penalty (more bytes transferred on each miss) and potentially higher Conflict misses (fewer total blocks fit in a fixed cache size $C$)",
-    "Increased Compulsory misses on every subsequent loop iteration and complete elimination of tag comparators",
+    "Higher Miss Penalty (more bytes transferred per miss) and potentially higher Conflict/Capacity misses (fewer total blocks fit in fixed capacity $C$)",
+    "More Compulsory misses on every loop iteration and elimination of tag comparators",
     "Higher hit time exclusively because tag bits grow wider as $B$ increases"
   ]}
   correctIndex={0}
-  explanation="Larger blocks fetch neighboring words together (cutting Compulsory misses), but transferring a larger block raises Miss Penalty and reduces the total number of blocks $B_{\text{num}} = C / B$ inside a fixed cache, which can increase Conflict and Capacity misses."
+  explanation="Larger blocks fetch neighboring words together (cutting Compulsory misses), but transferring more bytes raises Miss Penalty and halves $B_{\text{num}} = C / B$, which can increase Conflict and Capacity misses."
 />
 
 <Divider label="2 · Theory" />
 
-Below, we define each of the three miss categories (**Compulsory**, **Capacity**, **Conflict**), explain how to separate them cleanly, pair each hardware fix with the physical penalty that stops us from making it infinite, and examine three zero-hardware-cost compiler optimizations.
+### The 3 C's Classification
 
-### Compulsory Misses
+1. **Compulsory Misses (Cold-Start):**
+   - **Cause:** The **very first access** to a memory block since program start. Even an infinitely large, fully associative cache suffers these misses.
+   - **Hardware Fix:** **Increase block size $B$** so each miss prefetches neighboring words (exploiting spatial locality).
+   - **Side-Effect:** Larger $B$ increases **Miss Penalty ($\text{MP}$)** (more bytes fetched per miss) and reduces the number of blocks $B_{\text{num}} = C / B$ for a fixed capacity $C$, which can raise Conflict and Capacity misses.
 
-A **Compulsory Miss** (also called a **cold-start** or **first-reference** miss) happens the **very first time** the CPU accesses a main memory block since program start.
+2. **Capacity Misses:**
+   - **Cause:** The program's active working set exceeds total cache capacity $C$, so blocks are evicted and later requested again. (Formally: a repeat miss that *still happens* in a **Fully Associative** cache of the same capacity $C$.)
+   - **Hardware Fix:** **Increase cache capacity $C$** (or add an `L2` cache).
+   - **Side-Effect:** Larger SRAM arrays have longer bitlines and decoders, increasing **Hit Time ($t_{\text{hit}}$)**, area, and power.
 
-- **Cause & Isolation:** Even an infinitely large, fully associative cache suffers compulsory misses on the very first touch of each block. Increasing capacity $C$ or associativity $N$ cannot eliminate them.
-- **Hardware Fix:** **Increase block size $B$.** Fetching a larger contiguous chunk on a miss brings neighboring words into cache ahead of time (exploiting spatial locality), reducing the number of cold misses when stepping sequentially through code or arrays.
-- **Physical Side-Effects:** Making $B$ larger is not free:
-  1. Each miss must transfer more bytes from DRAM, which **increases Miss Penalty ($\text{MP}$)** (the extra cycles/nanoseconds needed to fill the block).
-  2. For a fixed cache size $C$, doubling $B$ cuts the total number of blocks in half ($B_{\text{num}} = C / B$). With fewer distinct blocks in the cache, unrelated variables are more likely to evict one another—potentially **increasing Conflict and Capacity misses** if the program lacks strong spatial locality.
-
-### Capacity Misses
-
-A **Capacity Miss** happens when the cache simply is not large enough to hold all the blocks a program actively uses at the same time (its **working set**). A block was loaded earlier, got evicted because the cache filled up with other blocks, and is requested again later.
-
-- **Cause & Isolation:** If a miss *still occurs* in a **Fully Associative** cache of the same capacity $C$ (where set collisions cannot happen), and it is not a first-ever touch, it is a Capacity miss.
-- **Hardware Fix:** **Increase total cache capacity $C$** (or place a larger second-level `L2` cache underneath `L1`).
-- **Physical Side-Effect:** Larger SRAM arrays have longer bitlines, higher capacitance, and larger decoders, which **increases Hit Time ($t_{\text{hit}}$)** as well as silicon area and power consumption.
-
-### Conflict Misses
-
-A **Conflict Miss** (also called a **collision** miss) happens in Direct-Mapped ($N = 1$) or $N$-Way Set-Associative caches when **more than $N$ active blocks map to the same cache set** ($j \bmod S_{\text{num}}$, as seen in [Cache Block Placement](/dynamic-courses/computer-architecture/06-cache-memory/19-cache-block-placement/)). Those blocks evict each other inside that busy set even though other sets in the cache may sit empty.
-
-- **Cause & Isolation:** If a repeat miss occurs in a Direct-Mapped or $N$-way cache of capacity $C$, **but would hit** in a Fully Associative cache of the exact same capacity $C$, it is a Conflict miss.
-- **Hardware Fix:** **Increase associativity $N$** (for example, moving from Direct-Mapped to $2$-way or $4$-way, or all the way to Fully Associative where conflict misses drop to zero).
-- **Physical Side-Effect:** Searching $N$ ways at once requires $N$ parallel tag comparators and a wider $N$-to-$1$ data multiplexer, which **increases Hit Time ($t_{\text{hit}}$)** and lookup power. Crucially, lowering miss rate by raising $N$ can actually make overall memory speed *worse* if the extra hit-time delay on every access outweighs the miss-rate savings!
+3. **Conflict Misses (Collision):**
+   - **Cause:** In Direct-Mapped or $N$-way caches, **more than $N$ active blocks map to the same set** and evict each other even though other sets may be free. (Formally: a miss that occurs in a Direct-Mapped/$N$-way cache of capacity $C$, **but would hit** in a Fully Associative cache of the same capacity $C$.)
+   - **Hardware Fix:** **Increase associativity $N$** (e.g., $1$-way $\to 2$-way $\to 4$-way).
+   - **Side-Effect:** More ways require $N$ parallel comparators and a wider $N$-to-$1$ multiplexer, increasing **Hit Time ($t_{\text{hit}}$)** and power.
 
 ### Compiler Software Cache Optimizations
 
-Hardware fixes ($B$, $C$, $N$) all add silicon cost or hit-time delay. Just as compiler instruction scheduling removes pipeline stalls for free ([Data Hazards and Forwarding](/dynamic-courses/computer-architecture/05-pipelined-processor/16-data-hazards/)), compilers can eliminate cache misses at **zero hardware cost** by rearranging how data sits in memory or the order loops walk through arrays:
+Compilers can cut cache misses at **zero hardware cost** by reorganizing data layout or loop order:
 
-1. **Merging Arrays (Eliminates Conflict Misses & Boosts Spatial Locality):**
-   Suppose two separate arrays `Val[i]` and `Key[i]` sit at addresses that happen to map to the same cache set. Accessing `Val[i]` then `Key[i]` on every iteration causes them to thrash each other—or fetches two separate blocks when only one was needed. Packing both fields into one array of structs puts `Val` and `Key` in adjacent bytes inside the same block:
+1. **Merging Arrays (Cuts Conflict Misses & Boosts Spatial Locality):**
+   If two arrays `Val[i]` and `Key[i]` map to the same cache set, accessing both per iteration causes conflict misses. Packing them into one array of `struct`s places `Val` and `Key` in the same cache block:
    ```c
    // Before: separate arrays can collide in the same set
    int Val[SIZE];
    int Key[SIZE];
 
-   // After: fields sit side-by-side in the same cache block
+   // After: paired fields sit inside the same cache block
    struct Merge { int Val; int Key; };
    struct Merge MA[SIZE];
    ```
 2. **Loop Interchange (Boosts Spatial Locality on 2D Arrays):**
-   In C, 2D arrays are laid out in memory **row by row** (row-major: `x[i][0]`, `x[i][1]`, `x[i][2]` sit in consecutive bytes of the same cache block). If the inner loop varies the row index `i` instead of the column index `j`, each step jumps across an entire row in memory—loading a full $B$-byte block only to touch one element before moving on. Swapping the two loops steps sequentially along each row so every word in each fetched block hits:
+   C stores 2D arrays **row by row** (row-major). Walking column-by-column (`i` inner, `j` outer) jumps across memory on every step; swapping the loops walks sequentially along each row so every word in each fetched block hits:
    ```c
-   // Before: column-wise walk jumps across rows (poor spatial locality)
+   // Before: column-wise walk jumps across rows
    for (int j = 0; j < 100; j++)
        for (int i = 0; i < 5000; i++)
            x[i][j] = 2 * x[i][j];
@@ -110,7 +98,7 @@ Hardware fixes ($B$, $C$, $N$) all add silicon cost or hit-time delay. Just as c
            x[i][j] = 2 * x[i][j];
    ```
 3. **Loop Fusion (Boosts Temporal Locality Across Loops):**
-   When two consecutive loops walk over the exact same arrays (`a` and `c`) and those arrays are too big to stay in `L1` from start to finish, Loop 1 loads `a` and `c` and lets earlier elements get evicted before Loop 2 starts—forcing Loop 2 to miss on the same elements all over again. Merging both loop bodies reuses `a[i][j]` and `c[i][j]` immediately while they are still sitting in cache:
+   When two consecutive loops use the same large arrays (`a`, `c`), elements loaded in Loop 1 get evicted before Loop 2 runs. Merging both loop bodies reuses `a[i][j]` and `c[i][j]` while still in cache:
    ```c
    // Before: two separate passes evict shared data between loops
    for (int i = 0; i < N; i++)
@@ -120,7 +108,7 @@ Hardware fixes ($B$, $C$, $N$) all add silicon cost or hit-time delay. Just as c
        for (int j = 0; j < M; j++)
            d[i][j] = a[i][j] + c[i][j];
 
-   // After: fused loop reuses a[i][j] and c[i][j] while still in cache
+   // After: fused loop reuses a[i][j] and c[i][j] while in cache
    for (int i = 0; i < N; i++)
        for (int j = 0; j < M; j++) {
            a[i][j] = 1 / b[i][j] * c[i][j];
@@ -128,128 +116,83 @@ Hardware fixes ($B$, $C$, $N$) all add silicon cost or hit-time delay. Just as c
        }
    ```
 
-<StepCheck
-  client:load
-  mode="choice"
-  prompt="Doubling cache block size $B$ while keeping total cache capacity $C$ and associativity $N$ fixed reduces Compulsory misses, but what adverse side-effect can degrade overall performance?"
-  options={[
-    "It increases the Index bit width $n$ and doubles comparator count",
-    "It increases Miss Penalty $\\text{MP}$ (more bytes transferred per miss) and shrinks block count $B_{\\text{num}} = C / B$, potentially raising Conflict and Capacity misses",
-    "It forces the cache to switch from Write-Back to Write-Through"
-  ]}
-  correctIndex={1}
-  explanation="Larger blocks take longer to transfer across the memory bus (higher $\text{MP}$) and reduce $B_{\text{num}} = C / B$, leaving fewer distinct lines in cache and risking pollution when spatial locality is low."
-/>
-
 <Divider label="3 · Summary" />
 
-| Miss Category | Root Cause | Primary Hardware Fix | Physical Side-Effect |
-| :--- | :--- | :--- | :--- |
-| **Compulsory (Cold)** | First-ever reference to a block | Increase block size $B$ | Higher Miss Penalty ($\text{MP}$); fewer blocks $B_{\text{num}} = C/B$ |
-| **Capacity** | Working set exceeds capacity $C$ | Increase total capacity $C$ | Slower Hit Time ($t_{\text{hit}}$); higher area & power |
-| **Conflict (Collision)** | $>N$ active blocks map to same set | Increase associativity $N$ | Slower Hit Time ($t_{\text{hit}}$) from $N$ comparators + mux |
-
-| Compiler Optimization | Locality / Miss Fixed | C Code Transformation |
-| :--- | :--- | :--- |
-| **Merging Arrays** | Conflict misses + Spatial locality | Combine parallel arrays into one `struct` array |
-| **Loop Interchange** | Spatial locality (row-major 2D arrays) | Swap outer and inner loops so inner index traverses columns (`j`) |
-| **Loop Fusion** | Temporal locality (shared arrays) | Merge two consecutive loops with matching bounds into one loop body |
+| Miss Type | Root Cause | Hardware Fix | Side-Effect on Speed | Software Fix |
+| :--- | :--- | :--- | :--- | :--- |
+| **Compulsory** | First-ever touch of a block | Increase block size $B$ | Raises $\text{MP}$; fewer blocks $B_{\text{num}}$ | Loop Interchange |
+| **Capacity** | Working set $> C$ | Increase capacity $C$ | Raises $t_{\text{hit}}$ | Loop Fusion |
+| **Conflict** | $> N$ active blocks share one set | Increase associativity $N$ | Raises $t_{\text{hit}}$ | Merging Arrays |
 
 <Callout type="warning" title="Common Mistakes">
 
-1. **Omitting the Physical Side-Effect:** When asked how to reduce each of the 3 C's, always state **both** which parameter to increase ($B$, $C$, or $N$) **and** the penalty it imposes on Miss Penalty ($\text{MP}$) or Hit Time ($t_{\text{hit}}$).
-2. **Assuming Lower Miss Rate Always Wins:** Raising associativity $N$ reduces Conflict misses (lower $\text{MR}$) but slows down every hit ($t_{\text{hit}}$). Whether performance actually improves depends on the balance calculated in Chapter 23.
-3. **Capacity vs. Conflict:** If two blocks evict each other from Slot $0$ while other slots sit unused, those repeat misses are **Conflict**, not Capacity!
+1. **Ignoring Hit-Time / Penalty Side-Effects:** Raising $B$, $C$, or $N$ lowers miss rate $\text{MR}$, but can still make the cache *slower* overall if $t_{\text{hit}}$ or $\text{MP}$ rises too much (Chapter 23).
+2. **Misclassifying Conflict vs. Capacity:** Always test against a **Fully Associative** cache of the *same capacity $C$*: if the repeat miss disappears, it was **Conflict**; if it remains, it is **Capacity**.
 
 </Callout>
 
 <Divider label="4 · Exercises" />
 
-<Exercise client:load id="ex-22-1" title="Exercise 22.1 — Classifying Misses on a Cache Block Trace" level="Exam" hint="In the 4-block Direct-Mapped cache, compute $j \bmod 4$ for each access (notice blocks 0 and 4 both map to Block 0!). In the 2-way LRU cache ($S_{\text{num}} = 4 / 2 = 2$), blocks 0 and 4 both map to Set 0, which has 2 ways.">
+<Exercise client:load id="ex-22-1" title="Exercise 22.1 — 3 C's Classification and Hardware Trade-Offs" level="Exam" hint="Check first-ever touches (Compulsory), then compare Direct-Mapped vs. Fully Associative of the same capacity $C$ (Conflict vs. Capacity).">
 
-An initially empty cache of $B_{\text{num}} = 4$ blocks receives the sequence of main memory block addresses $\{0,\; 4,\; 1,\; 0,\; 4,\; 1\}$.
+Consider a cache of capacity $B_{\text{num}} = 4$ blocks (initially empty) receiving the block-address trace: `0, 4, 8, 0, 4, 8`.
 
-1. Classify every access as Hit, Compulsory miss, or Conflict miss in a **Direct-Mapped** cache ($S_{\text{num}} = 4$).
-2. Classify every access in a **2-Way Set-Associative LRU** cache ($S_{\text{num}} = 2$) and report total Compulsory and Conflict misses.
+1. How many misses occur if the cache is **Direct-Mapped** ($S_{\text{num}} = 4$)? Classify each miss into Compulsory, Capacity, or Conflict.
+2. How many misses occur if the cache is **4-Block Fully Associative (`LRU`)**?
+3. Explain the hardware parameter that eliminates Conflict misses and its negative side-effect on cache speed.
 
 <StepCheck
   client:load
-  prompt="How many Conflict misses occur on trace {0, 4, 1, 0, 4, 1} in the 4-block Direct-Mapped cache?"
-  expected={2}
+  prompt="In the Direct-Mapped 4-block cache, how many of the 6 accesses (`0, 4, 8, 0, 4, 8`) are Conflict misses?"
+  expected={3}
   tolerance={0}
   unit="misses"
-  explanation="Accesses 1–3 (`0, 4, 1`) are first-ever touches (3 Compulsory misses; `4` evicts `0` from Block 0). Accesses 4 (`0`) and 5 (`4`) re-collide on Block 0 (2 Conflict misses), while access 6 (`1`) hits cleanly in Block 1."
+  explanation="The first three accesses (`0, 4, 8`) are Compulsory misses. Because $0 \equiv 4 \equiv 8 \pmod 4$, all three map to Slot 0 and evict each other, making the second pass (`0, 4, 8`) 3 Conflict misses (all 3 would hit in a 4-block Fully Associative cache)."
 />
 
 <details className="dc-solution">
 <summary>Reveal Worked Solution</summary>
 
-1. **Direct-Mapped Trace** ($\text{Block} = j \bmod 4$):
-   - Access $1$: $j = 0 \to$ Block $0$: **Compulsory Miss** (cache holds `B0: 0`).
-   - Access $2$: $j = 4 \to$ Block $0$: **Compulsory Miss** (first touch of `4`; evicts `0`, cache holds `B0: 4`).
-   - Access $3$: $j = 1 \to$ Block $1$: **Compulsory Miss** (`B0: 4, B1: 1`).
-   - Access $4$: $j = 0 \to$ Block $0$: **Conflict Miss** (`0` was already fetched earlier and evicted only because `0 mod 4 == 4 mod 4`; evicts `4`).
-   - Access $5$: $j = 4 \to$ Block $0$: **Conflict Miss** (evicts `0`).
-   - Access $6$: $j = 1 \to$ Block $1$: **Hit**.
-   Total: **$3$ Compulsory + $2$ Conflict = $5$ misses** ($1$ hit).
-2. **2-Way Set-Associative LRU Trace** ($S_{\text{num}} = 2$, $\text{Set} = j \bmod 2$):
-   - Accesses $1$ (`0 -> Set 0 Way 0`), $2$ (`4 -> Set 0 Way 1`), $3$ (`1 -> Set 1 Way 0`): **$3$ Compulsory Misses** (`0` and `4` coexist in Set `0`).
-   - Accesses $4$ (`0`), $5$ (`4`), $6$ (`1`): **$3$ Hits**.
-   Total: **$3$ Compulsory + $0$ Conflict = $3$ misses** ($3$ hits).
+1. **Direct-Mapped ($S_{\text{num}} = 4$):**
+   - $0 \bmod 4 = 0$, $4 \bmod 4 = 0$, $8 \bmod 4 = 0$ $\implies$ all three map to **Slot 0**.
+   - First pass (`0, 4, 8`): **$3$ Compulsory misses**.
+   - Second pass (`0, 4, 8`): **$3$ Conflict misses** (total **$6$ misses**).
+2. **4-Block Fully Associative (`LRU`):**
+   - First pass (`0, 4, 8`): **$3$ Compulsory misses** (stored in $3$ of the $4$ slots).
+   - Second pass (`0, 4, 8`): **$3$ Hits** (total **$3$ misses**, $0$ Conflict, $0$ Capacity).
+3. **Hardware Fix & Side-Effect:** Increasing **associativity ($N$)** eliminates Conflict misses, but requires $N$ parallel tag comparators and an $N$-to-$1$ multiplexer, which increases **Hit Time ($t_{\text{hit}}$)** and power.
 
 </details>
 
 </Exercise>
 
-<Exercise client:load id="ex-22-2" title="Exercise 22.2 — Applying Compiler Cache Optimizations" level="Exam" hint="In Snippet A, C lays out 2D arrays row-major (`A[i][0], A[i][1], ...`), so `j` belongs in the inner loop. In Snippet B, `X[i]` and `C[i]` are evicted before the second loop starts unless both loops share one body.">
+<Exercise client:load id="ex-22-2" title="Exercise 22.2 — Compiler Cache Optimizations" level="Exam" hint="Match each problem (2D row-major stride, colliding parallel arrays, two consecutive loops over shared arrays) to Loop Interchange, Merging Arrays, or Loop Fusion.">
 
-Optimize the two C snippets below for a standard row-major cache hierarchy **with zero hardware changes**:
+Identify which compiler optimization (**Merging Arrays**, **Loop Interchange**, or **Loop Fusion**) fixes each bottleneck and state which locality or miss type it improves:
 
-```c
-// Snippet A (256 x 256 integer matrix)
-for (j = 0; j < 256; j++)
-    for (i = 0; i < 256; i++)
-        A[i][j] = A[i][j] + 1;
-
-// Snippet B (large arrays exceeding L1 capacity)
-for (i = 0; i < N; i++)
-    X[i] = B[i] + C[i];
-for (i = 0; i < N; i++)
-    Y[i] = X[i] * C[i];
-```
-
-1. Name the compiler optimization from Chapter 22 that improves each snippet and identify whether it boosts **spatial** or **temporal** locality.
-2. Write the refactored C code for both snippets.
+1. Two separate loops iterate over large arrays `A[i][j]` and `C[i][j]`, causing `A` and `C` to be evicted before the second loop starts.
+2. A 2D C array `M[i][j]` is traversed with the row index `i` in the inner loop and the column index `j` in the outer loop.
+3. Separate arrays `price[i]` and `qty[i]` map to the same cache set and evict each other on every iteration.
 
 <StepCheck
   client:load
   mode="choice"
-  prompt="Which pair of compiler cache optimizations improves Snippet A and Snippet B respectively?"
+  prompt="Which optimization fixes case (2) where a 2D C array is traversed with row index `i` in the inner loop?"
   options={[
-    "Merging Arrays for Snippet A; Loop Interchange for Snippet B",
-    "Loop Interchange (spatial locality) for Snippet A; Loop Fusion (temporal locality) for Snippet B",
-    "Loop Fusion for Snippet A; Merging Arrays for Snippet B"
+    "Merging Arrays",
+    "Loop Interchange",
+    "Loop Fusion"
   ]}
   correctIndex={1}
-  explanation="Snippet A traverses column-major (`i` inner) over row-major `A[i][j]`, fixed by Loop Interchange (`j` inner) for spatial locality. Snippet B touches `X` and `C` across two separate loops, fixed by Loop Fusion so `X[i]` and `C[i]` stay hot in L1 (temporal locality)."
+  explanation="Swapping the outer and inner loops (Loop Interchange) walks row-by-row in row-major C order, exploiting spatial locality."
 />
 
 <details className="dc-solution">
 <summary>Reveal Worked Solution</summary>
 
-1. **Snippet A — Loop Interchange (boosts Spatial Locality):** Swap `i` and `j` so the inner loop traverses contiguous row-major elements `A[i][0], A[i][1], ...` inside each fetched cache block:
-   ```c
-   for (i = 0; i < 256; i++)
-       for (j = 0; j < 256; j++)
-           A[i][j] = A[i][j] + 1;
-   ```
-2. **Snippet B — Loop Fusion (boosts Temporal Locality):** Merge both identical-bound loops so `X[i]` and `C[i]` are reused immediately while still present in L1 cache:
-   ```c
-   for (i = 0; i < N; i++) {
-       X[i] = B[i] + C[i];
-       Y[i] = X[i] * C[i];
-   }
-   ```
+1. **Loop Fusion:** Combines both loops into one pass so `A[i][j]` and `C[i][j]` are reused while still in cache (**temporal locality**, cuts Capacity misses).
+2. **Loop Interchange:** Places `j` in the inner loop so accesses step sequentially along contiguous row-major bytes (**spatial locality**, cuts Compulsory/Capacity misses).
+3. **Merging Arrays:** Combines `price` and `qty` into a `struct` array so paired fields sit in the same block (**spatial locality**, cuts Conflict misses).
 
 </details>
 
