@@ -22,6 +22,8 @@ import UncertainBadge from "@components/UncertainBadge.astro";
 
 <Divider label="1 · Example" />
 
+### Direct Ackermann Gain Synthesis
+
 Take $\mathbf{A} = \begin{bmatrix} 1 & 2 \\ 0 & -1 \end{bmatrix}$, $\mathbf{B} = \begin{bmatrix} 1 \\ 1 \end{bmatrix}$, and target poles $\mu_{1,2} = -2, -3$, so $p^*(s) = (s+2)(s+3) = s^2 + 5s + 6$.
 
 1. **Generator row $\mathbf{t}_2^T$** (same definition as Ch. 24): $\mathcal{R} = \begin{bmatrix} 1 & 3 \\ 1 & -1 \end{bmatrix}$, and solving $\mathbf{t}_2^T\mathcal{R} = \begin{bmatrix} 0 & 1 \end{bmatrix}$ gives $\mathbf{t}_2^T = \begin{bmatrix} 0.25 & -0.25 \end{bmatrix}$.
@@ -47,6 +49,8 @@ Check: $\mathbf{A} - \mathbf{B}\mathbf{K} = \begin{bmatrix} -2 & 0 \\ -3 & -3 \e
 
 <Divider label="2 · Formula & Shortcuts" />
 
+### Ackermann Gain Formula
+
 For any completely controllable single-input pair $(\mathbf{A}, \mathbf{B})$ ($\det\mathcal{R} \neq 0$, [Chapter 20](/dynamic-courses/systems-theory/06-kalman-structure/01-kalman-controllability-matrix-rank-criterion/)) and target polynomial $p^*(s) = \prod_{i=1}^n (s - \mu_i) = s^n + \alpha_{n-1}s^{n-1} + \dots + \alpha_0$:
 
 $$\boxed{\mathbf{K} = \mathbf{e}_n^T \mathcal{R}^{-1}\, p^*(\mathbf{A}) = \mathbf{t}_n^T\, p^*(\mathbf{A})}$$
@@ -67,7 +71,14 @@ By Cayley-Hamilton ([Chapter 8](/dynamic-courses/systems-theory/03-time-response
 
 - **Do not invert all of $\mathcal{R}$:** solve only $\mathbf{t}_n^T\mathcal{R} = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}$ ($n$ unknowns instead of $n^2$).
 - **Do not compute matrix powers $\mathbf{A}^2, \mathbf{A}^3, \dots$:** propagate the row vector left-to-right ($\mathbf{w}_0^T = \mathbf{t}_n^T$, $\mathbf{w}_k^T = \mathbf{w}_{k-1}^T\mathbf{A}$) and sum $\mathbf{K} = \mathbf{w}_n^T + \alpha_{n-1}\mathbf{w}_{n-1}^T + \dots + \alpha_0\mathbf{w}_0^T$.
-- **Uncontrollable but stabilizable plants ($\operatorname{rank}\mathcal{R} = r_c < n$):** decompose via [Chapter 22](/dynamic-courses/systems-theory/06-kalman-structure/03-kalman-canonical-subspace-decomposition/)–[23](/dynamic-courses/systems-theory/06-kalman-structure/04-uncontrollable-mode-stabilizability-verification/), run Ackermann on $(\mathbf{A}_c, \mathbf{B}_c)$ only, pad $\hat{\mathbf{K}} = [\hat{\mathbf{K}}_c \;\; \mathbf{0}]$, and map back with $\mathbf{K} = \hat{\mathbf{K}}\mathbf{T}^{-1}$.
+
+### Partial Placement for Stabilizable Systems
+
+When $(\mathbf{A}, \mathbf{B})$ is **not completely controllable** ($\operatorname{rank}\mathcal{R} = r_c < n$) but **stabilizable** ([Chapter 23](/dynamic-courses/systems-theory/06-kalman-structure/04-uncontrollable-mode-stabilizability-verification/)), $\mathcal{R}^{-1}$ does not exist—so full-order Ackermann cannot be applied. This is a recurring exam case (e.g., placing only the controllable poles while leaving a stable uncontrollable mode alone):
+
+1. Decompose into Kalman controllability form ([Chapter 22](/dynamic-courses/systems-theory/06-kalman-structure/03-kalman-canonical-subspace-decomposition/)): $\hat{\mathbf{A}} = \begin{bmatrix} \mathbf{A}_c & \mathbf{A}_{12} \\ \mathbf{0} & \mathbf{A}_{\bar{c}} \end{bmatrix}$, $\hat{\mathbf{B}} = \begin{bmatrix} \mathbf{B}_c \\ \mathbf{0} \end{bmatrix}$.
+2. Run Ackermann (or canonical matching) **only** on the $r_c \times r_c$ controllable block $(\mathbf{A}_c, \mathbf{B}_c)$ to get $\hat{\mathbf{K}}_c$.
+3. Pad with $\hat{\mathbf{K}}_{\bar{c}} = \mathbf{0}$ (arbitrary, since $\det(s\mathbf{I} - \hat{\mathbf{A}}_{\text{cl}}) = \det(s\mathbf{I}_{r_c} - (\mathbf{A}_c - \mathbf{B}_c\hat{\mathbf{K}}_c))\det(s\mathbf{I} - \mathbf{A}_{\bar{c}})$) and map back: $\mathbf{K} = \begin{bmatrix} \hat{\mathbf{K}}_c & \mathbf{0} \end{bmatrix}\mathbf{T}^{-1}$.
 
 <StepCheck client:load
   mode="choice"
@@ -88,6 +99,7 @@ By Cayley-Hamilton ([Chapter 8](/dynamic-courses/systems-theory/03-time-response
 | **Ackermann Gain** | $\mathbf{K} = \mathbf{t}_n^T\,p^*(\mathbf{A})$ for $\mathbf{u} = -\mathbf{K}\mathbf{x} + v$ |
 | **Generator Row** | Solve $\mathbf{t}_n^T\mathcal{R} = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}$ |
 | **Fast Evaluation** | $\mathbf{w}_0^T = \mathbf{t}_n^T,\;\mathbf{w}_k^T = \mathbf{w}_{k-1}^T\mathbf{A}\;\implies\;\mathbf{K} = \mathbf{w}_n^T + \sum_{i=0}^{n-1}\alpha_i\mathbf{w}_i^T$ |
+| **Partial Placement** | Stabilizable only ($\operatorname{rank}\mathcal{R} < n$): design $\hat{\mathbf{K}}_c$ on $(\mathbf{A}_c, \mathbf{B}_c)$, return $\mathbf{K} = [\hat{\mathbf{K}}_c \;\; \mathbf{0}]\mathbf{T}^{-1}$ |
 
 <Callout type="warning" title="Common Mistakes">
 1. **Missing $\mathbf{I}_n$:** Always write $\alpha_0\mathbf{I}_n$ in $p^*(\mathbf{A})$.
