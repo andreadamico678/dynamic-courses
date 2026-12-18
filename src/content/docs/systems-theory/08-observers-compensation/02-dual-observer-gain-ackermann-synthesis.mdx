@@ -16,54 +16,24 @@ import UncertainBadge from "@components/UncertainBadge.astro";
 
 ## Introduction
 
-Just as Ackermann's formula computes controller gains $\mathbf{K}$ in closed form without tedious coordinate transformations, you want an equally direct recipe for the observer gain column vector $\mathbf{L}$ when designing high-order state estimators (such as a mobile robot localizer fusing sensor measurements at runtime).
-
-By exploiting **Kalman Duality**—the exact algebraic transpose symmetry between the controller triplet $(\mathbf{A}, \mathbf{B}, \mathbf{K})$ and the observer triplet $(\mathbf{A}^T, \mathbf{C}^T, \mathbf{L}^T)$—this chapter transforms the controller Ackermann equation into the **Dual Ackermann Observer Formula**, letting you place all $n$ observer error eigenvalues directly while highlighting why the matrix-vector product order reverses.
+**Dual Ackermann** is just the transpose of [Chapter 25](/dynamic-courses/systems-theory/07-state-feedback/02-ackermann-state-feedback-gain-formula/) applied to the observer pair $(\mathbf{A}, \mathbf{C})$ using Kalman Duality ([Chapter 21](/dynamic-courses/systems-theory/06-kalman-structure/02-kalman-observability-matrix-rank-criterion/)). The only thing that changes is **multiplication order**: the polynomial matrix $p_o^*(\mathbf{A})$ moves to the **left** of the column vector $\mathbf{q}_n = \mathcal{O}^{-1}\mathbf{e}_n$.
 
 <Divider label="1 · Example" />
 
-### Synthesizing Observer Gain by Duality
+Take $\mathbf{A} = \begin{bmatrix} -1 & 2 \\ 0 & -2 \end{bmatrix}$, $\mathbf{C} = \begin{bmatrix} 1 & 0 \end{bmatrix}$, and target observer poles $\beta_{1,2} = -5$, so $p_o^*(s) = (s+5)^2 = s^2 + 10s + 25$.
 
-Consider a second-order single-output plant with non-companion dynamics:
+1. **Last column $\mathbf{q}_2$ of $\mathcal{O}^{-1}$:** $\mathcal{O} = \begin{bmatrix} 1 & 0 \\ -1 & 2 \end{bmatrix}$, solve $\mathcal{O}\mathbf{q}_2 = \begin{bmatrix} 0 \\ 1 \end{bmatrix} \implies \mathbf{q}_2 = \begin{bmatrix} 0 \\ 0.5 \end{bmatrix}$.
+2. **Column-by-column propagation:**
+   $$\mathbf{v}_0 = \mathbf{q}_2 = \begin{bmatrix} 0 \\ 0.5 \end{bmatrix}, \qquad \mathbf{v}_1 = \mathbf{A}\mathbf{v}_0 = \begin{bmatrix} 1 \\ -1 \end{bmatrix}, \qquad \mathbf{v}_2 = \mathbf{A}\mathbf{v}_1 = \begin{bmatrix} -3 \\ 2 \end{bmatrix}$$
+3. **Combine with $p_o^*(s) = s^2 + 10s + 25$:**
+   $$\mathbf{L} = \mathbf{v}_2 + 10\mathbf{v}_1 + 25\mathbf{v}_0 = \begin{bmatrix} -3 \\ 2 \end{bmatrix} + \begin{bmatrix} 10 \\ -10 \end{bmatrix} + \begin{bmatrix} 0 \\ 12.5 \end{bmatrix} = \begin{bmatrix} 7 \\ 4.5 \end{bmatrix}$$
 
-$$
-\mathbf{A} = \begin{bmatrix} -1 & 2 \\ 0 & -2 \end{bmatrix}, \quad \mathbf{C} = \begin{bmatrix} 1 & 0 \end{bmatrix}
-$$
-
-Its open-loop eigenvalues sit on the main diagonal at $\lambda_1 = -1$ and $\lambda_2 = -2$, and only the first state $y(t) = x_1(t)$ is directly measured, while $x_2(t)$ couples into $\dot{x}_1$ through the off-diagonal entry $2$. Suppose we want to accelerate state convergence by placing both observer error eigenvalues at $\beta_1 = \beta_2 = -5$, which defines the desired monic observer characteristic polynomial:
-
-$$
-p_o^*(s) = (s - (-5))^2 = (s + 5)^2 = s^2 + 10s + 25
-$$
-
-Instead of forming $\mathbf{A} - \mathbf{L}\mathbf{C}$ symbolically and expanding $\det(s\mathbf{I}_2 - (\mathbf{A} - \mathbf{L}\mathbf{C}))$, **Dual Ackermann** computes the column vector $\mathbf{L}$ directly in two decoupled steps:
-
-1. **Observability branch:** First compute the row product $\mathbf{C}\mathbf{A} = \begin{bmatrix} 1 & 0 \end{bmatrix}\begin{bmatrix} -1 & 2 \\ 0 & -2 \end{bmatrix} = \begin{bmatrix} -1 & 2 \end{bmatrix}$ and stack $\mathbf{C}$ and $\mathbf{C}\mathbf{A}$ vertically to assemble the Kalman observability matrix $\mathcal{O}$:
-   $$
-   \mathcal{O} = \begin{bmatrix} \mathbf{C} \\ \mathbf{C}\mathbf{A} \end{bmatrix} = \begin{bmatrix} 1 & 0 \\ -1 & 2 \end{bmatrix}, \qquad \det(\mathcal{O}) = (1)(2) - (0)(-1) = 2 \neq 0
-   $$
-   Rather than inverting all of $\mathcal{O}$, solve the linear system $\mathcal{O}\mathbf{q}_2 = \begin{bmatrix} 0 \\ 1 \end{bmatrix}$ directly for the last column $\mathbf{q}_2 = \begin{bmatrix} q_{21} \\ q_{22} \end{bmatrix}$ of $\mathcal{O}^{-1}$:
-   $$
-   \begin{bmatrix} 1 & 0 \\ -1 & 2 \end{bmatrix} \begin{bmatrix} q_{21} \\ q_{22} \end{bmatrix} = \begin{bmatrix} 0 \\ 1 \end{bmatrix} \implies \begin{cases} q_{21} = 0 \\ -q_{21} + 2q_{22} = 1 \end{cases} \implies \mathbf{q}_2 = \begin{bmatrix} 0 \\ 0.5 \end{bmatrix}
-   $$
-   Geometrically, this column vector $\mathbf{q}_2$ spans the unmeasured state direction ($\mathbf{C}\mathbf{q}_2 = 0$) normalized so that one step through $\mathbf{A}$ projects to unity at the sensor ($\mathbf{C}\mathbf{A}\mathbf{q}_2 = 1$).
-2. **Spectral branch:** Evaluate the desired observer polynomial on the matrix $\mathbf{A}$ as $p_o^*(\mathbf{A}) = \mathbf{A}^2 + 10\mathbf{A} + 25\mathbf{I}_2$. Computing $\mathbf{A}^2 = \begin{bmatrix} -1 & 2 \\ 0 & -2 \end{bmatrix}\begin{bmatrix} -1 & 2 \\ 0 & -2 \end{bmatrix} = \begin{bmatrix} 1 & -6 \\ 0 & 4 \end{bmatrix}$ gives:
-   $$
-   p_o^*(\mathbf{A}) = \begin{bmatrix} 1 & -6 \\ 0 & 4 \end{bmatrix} + 10\begin{bmatrix} -1 & 2 \\ 0 & -2 \end{bmatrix} + 25\begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix} = \begin{bmatrix} 16 & 14 \\ 0 & 9 \end{bmatrix}
-   $$
+Check: $\mathbf{A} - \mathbf{L}\mathbf{C} = \begin{bmatrix} -8 & 2 \\ -4.5 & -2 \end{bmatrix}$ has $\det(s\mathbf{I} - (\mathbf{A} - \mathbf{L}\mathbf{C})) = s^2 + 10s + 25 = (s+5)^2$. $\checkmark$
 
 <figure id="fig-duality-mapping" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/systems-theory/fig-duality-mapping.svg" alt="Geometric duality between state feedback controller synthesis and Luenberger observer synthesis." />
-  <figcaption>Geometric duality between state feedback controller synthesis and Luenberger observer synthesis.</figcaption>
+  <figcaption>Transpose duality between controller Ackermann ($\mathbf{K}$) and observer Ackermann ($\mathbf{L}$).</figcaption>
 </figure>
-
-Multiplying the column vector $\mathbf{q}_2$ on the **left** by the matrix polynomial $p_o^*(\mathbf{A})$ yields the observer gain column vector directly:
-
-$$
-\mathbf{L} = p_o^*(\mathbf{A})\mathbf{q}_2 = \begin{bmatrix} 16 & 14 \\ 0 & 9 \end{bmatrix} \begin{bmatrix} 0 \\ 0.5 \end{bmatrix} = \begin{bmatrix} 7 \\ 4.5 \end{bmatrix}
-$$
-
-To verify, form the observer error matrix $\mathbf{A} - \mathbf{L}\mathbf{C} = \begin{bmatrix} -1 & 2 \\ 0 & -2 \end{bmatrix} - \begin{bmatrix} 7 & 0 \\ 4.5 & 0 \end{bmatrix} = \begin{bmatrix} -8 & 2 \\ -4.5 & -2 \end{bmatrix}$. Expanding its characteristic polynomial gives $\det(s\mathbf{I}_2 - (\mathbf{A} - \mathbf{L}\mathbf{C})) = (s + 8)(s + 2) - (-2)(4.5) = s^2 + 10s + 16 + 9 = s^2 + 10s + 25 = (s + 5)^2$, confirming that both observer error poles sit at $-5$.
 
 <StepCheck client:load
   prompt="For the example above with $p_o^*(\mathbf{A}) = \begin{bmatrix} 16 & 14 \\ 0 & 9 \end{bmatrix}$ and $\mathbf{q}_2 = \begin{bmatrix} 0 \\ 0.5 \end{bmatrix}$, what is the first observer gain entry $l_1$?"
@@ -73,94 +43,31 @@ To verify, form the observer error matrix $\mathbf{A} - \mathbf{L}\mathbf{C} = \
   explanation="$l_1 = 16(0) + 14(0.5) = 7$."
 />
 
-<Divider label="2 · Theory" />
+<Divider label="2 · Formula & Algorithm" />
 
-Synthesizing an observer gain $\mathbf{L}$ for any observable single-output pair $(\mathbf{A}, \mathbf{C})$ reduces by transposition to primal state-feedback pole placement for $(\mathbf{A}^T, \mathbf{C}^T)$. This section formalizes Kalman duality, presents the Dual Ackermann formula $\mathbf{L} = p_o^*(\mathbf{A})\mathcal{O}^{-1}\mathbf{e}_n$ (with formal proofs tucked into the modal), and gives a right-to-left column propagation algorithm for hand computation.
+For any completely observable single-output pair $(\mathbf{A}, \mathbf{C})$ ($\det\mathcal{O} \neq 0$) and desired observer polynomial $p_o^*(s) = \prod_{i=1}^n (s - \beta_i) = s^n + \gamma_{n-1}s^{n-1} + \dots + \gamma_0$:
 
-### Principle of Kalman Duality
+$$\boxed{\mathbf{L} = p_o^*(\mathbf{A})\,\mathcal{O}^{-1}\mathbf{e}_n = p_o^*(\mathbf{A})\,\mathbf{q}_n}$$
 
-By **Kalman Duality** ([Chapter 21](/dynamic-courses/systems-theory/06-kalman-structure/02-kalman-observability-matrix-rank-criterion/)), finding $\mathbf{L} \in \mathbb{R}^{n \times 1}$ such that $\det(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C})) = p_o^*(s)$ is algebraically identical to primal state-feedback synthesis ([Chapter 25](/dynamic-courses/systems-theory/07-state-feedback/02-ackermann-state-feedback-gain-formula/)) on the transposed dual pair:
+where $\mathbf{e}_n = [0, \dots, 0, 1]^T$ and $\mathbf{q}_n = \mathcal{O}^{-1}\mathbf{e}_n$ is the **last column** of $\mathcal{O}^{-1}$.
 
-$$
-\det\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C})\right) = \det\left(s\mathbf{I}_n - (\mathbf{A}^T - \mathbf{C}^T \mathbf{L}^T)\right) \implies \boxed{\mathbf{A}_{\text{dual}} = \mathbf{A}^T, \qquad \mathbf{B}_{\text{dual}} = \mathbf{C}^T, \qquad \mathbf{K}_{\text{dual}} = \mathbf{L}^T}
-$$
+<ProofModal client:load title="One-Line Transpose Proof from Chapter 25">
 
-Because $\mathcal{R}(\mathbf{A}^T, \mathbf{C}^T) = \mathcal{O}(\mathbf{A}, \mathbf{C})^T$, $(\mathbf{A}, \mathbf{C})$ is observable if and only if $(\mathbf{A}^T, \mathbf{C}^T)$ is controllable. Transposing Controllable Canonical Form $(\mathbf{A}_c, \mathbf{B}_c)$ likewise defines **Observable Canonical Form (FCO)** $(\mathbf{A}_o, \mathbf{C}_o) = (\mathbf{A}_c^T, \mathbf{B}_c^T)$, where the negated coefficients $[-a_0, \dots, -a_{n-1}]^T$ sit down the last column of $\mathbf{A}_o$, $\mathbf{C}_o = [0 \;\; \dots \;\; 0 \;\; 1]$, and $l_{oi} = \gamma_i - a_i$.
+Plug the dual triplet $(\mathbf{A}_{\text{dual}}, \mathbf{B}_{\text{dual}}, \mathbf{K}_{\text{dual}}) = (\mathbf{A}^T, \mathbf{C}^T, \mathbf{L}^T)$ (so $\mathcal{R}_{\text{dual}} = \mathcal{O}^T$) into [Chapter 25](/dynamic-courses/systems-theory/07-state-feedback/02-ackermann-state-feedback-gain-formula/)'s formula:
 
-### Dual Ackermann Observer Formula
+$$\mathbf{L}^T = \mathbf{e}_n^T (\mathcal{O}^T)^{-1} p_o^*(\mathbf{A}^T)$$
 
-To obtain a direct closed-form expression for $\mathbf{L}$ in arbitrary coordinates without transforming into Observable Canonical Form, apply the primal Ackermann formula from [Chapter 25](/dynamic-courses/systems-theory/07-state-feedback/02-ackermann-state-feedback-gain-formula/) to the dual controllable pair $(\mathbf{A}^T, \mathbf{C}^T)$ for the desired observer characteristic polynomial:
+Transpose both sides — reversing multiplication order and using $p_o^*(\mathbf{A}^T) = p_o^*(\mathbf{A})^T$:
 
-$$
-p_o^*(s) = \prod_{i=1}^n (s - \beta_i) = s^n + \gamma_{n-1}s^{n-1} + \dots + \gamma_1 s + \gamma_0
-$$
-
-Transposing the resulting dual-controller expression reverses the factor multiplication order, placing $p_o^*(\mathbf{A})$ on the **left** and yielding the **Dual Ackermann Observer Formula**:
-
-$$
-\boxed{\mathbf{L} = p_o^*(\mathbf{A}) \mathcal{O}^{-1} \begin{bmatrix} 0 \\ 0 \\ \vdots \\ 1 \end{bmatrix} = p_o^*(\mathbf{A}) \mathbf{q}_n}
-$$
-
-Here $\mathbf{e}_n = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}^T \in \mathbb{R}^{n \times 1}$, and $\mathbf{q}_n = \mathcal{O}^{-1}\mathbf{e}_n \in \mathbb{R}^{n \times 1}$ is the **last column** of the inverse observability matrix $\mathcal{O}^{-1}$. Notice the exact structural mirror relative to controller Ackermann ($\mathbf{K} = \mathbf{e}_n^T\mathcal{R}^{-1}p^*(\mathbf{A})$): controller Ackermann left-multiplies $p^*(\mathbf{A})$ by the row vector $\mathbf{t}_n^T$, whereas observer Ackermann right-multiplies $p_o^*(\mathbf{A})$ by the column vector $\mathbf{q}_n$.
-
-<ProofModal client:load title="Transpose and Cayley-Hamilton Proofs of Dual Ackermann">
-
-**Proof 1 — Transposition via Kalman Duality:**
-
-Substituting $\mathbf{K}_{\text{dual}} = \mathbf{L}^T$, $\mathcal{R}_{\text{dual}} = \mathcal{O}^T$, and $\mathbf{A}_{\text{dual}} = \mathbf{A}^T$ into the primal Ackermann formula $\mathbf{K}_{\text{dual}} = \mathbf{e}_n^T \mathcal{R}_{\text{dual}}^{-1} p_o^*(\mathbf{A}_{\text{dual}})$ gives:
-
-$$
-\mathbf{L}^T = \mathbf{e}_n^T (\mathcal{O}^T)^{-1} p_o^*(\mathbf{A}^T)
-$$
-
-Using $(\mathcal{O}^T)^{-1} = (\mathcal{O}^{-1})^T$ and $p_o^*(\mathbf{A}^T) = (p_o^*(\mathbf{A}))^T$, transposing the entire equation yields:
-
-$$
-\mathbf{L} = \left[ \mathbf{e}_n^T (\mathcal{O}^{-1})^T \left(p_o^*(\mathbf{A})\right)^T \right]^T = \left(\left(p_o^*(\mathbf{A})\right)^T\right)^T \left((\mathcal{O}^{-1})^T\right)^T (\mathbf{e}_n^T)^T = p_o^*(\mathbf{A}) \mathcal{O}^{-1} \mathbf{e}_n
-$$
-
-**Proof 2 — Direct Column Iteration on $\mathbf{A}_o = \mathbf{A} - \mathbf{L}\mathbf{C}$:**
-
-Because $\mathcal{O}\mathbf{q}_n = \mathbf{e}_n$, the column vector $\mathbf{q}_n$ satisfies the $n$ orthogonality relations:
-
-$$
-\mathbf{C}\mathbf{q}_n = 0, \quad \mathbf{C}\mathbf{A}\mathbf{q}_n = 0, \quad \dots, \quad \mathbf{C}\mathbf{A}^{n-2}\mathbf{q}_n = 0, \quad \mathbf{C}\mathbf{A}^{n-1}\mathbf{q}_n = 1
-$$
-
-Multiplying $\mathbf{q}_n$ on the left by successive powers of $\mathbf{A}_o = \mathbf{A} - \mathbf{L}\mathbf{C}$ drops the $-\mathbf{L}\mathbf{C}$ term at each step $k = 1, \dots, n - 1$ because $\mathbf{C}\mathbf{A}^{k-1}\mathbf{q}_n = 0$:
-
-$$
-\mathbf{A}_o^k \mathbf{q}_n = \mathbf{A}^k \mathbf{q}_n \qquad (k = 0, 1, \dots, n - 1)
-$$
-
-At power $k = n$, the product encounters $\mathbf{C}\mathbf{A}^{n-1}\mathbf{q}_n = 1$, leaving $-\mathbf{L}$ intact:
-
-$$
-\mathbf{A}_o^n \mathbf{q}_n = (\mathbf{A} - \mathbf{L}\mathbf{C})\mathbf{A}^{n-1}\mathbf{q}_n = \mathbf{A}^n\mathbf{q}_n - \mathbf{L}(\mathbf{C}\mathbf{A}^{n-1}\mathbf{q}_n) = \mathbf{A}^n\mathbf{q}_n - \mathbf{L}
-$$
-
-Summing weighted by the coefficients of $p_o^*(s) = s^n + \gamma_{n-1}s^{n-1} + \dots + \gamma_0$ gives $p_o^*(\mathbf{A}_o)\mathbf{q}_n = p_o^*(\mathbf{A})\mathbf{q}_n - \mathbf{L}$. Because $p_o^*(s)$ is the characteristic polynomial of $\mathbf{A}_o$, the Cayley-Hamilton theorem forces $p_o^*(\mathbf{A}_o) = \mathbf{0}$, leaving $\mathbf{L} = p_o^*(\mathbf{A})\mathbf{q}_n$.
+$$\mathbf{L} = p_o^*(\mathbf{A})\,\mathcal{O}^{-1}\mathbf{e}_n$$
 
 </ProofModal>
 
-### Dual Ackermann Algorithm
+### Fast Hand-Calculation Order
 
-To evaluate the Dual Ackermann formula rapidly by hand or in embedded C++ without inverting the full $n \times n$ matrix $\mathcal{O}$ or computing full $n \times n$ matrix powers:
-
-1. **Verify Complete Observability:** Assemble $\mathcal{O} = \begin{bmatrix} \mathbf{C} \\ \mathbf{C}\mathbf{A} \\ \vdots \\ \mathbf{C}\mathbf{A}^{n-1} \end{bmatrix}$ and check $\det(\mathcal{O}) \neq 0$.
-2. **Solve Last Column $\mathbf{q}_n$:** Instead of computing all $n$ columns of $\mathcal{O}^{-1}$, solve the single linear system $\mathcal{O}\mathbf{q}_n = \mathbf{e}_n$:
-   $$
-   \mathcal{O} \mathbf{q}_n = \begin{bmatrix} 0 \\ 0 \\ \vdots \\ 1 \end{bmatrix}
-   $$
-3. **Expand Target Polynomial:** Multiply out $p_o^*(s) = \prod_{i=1}^n (s - \beta_i) = s^n + \gamma_{n-1}s^{n-1} + \dots + \gamma_1 s + \gamma_0$.
-4. **Propagate Column Vectors:** Instead of forming $\mathbf{A}^2, \dots, \mathbf{A}^n$ as full matrices, multiply the $n \times 1$ column vector $\mathbf{q}_n$ sequentially on the left by $\mathbf{A}$:
-   $$
-   \mathbf{v}_0 = \mathbf{q}_n, \quad \mathbf{v}_1 = \mathbf{A}\mathbf{v}_0, \quad \mathbf{v}_2 = \mathbf{A}\mathbf{v}_1, \quad \dots, \quad \mathbf{v}_n = \mathbf{A}\mathbf{v}_{n-1}
-   $$
-   Summing these $n + 1$ column vectors yields the observer gain directly:
-   $$
-   \mathbf{L} = \mathbf{v}_n + \gamma_{n-1}\mathbf{v}_{n-1} + \dots + \gamma_1\mathbf{v}_1 + \gamma_0\mathbf{v}_0
-   $$
+1. Check $\det(\mathcal{O}) \neq 0$.
+2. Solve only $\mathcal{O}\mathbf{q}_n = \mathbf{e}_n$ ($n$ unknowns instead of inverting $\mathcal{O}$).
+3. Propagate column vectors right-to-left: $\mathbf{v}_0 = \mathbf{q}_n$, $\mathbf{v}_k = \mathbf{A}\mathbf{v}_{k-1}$, and sum $\mathbf{L} = \mathbf{v}_n + \sum_{i=0}^{n-1}\gamma_i\mathbf{v}_i$.
 
 <StepCheck client:load
   mode="choice"
@@ -171,46 +78,29 @@ To evaluate the Dual Ackermann formula rapidly by hand or in embedded C++ withou
     "$\\mathbf{L} = \\mathcal{O}^{-1} \\mathbf{e}_n p_o^*(\\mathbf{A})$"
   ]}
   correctIndex={1}
-  explanation="Transposing $\\mathbf{L}^T = \\mathbf{e}_n^T (\\mathcal{O}^T)^{-1} p_o^*(\\mathbf{A}^T)$ reverses the matrix product order to $\\mathbf{L} = p_o^*(\\mathbf{A})\\mathcal{O}^{-1}\\mathbf{e}_n$."
+  explanation="Transposing $\\mathbf{L}^T = \\mathbf{e}_n^T (\\mathcal{O}^T)^{-1} p_o^*(\\mathbf{A}^T)$ reverses the product order to $\\mathbf{L} = p_o^*(\\mathbf{A})\\mathcal{O}^{-1}\\mathbf{e}_n$."
 />
-
-<Callout type="bridge" title="Localization Observability Duality">
-
-In autonomous mobile robotics (e.g., TurtleBot or industrial AGVs running Nav2 on ROS 2), vehicle states comprise planar pose $(x, y, \psi)$. When tracking a laser landmark beacon with range-bearing output $\mathbf{y}(t)$, the onboard autonomy first verifies full rank of $\mathcal{O}$. Whenever observability holds, the dual Ackermann formula generates steady-state observer gains $\mathbf{L}$ in closed form without iterative Riccati solvers.
-
-</Callout>
 
 <Divider label="3 · Summary" />
 
-| Element | Primal Controller Synthesis | Dual Observer Synthesis |
+| Element | Primal Controller (Ch. 25) | Dual Observer |
 | :--- | :--- | :--- |
-| **System / Sensor Matrix** | $(\mathbf{A}, \mathbf{B})$ | $(\mathbf{A}^T, \mathbf{C}^T)$ (primal $(\mathbf{A}, \mathbf{C})$) |
-| **Closed-Loop Matrix** | $\mathbf{A}_{\text{cl}} = \mathbf{A} - \mathbf{B}\mathbf{K}$ | $\mathbf{A}_o = \mathbf{A} - \mathbf{L}\mathbf{C}$ |
-| **Kalman Matrix** | $\mathcal{R} = [\mathbf{B} \;\; \mathbf{A}\mathbf{B} \dots \mathbf{A}^{n-1}\mathbf{B}]$ | $\mathcal{O} = [\mathbf{C}; \;\; \mathbf{C}\mathbf{A}; \dots; \;\; \mathbf{C}\mathbf{A}^{n-1}]$ |
-| **Basis Solve** | $\mathbf{t}_n^T \mathcal{R} = \mathbf{e}_n^T$ (last row of $\mathcal{R}^{-1}$) | $\mathcal{O}\mathbf{q}_n = \mathbf{e}_n$ (last column of $\mathcal{O}^{-1}$) |
-| **Ackermann Formula** | $\mathbf{K} = \mathbf{e}_n^T \mathcal{R}^{-1} p^*(\mathbf{A})$ | $\mathbf{L} = p_o^*(\mathbf{A}) \mathcal{O}^{-1} \mathbf{e}_n$ |
+| **Error / CL Matrix** | $\mathbf{A} - \mathbf{B}\mathbf{K}$ | $\mathbf{A} - \mathbf{L}\mathbf{C}$ |
+| **Basis Solve** | $\mathbf{t}_n^T\mathcal{R} = \mathbf{e}_n^T$ (row) | $\mathcal{O}\mathbf{q}_n = \mathbf{e}_n$ (column) |
+| **Formula** | $\mathbf{K} = \mathbf{t}_n^T\,p^*(\mathbf{A})$ | $\mathbf{L} = p_o^*(\mathbf{A})\,\mathbf{q}_n$ |
+| **Fast Propagation** | Left-to-right: $\mathbf{w}_k^T = \mathbf{w}_{k-1}^T\mathbf{A}$ | Right-to-left: $\mathbf{v}_k = \mathbf{A}\mathbf{v}_{k-1}$ |
 
 <Callout type="warning" title="Common Mistakes">
-1. **Matrix-Vector Product Order Inversion:** Controller Ackermann places $\mathbf{e}_n^T\mathcal{R}^{-1}$ on the left of $p^*(\mathbf{A})$, whereas observer Ackermann places $p_o^*(\mathbf{A})$ on the **left** of $\mathbf{q}_n = \mathcal{O}^{-1}\mathbf{e}_n$. Writing $\mathcal{O}^{-1}\mathbf{e}_n p_o^*(\mathbf{A})$ fails dimensionally and algebraically.
-2. **Missing Identity Matrix:** Write $\gamma_0 \mathbf{I}_n$ inside $p_o^*(\mathbf{A})$, never a scalar $\gamma_0$.
-3. **Row vs. Column Choice:** $\mathbf{q}_n = \mathcal{O}^{-1}\mathbf{e}_n$ is the **last column** of $\mathcal{O}^{-1}$, not the last row.
+1. **Product Order:** $p_o^*(\mathbf{A})$ sits on the **left** of $\mathbf{q}_n = \mathcal{O}^{-1}\mathbf{e}_n$.
+2. **Missing $\mathbf{I}_n$:** Always write $\gamma_0\mathbf{I}_n$ in $p_o^*(\mathbf{A})$.
+3. **Row vs. Column:** $\mathbf{q}_n$ is the last **column** of $\mathcal{O}^{-1}$, not the last row.
 </Callout>
 
 <Divider label="4 · Exercises" />
 
-<Exercise client:load id="ex-28-1" title="Exercise 28.1 — Second-Order Dual Ackermann" level="Warm-Up" hint="Solve $\mathcal{O}\mathbf{q}_2 = [0, 1]^T$ directly, evaluate $p_o^*(\mathbf{A}) = \mathbf{A}^2 + 12\mathbf{A} + 36\mathbf{I}$, then multiply $p_o^*(\mathbf{A})\mathbf{q}_2$.">
+<Exercise client:load id="ex-28-1" title="Exercise 28.1 — Second-Order Dual Ackermann" level="Warm-Up" hint="Solve $\mathcal{O}\mathbf{q}_2 = [0, 1]^T$ directly, propagate $\mathbf{q}_2$ by $\mathbf{A}$, and combine with $(s+6)^2 = s^2 + 12s + 36$.">
 
-A second-order plant is given by:
-
-$$
-\mathbf{A} = \begin{bmatrix} 1 & 2 \\ -3 & -4 \end{bmatrix}, \quad \mathbf{C} = \begin{bmatrix} 1 & 0 \end{bmatrix}
-$$
-
-1. Compute the Kalman observability matrix $\mathcal{O}$ and verify that the system is completely observable.
-2. Find the last column $\mathbf{q}_2$ of $\mathcal{O}^{-1}$ by solving $\mathcal{O} \mathbf{q}_2 = \begin{bmatrix} 0 \\ 1 \end{bmatrix}$.
-3. Form the desired observer characteristic polynomial $p_o^*(s)$ for target poles placed at $\beta_1 = \beta_2 = -6$.
-4. Compute the matrix polynomial $p_o^*(\mathbf{A})$ and evaluate the observer gain vector $\mathbf{L} = p_o^*(\mathbf{A})\mathbf{q}_2$.
-5. Verify that the eigenvalues of $\mathbf{A} - \mathbf{L}\mathbf{C}$ are identically $\{-6, -6\}$.
+Given $\mathbf{A} = \begin{bmatrix} 1 & 2 \\ -3 & -4 \end{bmatrix}$ and $\mathbf{C} = \begin{bmatrix} 1 & 0 \end{bmatrix}$, place observer poles at $\beta_{1,2} = -6$ and verify $\det(s\mathbf{I} - (\mathbf{A} - \mathbf{L}\mathbf{C})) = (s+6)^2$.
 
 <StepCheck client:load
   prompt="Using Dual Ackermann for $\beta_1 = \beta_2 = -6$, compute the first entry $l_1$ of $\mathbf{L} = [l_1, l_2]^T$:"
@@ -223,132 +113,37 @@ $$
 <details className="dc-solution">
 <summary>Reveal Worked Solution</summary>
 
-1. **Observability Matrix Rank:**
-   Multiply $\mathbf{C}$ by $\mathbf{A}$ to form the second row of $\mathcal{O}$:
-   $$
-   \mathbf{C}\mathbf{A} = \begin{bmatrix} 1 & 0 \end{bmatrix} \begin{bmatrix} 1 & 2 \\ -3 & -4 \end{bmatrix} = \begin{bmatrix} 1 & 2 \end{bmatrix}
-   $$
-   Stacking $\mathbf{C}$ and $\mathbf{C}\mathbf{A}$ vertically gives the lower-triangular observability matrix:
-   $$
-   \mathcal{O} = \begin{bmatrix} \mathbf{C} \\ \mathbf{C}\mathbf{A} \end{bmatrix} = \begin{bmatrix} 1 & 0 \\ 1 & 2 \end{bmatrix}, \qquad \det(\mathcal{O}) = (1)(2) - (0)(1) = 2 \neq 0
-   $$
-   Since $\operatorname{rank}(\mathcal{O}) = 2 = n$, the pair $(\mathbf{A}, \mathbf{C})$ is completely observable.
-
-2. **Last Column of $\mathcal{O}^{-1}$:**
-   Solve $\mathcal{O}\mathbf{q}_2 = \begin{bmatrix} 0 & 1 \end{bmatrix}^T$ directly by forward substitution:
-   $$
-   \begin{bmatrix} 1 & 0 \\ 1 & 2 \end{bmatrix}\begin{bmatrix} q_{21} \\ q_{22} \end{bmatrix} = \begin{bmatrix} 0 \\ 1 \end{bmatrix} \implies \begin{cases} q_{21} = 0 \\ q_{21} + 2q_{22} = 1 \end{cases} \implies \mathbf{q}_2 = \begin{bmatrix} 0 \\ 0.5 \end{bmatrix}
-   $$
-
-3. **Target Observer Polynomial:**
-   Expanding the repeated linear factor gives:
-   $$
-   p_o^*(s) = (s - (-6))^2 = (s + 6)^2 = s^2 + 12s + 36
-   $$
-
-4. **Matrix polynomial $p_o^*(\mathbf{A})$ and Dual Ackermann evaluation:**
-   First compute $\mathbf{A}^2$:
-   $$
-   \mathbf{A}^2 = \begin{bmatrix} 1 & 2 \\ -3 & -4 \end{bmatrix}\begin{bmatrix} 1 & 2 \\ -3 & -4 \end{bmatrix} = \begin{bmatrix} 1 - 6 & 2 - 8 \\ -3 + 12 & -6 + 16 \end{bmatrix} = \begin{bmatrix} -5 & -6 \\ 9 & 10 \end{bmatrix}
-   $$
-   Summing $\mathbf{A}^2 + 12\mathbf{A} + 36\mathbf{I}_2$ yields:
-   $$
-   p_o^*(\mathbf{A}) = \begin{bmatrix} -5 & -6 \\ 9 & 10 \end{bmatrix} + \begin{bmatrix} 12 & 24 \\ -36 & -48 \end{bmatrix} + \begin{bmatrix} 36 & 0 \\ 0 & 36 \end{bmatrix} = \begin{bmatrix} 43 & 18 \\ -27 & -2 \end{bmatrix}
-   $$
-   Multiplying $\mathbf{q}_2$ on the left by $p_o^*(\mathbf{A})$ selects half of the second column of $p_o^*(\mathbf{A})$:
-   $$
-   \mathbf{L} = p_o^*(\mathbf{A}) \mathbf{q}_2 = \begin{bmatrix} 43 & 18 \\ -27 & -2 \end{bmatrix} \begin{bmatrix} 0 \\ 0.5 \end{bmatrix} = \begin{bmatrix} 9 \\ -1 \end{bmatrix}
-   $$
-
-5. **Closed-loop observer error verification:**
-   Forming $\mathbf{A} - \mathbf{L}\mathbf{C}$ gives:
-   $$
-   \mathbf{A} - \mathbf{L}\mathbf{C} = \begin{bmatrix} 1 & 2 \\ -3 & -4 \end{bmatrix} - \begin{bmatrix} 9 \\ -1 \end{bmatrix}\begin{bmatrix} 1 & 0 \end{bmatrix} = \begin{bmatrix} -8 & 2 \\ -2 & -4 \end{bmatrix}
-   $$
-   Computing its characteristic polynomial confirms the target eigenvalues:
-   $$
-   \det\left(s\mathbf{I}_2 - (\mathbf{A} - \mathbf{L}\mathbf{C})\right) = \det\begin{bmatrix} s + 8 & -2 \\ 2 & s + 4 \end{bmatrix} = (s + 8)(s + 4) + 4 = s^2 + 12s + 36 = (s + 6)^2 \quad \checkmark
-   $$
+1. $\mathcal{O} = \begin{bmatrix} 1 & 0 \\ 1 & 2 \end{bmatrix}$, $\det\mathcal{O} = 2 \neq 0$, and $\mathcal{O}\mathbf{q}_2 = [0, 1]^T \implies \mathbf{q}_2 = [0, 0.5]^T$.
+2. $p_o^*(s) = (s+6)^2 = s^2 + 12s + 36$.
+3. Column propagation: $\mathbf{v}_0 = [0, 0.5]^T$, $\mathbf{v}_1 = \mathbf{A}\mathbf{v}_0 = [1, -2]^T$, $\mathbf{v}_2 = \mathbf{A}\mathbf{v}_1 = [-3, 5]^T$.
+4. $\mathbf{L} = [-3, 5]^T + 12[1, -2]^T + 36[0, 0.5]^T = \begin{bmatrix} 9 \\ -1 \end{bmatrix}$.
+5. Check: $\mathbf{A} - \mathbf{L}\mathbf{C} = \begin{bmatrix} -8 & 2 \\ -2 & -4 \end{bmatrix} \implies (s+8)(s+4) + 4 = s^2 + 12s + 36 = (s+6)^2$. $\checkmark$
 
 </details>
 
 </Exercise>
 
-<Exercise client:load id="ex-28-2" title="Exercise 28.2 — Third-Order Dual Ackermann" level="Exam Standard" hint="Notice $\mathcal{O} = \mathbf{I}_3$, so $\mathbf{q}_3 = [0, 0, 1]^T$ selects column 3 of $p_o^*(\mathbf{A}) = \mathbf{A}^3 + 30\mathbf{A}^2 + 300\mathbf{A} + 1000\mathbf{I}$ directly.">
+<Exercise client:load id="ex-28-2" title="Exercise 28.2 — Third-Order Dual Ackermann" level="Exam Standard" hint="Notice $\mathcal{O} = \mathbf{I}_3$, so $\mathbf{q}_3 = [0, 0, 1]^T$, and propagate it right-to-left through $\mathbf{A}$.">
 
-A third-order single-output system is described by:
-
-$$
-\mathbf{A} = \begin{bmatrix} 0 & 1 & 0 \\ 0 & 0 & 1 \\ -6 & -11 & -6 \end{bmatrix}, \quad \mathbf{C} = \begin{bmatrix} 1 & 0 & 0 \end{bmatrix}
-$$
-
-1. Construct the observability matrix $\mathcal{O}$ and extract the last column $\mathbf{q}_3$ of $\mathcal{O}^{-1}$.
-2. The desired observer poles are assigned at $\beta_1 = \beta_2 = \beta_3 = -10$. Determine the target polynomial $p_o^*(s) = (s + 10)^3$.
-3. Compute the matrix powers $\mathbf{A}^2, \mathbf{A}^3$ and evaluate the dual Ackermann gain vector $\mathbf{L} = p_o^*(\mathbf{A})\mathbf{q}_3$.
-4. Form the observer error matrix $\mathbf{A} - \mathbf{L}\mathbf{C}$ and verify directly that its characteristic polynomial matches $p_o^*(s)$.
+Given $\mathbf{A} = \begin{bmatrix} 0 & 1 & 0 \\ 0 & 0 & 1 \\ -6 & -11 & -6 \end{bmatrix}$ and $\mathbf{C} = \begin{bmatrix} 1 & 0 & 0 \end{bmatrix}$, place observer poles at $\beta_{1,2,3} = -10$ and verify the characteristic polynomial.
 
 <StepCheck client:load
   prompt="For $p_o^*(s) = (s + 10)^3$, compute the first entry $l_1$ of $\mathbf{L} = [l_1, l_2, l_3]^T$:"
   expected={24}
   tolerance={0.01}
   unit=""
-  explanation="Since $\mathbf{q}_3 = [0, 0, 1]^T$, $l_1$ equals row 1, col 3 of $\mathbf{A}^3 + 30\mathbf{A}^2 + 300\mathbf{A} + 1000\mathbf{I}$, which is $-6 + 30(1) + 0 + 0 = 24$."
+  explanation="Since $\mathbf{q}_3 = [0, 0, 1]^T$, $l_1 = -6 + 30(1) = 24$."
 />
 
 <details className="dc-solution">
 <summary>Reveal Worked Solution</summary>
 
-1. **Observability and $\mathbf{q}_3$:**
-   Because the first two rows of $\mathbf{A}$ shift the unit entry of $\mathbf{C} = \begin{bmatrix} 1 & 0 & 0 \end{bmatrix}$ one column to the right on each multiplication:
-   $$
-   \mathbf{C} = \begin{bmatrix} 1 & 0 & 0 \end{bmatrix}, \qquad \mathbf{C}\mathbf{A} = \begin{bmatrix} 0 & 1 & 0 \end{bmatrix}, \qquad \mathbf{C}\mathbf{A}^2 = \begin{bmatrix} 0 & 0 & 1 \end{bmatrix}
-   $$
-   Stacking these three rows shows that the observability matrix is the $3 \times 3$ identity matrix:
-   $$
-   \mathcal{O} = \mathbf{I}_3 \implies \mathcal{O}^{-1} = \mathbf{I}_3 \implies \mathbf{q}_3 = \mathcal{O}^{-1}\begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix} = \begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix}
-   $$
-
-2. **Target Observer Polynomial:**
-   Expanding the cube $(s + 10)^3$ gives:
-   $$
-   p_o^*(s) = (s + 10)^3 = s^3 + 3(10)s^2 + 3(10^2)s + 10^3 = s^3 + 30s^2 + 300s + 1000
-   $$
-
-3. **Right-to-left column vector propagation for $\mathbf{L} = p_o^*(\mathbf{A})\mathbf{q}_3$:**
-   Rather than forming full $3 \times 3$ matrices $\mathbf{A}^2$ and $\mathbf{A}^3$, we propagate the column vector $\mathbf{q}_3 = \begin{bmatrix} 0 & 0 & 1 \end{bmatrix}^T$ sequentially on the left by $\mathbf{A}$:
-   $$
-   \mathbf{q}_3 = \begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix}, \qquad
-   \mathbf{A}\mathbf{q}_3 = \begin{bmatrix} 0 & 1 & 0 \\ 0 & 0 & 1 \\ -6 & -11 & -6 \end{bmatrix}\begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix} = \begin{bmatrix} 0 \\ 1 \\ -6 \end{bmatrix}
-   $$
-   $$
-   \mathbf{A}^2\mathbf{q}_3 = \mathbf{A}(\mathbf{A}\mathbf{q}_3) = \begin{bmatrix} 0 & 1 & 0 \\ 0 & 0 & 1 \\ -6 & -11 & -6 \end{bmatrix}\begin{bmatrix} 0 \\ 1 \\ -6 \end{bmatrix} = \begin{bmatrix} 1 \\ -6 \\ -11(1) - 6(-6) \end{bmatrix} = \begin{bmatrix} 1 \\ -6 \\ 25 \end{bmatrix}
-   $$
-   $$
-   \mathbf{A}^3\mathbf{q}_3 = \mathbf{A}(\mathbf{A}^2\mathbf{q}_3) = \begin{bmatrix} 0 & 1 & 0 \\ 0 & 0 & 1 \\ -6 & -11 & -6 \end{bmatrix}\begin{bmatrix} 1 \\ -6 \\ 25 \end{bmatrix} = \begin{bmatrix} -6 \\ 25 \\ -6(1) - 11(-6) - 6(25) \end{bmatrix} = \begin{bmatrix} -6 \\ 25 \\ -90 \end{bmatrix}
-   $$
-   Combining these four column vectors with the coefficients of $p_o^*(s) = s^3 + 30s^2 + 300s + 1000$ yields $\mathbf{L}$:
-   $$
-   \begin{aligned}
-   \mathbf{L} &= \mathbf{A}^3\mathbf{q}_3 + 30(\mathbf{A}^2\mathbf{q}_3) + 300(\mathbf{A}\mathbf{q}_3) + 1000\mathbf{q}_3 \\
-   &= \begin{bmatrix} -6 \\ 25 \\ -90 \end{bmatrix} + 30\begin{bmatrix} 1 \\ -6 \\ 25 \end{bmatrix} + 300\begin{bmatrix} 0 \\ 1 \\ -6 \end{bmatrix} + 1000\begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix} \\
-   &= \begin{bmatrix} -6 + 30 + 0 + 0 \\ 25 - 180 + 300 + 0 \\ -90 + 750 - 1800 + 1000 \end{bmatrix} = \begin{bmatrix} 24 \\ 145 \\ -140 \end{bmatrix}
-   \end{aligned}
-   $$
-
-4. **Direct closed-loop verification:**
-   Subtracting $\mathbf{L}\mathbf{C}$ from $\mathbf{A}$ modifies the first column of $\mathbf{A}$:
-   $$
-   \mathbf{A} - \mathbf{L}\mathbf{C} = \begin{bmatrix} 0 & 1 & 0 \\ 0 & 0 & 1 \\ -6 & -11 & -6 \end{bmatrix} - \begin{bmatrix} 24 & 0 & 0 \\ 145 & 0 & 0 \\ -140 & 0 & 0 \end{bmatrix} = \begin{bmatrix} -24 & 1 & 0 \\ -145 & 0 & 1 \\ 134 & -11 & -6 \end{bmatrix}
-   $$
-   Expanding $\det(s\mathbf{I}_3 - (\mathbf{A} - \mathbf{L}\mathbf{C}))$ along the first row gives:
-   $$
-   \begin{aligned}
-   \det\begin{bmatrix} s + 24 & -1 & 0 \\ 145 & s & -1 \\ -134 & 11 & s + 6 \end{bmatrix} &= (s + 24)\left[s(s + 6) - (-1)(11)\right] - (-1)\left[145(s + 6) - (-1)(-134)\right] \\
-   &= (s + 24)(s^2 + 6s + 11) + (145s + 870 - 134) \\
-   &= (s^3 + 30s^2 + 155s + 264) + (145s + 736) \\
-   &= s^3 + 30s^2 + 300s + 1000 = (s + 10)^3 \quad \checkmark
-   \end{aligned}
-   $$
+1. $\mathcal{O} = \mathbf{I}_3 \implies \mathbf{q}_3 = [0, 0, 1]^T$.
+2. $p_o^*(s) = (s+10)^3 = s^3 + 30s^2 + 300s + 1000$.
+3. Column propagation:
+   $$\mathbf{v}_0 = \begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix}, \quad \mathbf{v}_1 = \begin{bmatrix} 0 \\ 1 \\ -6 \end{bmatrix}, \quad \mathbf{v}_2 = \begin{bmatrix} 1 \\ -6 \\ 25 \end{bmatrix}, \quad \mathbf{v}_3 = \begin{bmatrix} -6 \\ 25 \\ -90 \end{bmatrix}$$
+4. $\mathbf{L} = \mathbf{v}_3 + 30\mathbf{v}_2 + 300\mathbf{v}_1 + 1000\mathbf{v}_0 = \begin{bmatrix} 24 \\ 145 \\ -140 \end{bmatrix}$.
+5. Check: $\mathbf{A} - \mathbf{L}\mathbf{C} = \begin{bmatrix} -24 & 1 & 0 \\ -145 & 0 & 1 \\ 134 & -11 & -6 \end{bmatrix} \implies \det(s\mathbf{I} - (\mathbf{A}-\mathbf{L}\mathbf{C})) = s^3 + 30s^2 + 300s + 1000 = (s+10)^3$. $\checkmark$
 
 </details>
 

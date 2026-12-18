@@ -16,59 +16,26 @@ import UncertainBadge from "@components/UncertainBadge.astro";
 
 ## Introduction
 
-Converting a plant into Controllable Canonical Form by hand, solving for $\mathbf{K}_c$, and transforming back to original coordinates requires building $\mathbf{T}^{-1}$, computing the open-loop characteristic polynomial $p(s)$, and multiplying multiple matrices—slow on paper and redundant in embedded flight software where aerodynamic parameters update continuously with airspeed.
+[Chapter 24](/dynamic-courses/systems-theory/07-state-feedback/01-pole-placement-controllable-canonical-form/) already showed how to place poles by finding $p(s)$, building $\mathbf{T}^{-1}$ from $\mathbf{t}_n^T = \mathbf{e}_n^T\mathcal{R}^{-1}$, computing $\mathbf{K}_c$, and multiplying $\mathbf{K} = \mathbf{K}_c\mathbf{T}^{-1}$.
 
-**Ackermann's Formula** collapses that entire multi-step coordinate change into a single closed-form matrix equation using only the controllability matrix $\mathcal{R}$ and the target polynomial evaluated at $\mathbf{A}$. Even better, because the Cayley-Hamilton theorem automatically annihilates the open-loop polynomial $p(\mathbf{A}) = \mathbf{0}$, you do not even need to compute the open-loop coefficients $a_i$ to synthesize $\mathbf{K}$.
+**Ackermann's formula** skips the open-loop coefficients $a_i$ and the rest of $\mathbf{T}^{-1}$ completely, returning $\mathbf{K}$ in one line.
 
 <Divider label="1 · Example" />
 
-### Direct Ackermann Gain Synthesis
+Take $\mathbf{A} = \begin{bmatrix} 1 & 2 \\ 0 & -1 \end{bmatrix}$, $\mathbf{B} = \begin{bmatrix} 1 \\ 1 \end{bmatrix}$, and target poles $\mu_{1,2} = -2, -3$, so $p^*(s) = (s+2)(s+3) = s^2 + 5s + 6$.
 
-Consider a non-companion second-order plant given by:
+1. **Generator row $\mathbf{t}_2^T$** (same definition as Ch. 24): $\mathcal{R} = \begin{bmatrix} 1 & 3 \\ 1 & -1 \end{bmatrix}$, and solving $\mathbf{t}_2^T\mathcal{R} = \begin{bmatrix} 0 & 1 \end{bmatrix}$ gives $\mathbf{t}_2^T = \begin{bmatrix} 0.25 & -0.25 \end{bmatrix}$.
+2. **Row-by-row polynomial:** propagate $\mathbf{t}_2^T$ on the left instead of squaring $\mathbf{A}$:
+   $$\mathbf{t}_2^T\mathbf{A} = \begin{bmatrix} 0.25 & 0.75 \end{bmatrix}, \qquad \mathbf{t}_2^T\mathbf{A}^2 = (\mathbf{t}_2^T\mathbf{A})\mathbf{A} = \begin{bmatrix} 0.25 & -0.25 \end{bmatrix}$$
+3. **Combine with $p^*(s) = s^2 + 5s + 6$:**
+   $$\mathbf{K} = \mathbf{t}_2^T\mathbf{A}^2 + 5\,\mathbf{t}_2^T\mathbf{A} + 6\,\mathbf{t}_2^T = \begin{bmatrix} 0.25 & -0.25 \end{bmatrix} + \begin{bmatrix} 1.25 & 3.75 \end{bmatrix} + \begin{bmatrix} 1.5 & -1.5 \end{bmatrix} = \begin{bmatrix} 3 & 2 \end{bmatrix}$$
 
-$$
-\mathbf{A} = \begin{bmatrix} 1 & 2 \\ 0 & -1 \end{bmatrix}, \quad \mathbf{B} = \begin{bmatrix} 1 \\ 1 \end{bmatrix}
-$$
-
-Because $\mathbf{A}$ is upper triangular, its open-loop eigenvalues sit directly on the main diagonal at $\lambda_1 = +1$ and $\lambda_2 = -1$, with open-loop characteristic polynomial $p(s) = \det(s\mathbf{I}_2 - \mathbf{A}) = (s - 1)(s + 1) = s^2 - 1$. The positive eigenvalue at $+1$ makes the unforced plant exponentially unstable, and the input vector $\mathbf{B} = \begin{bmatrix} 1 & 1 \end{bmatrix}^T$ drives both state differential equations simultaneously rather than only the bottom row.
-
-Suppose we want to stabilize the system and place its closed-loop eigenvalues at $\mu_1 = -2$ and $\mu_2 = -3$, which defines the desired characteristic polynomial:
-
-$$
-p^*(s) = (s - (-2))(s - (-3)) = (s + 2)(s + 3) = s^2 + 5s + 6
-$$
-
-Instead of constructing $\mathbf{T}^{-1}$ to convert the system into companion coordinates as in [Pole Placement in Canonical Form](/dynamic-courses/systems-theory/07-state-feedback/01-pole-placement-controllable-canonical-form/), **Ackermann's formula** factors the gain calculation into two independent branches:
-
-1. **Controllability branch:** First compute $\mathbf{A}\mathbf{B} = \begin{bmatrix} 1 & 2 \\ 0 & -1 \end{bmatrix}\begin{bmatrix} 1 \\ 1 \end{bmatrix} = \begin{bmatrix} 3 \\ -1 \end{bmatrix}$, so the Kalman controllability matrix is $\mathcal{R} = \begin{bmatrix} \mathbf{B} & \mathbf{A}\mathbf{B} \end{bmatrix} = \begin{bmatrix} 1 & 3 \\ 1 & -1 \end{bmatrix}$ with $\det(\mathcal{R}) = (1)(-1) - (3)(1) = -4 \neq 0$. Rather than inverting all of $\mathcal{R}$, solve the linear system $\mathbf{t}_2^T \mathcal{R} = \begin{bmatrix} 0 & 1 \end{bmatrix}$ directly for the last row $\mathbf{t}_2^T = \begin{bmatrix} t_{21} & t_{22} \end{bmatrix}$ of $\mathcal{R}^{-1}$:
-   $$
-   \begin{bmatrix} t_{21} & t_{22} \end{bmatrix} \begin{bmatrix} 1 & 3 \\ 1 & -1 \end{bmatrix} = \begin{bmatrix} 0 & 1 \end{bmatrix} \implies \begin{cases} t_{21} + t_{22} = 0 \\ 3t_{21} - t_{22} = 1 \end{cases} \implies \mathbf{t}_2^T = \begin{bmatrix} 0.25 & -0.25 \end{bmatrix}
-   $$
-   Geometrically, this row vector $\mathbf{t}_2^T$ isolates the state-space direction orthogonal to the direct input vector $\mathbf{B}$ ($\mathbf{t}_2^T \mathbf{B} = 0.25 - 0.25 = 0$) and unit-normalized along $\mathbf{A}\mathbf{B}$ ($\mathbf{t}_2^T \mathbf{A}\mathbf{B} = 0.75 + 0.25 = 1$).
-2. **Spectral branch:** Replace the scalar complex variable $s$ in $p^*(s) = s^2 + 5s + 6$ with the matrix $\mathbf{A}$ (multiplying the constant term $6$ by the identity matrix $\mathbf{I}_2$) to form the matrix polynomial $p^*(\mathbf{A}) = \mathbf{A}^2 + 5\mathbf{A} + 6\mathbf{I}_2$. Computing $\mathbf{A}^2 = \begin{bmatrix} 1 & 2 \\ 0 & -1 \end{bmatrix}\begin{bmatrix} 1 & 2 \\ 0 & -1 \end{bmatrix} = \begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix} = \mathbf{I}_2$ gives:
-   $$
-   p^*(\mathbf{A}) = \begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix} + 5\begin{bmatrix} 1 & 2 \\ 0 & -1 \end{bmatrix} + 6\begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix} = \begin{bmatrix} 12 & 10 \\ 0 & 2 \end{bmatrix}
-   $$
-   Because the [Cayley-Hamilton theorem](/dynamic-courses/systems-theory/03-time-response/01-matrix-exponential-state-transition/) guarantees $p(\mathbf{A}) = \mathbf{A}^2 - \mathbf{I}_2 = \mathbf{0}$, evaluating $p^*(\mathbf{A}) = p^*(\mathbf{A}) - p(\mathbf{A})$ automatically encodes the exact spectral shift between the target polynomial and the open-loop dynamics.
+Check: $\mathbf{A} - \mathbf{B}\mathbf{K} = \begin{bmatrix} -2 & 0 \\ -3 & -3 \end{bmatrix}$ has eigenvalues $-2$ and $-3$. $\checkmark$
 
 <figure id="fig-ackermann-synthesis-flow" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/systems-theory/fig-ackermann-synthesis-flow.svg" alt="Algorithmic data flow of Ackermann's formula. Synthesis factors cleanly into a spectral branch ($p^*(\mathbf{A})$) and a geometric controllability branch ($\mathbf{e}_n^T \mathcal{R}^{-1}$)." />
-  <figcaption>Algorithmic data flow of Ackermann's formula. Synthesis factors cleanly into a spectral branch ($p^*(\mathbf{A})$) and a geometric controllability branch ($\mathbf{e}_n^T \mathcal{R}^{-1}$).</figcaption>
+  <img src="/dynamic-courses/diagrams/systems-theory/fig-ackermann-synthesis-flow.svg" alt="Data flow of Ackermann's formula: controllability branch extracts t_n^T, spectral branch evaluates p*(A)." />
+  <figcaption>Ackermann's formula splits into $\mathbf{t}_n^T = \mathbf{e}_n^T \mathcal{R}^{-1}$ and $p^*(\mathbf{A})$.</figcaption>
 </figure>
-
-Multiplying the controllability row vector $\mathbf{t}_2^T$ on the left of the spectral matrix $p^*(\mathbf{A})$ yields the physical feedback gain vector in one step:
-
-$$
-\mathbf{K} = \mathbf{t}_2^T p^*(\mathbf{A}) = \begin{bmatrix} 0.25 & -0.25 \end{bmatrix} \begin{bmatrix} 12 & 10 \\ 0 & 2 \end{bmatrix} = \begin{bmatrix} 3 & 2 \end{bmatrix}
-$$
-
-To verify this design, form the closed-loop dynamics matrix $\mathbf{A}_{\text{cl}} = \mathbf{A} - \mathbf{B}\mathbf{K}$:
-
-$$
-\mathbf{A}_{\text{cl}} = \begin{bmatrix} 1 & 2 \\ 0 & -1 \end{bmatrix} - \begin{bmatrix} 1 \\ 1 \end{bmatrix}\begin{bmatrix} 3 & 2 \end{bmatrix} = \begin{bmatrix} 1 & 2 \\ 0 & -1 \end{bmatrix} - \begin{bmatrix} 3 & 2 \\ 3 & 2 \end{bmatrix} = \begin{bmatrix} -2 & 0 \\ -3 & -3 \end{bmatrix}
-$$
-
-Because $\mathbf{A}_{\text{cl}}$ is lower triangular, its eigenvalues sit on the diagonal at $-2$ and $-3$, and its characteristic polynomial is $(s + 2)(s + 3) = s^2 + 5s + 6 = p^*(s)$.
 
 <StepCheck client:load
   prompt="For the plant above with $\mathbf{t}_2^T = [0.25, -0.25]$ and $p^*(\mathbf{A}) = \begin{bmatrix} 12 & 10 \\ 0 & 2 \end{bmatrix}$, what is the first gain entry $k_1$?"
@@ -78,122 +45,29 @@ Because $\mathbf{A}_{\text{cl}}$ is lower triangular, its eigenvalues sit on the
   explanation="$k_1 = 0.25(12) + (-0.25)(0) = 3$."
 />
 
-<Divider label="2 · Theory" />
+<Divider label="2 · Formula & Shortcuts" />
 
-Ackermann's formula computes the unique single-input pole-placement gain row vector $\mathbf{K}$ directly in original physical coordinates without constructing canonical transformations or open-loop polynomial coefficients. This section states the closed-form formula, explains its Cayley-Hamilton mechanism (with full proofs tucked into the modal), and provides left-multiplication rules for fast hand computation.
+For any completely controllable single-input pair $(\mathbf{A}, \mathbf{B})$ ($\det\mathcal{R} \neq 0$, [Chapter 20](/dynamic-courses/systems-theory/06-kalman-structure/01-kalman-controllability-matrix-rank-criterion/)) and target polynomial $p^*(s) = \prod_{i=1}^n (s - \mu_i) = s^n + \alpha_{n-1}s^{n-1} + \dots + \alpha_0$:
 
-### Ackermann Gain Formula
+$$\boxed{\mathbf{K} = \mathbf{e}_n^T \mathcal{R}^{-1}\, p^*(\mathbf{A}) = \mathbf{t}_n^T\, p^*(\mathbf{A})}$$
 
-In [Pole Placement in Canonical Form](/dynamic-courses/systems-theory/07-state-feedback/01-pole-placement-controllable-canonical-form/), we placed poles by computing the open-loop coefficients $a_i$, building the full transformation matrix $\mathbf{T}^{-1}$, finding canonical gains $k_{ci} = \alpha_i - a_i$, and transforming back via $\mathbf{K} = \mathbf{K}_c\mathbf{T}^{-1}$. **Ackermann's formula** eliminates the intermediate coordinate transformation and open-loop polynomial calculation entirely, returning $\mathbf{K}$ in a single closed-form expression from $(\mathbf{A}, \mathbf{B})$ and $p^*(s)$.
+where $\mathbf{t}_n^T = \mathbf{e}_n^T\mathcal{R}^{-1}$ is the same generator row from Ch. 24 and $p^*(\mathbf{A}) = \mathbf{A}^n + \alpha_{n-1}\mathbf{A}^{n-1} + \dots + \alpha_1\mathbf{A} + \alpha_0\mathbf{I}_n$.
 
-Let $(\mathbf{A}, \mathbf{B})$ be a completely controllable single-input pair ($\operatorname{rank}(\mathcal{R}) = n$, with $\mathbf{A} \in \mathbb{R}^{n \times n}$ and $\mathbf{B} \in \mathbb{R}^{n \times 1}$), and let $\{\mu_1, \dots, \mu_n\}$ be the target closed-loop eigenvalues forming the desired monic polynomial:
+<ProofModal client:load title="Why Open-Loop Coefficients Disappear (Cayley-Hamilton)">
 
-$$
-p^*(s) = \prod_{i=1}^n (s - \mu_i) = s^n + \alpha_{n-1}s^{n-1} + \dots + \alpha_1 s + \alpha_0
-$$
+From [Chapter 24](/dynamic-courses/systems-theory/07-state-feedback/01-pole-placement-controllable-canonical-form/), $\mathbf{K} = \mathbf{K}_c\mathbf{T}^{-1} = \sum_{i=0}^{n-1} (\alpha_i - a_i)\,\mathbf{t}_n^T\mathbf{A}^i$. Factor out $\mathbf{t}_n^T$:
 
-The unique state-feedback gain row vector $\mathbf{K} \in \mathbb{R}^{1 \times n}$ under $u(t) = -\mathbf{K}\mathbf{x}(t) + v(t)$ satisfying $\det(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})) = p^*(s)$ is given by **Ackermann's Formula**:
+$$\mathbf{K} = \mathbf{t}_n^T\!\left(\sum_{i=0}^{n-1}\alpha_i\mathbf{A}^i - \sum_{i=0}^{n-1}a_i\mathbf{A}^i\right)$$
 
-$$
-\boxed{\mathbf{K} = \begin{bmatrix} 0 & 0 & \dots & 0 & 1 \end{bmatrix} \mathcal{R}^{-1} p^*(\mathbf{A}) = \mathbf{t}_n^T p^*(\mathbf{A})}
-$$
-
-Here $\mathcal{R} = \begin{bmatrix} \mathbf{B} & \mathbf{A}\mathbf{B} & \dots & \mathbf{A}^{n-1}\mathbf{B} \end{bmatrix}$ is the $n \times n$ Kalman controllability matrix, $\mathbf{t}_n^T = \mathbf{e}_n^T \mathcal{R}^{-1}$ is the last row of $\mathcal{R}^{-1}$, and $p^*(\mathbf{A}) \in \mathbb{R}^{n \times n}$ is the matrix polynomial obtained by substituting $\mathbf{A}$ for $s$:
-
-$$
-p^*(\mathbf{A}) = \mathbf{A}^n + \alpha_{n-1}\mathbf{A}^{n-1} + \dots + \alpha_1 \mathbf{A} + \alpha_0 \mathbf{I}_n
-$$
-
-Notice the role of each factor: $\mathbf{t}_n^T = \mathbf{e}_n^T \mathcal{R}^{-1}$ extracts the $1 \times n$ canonical generator row vector that isolates the top of the integrator chain, while $p^*(\mathbf{A})$ evaluates how far the open-loop matrix $\mathbf{A}$ sits from satisfying the desired characteristic equation. By the [Cayley-Hamilton theorem](/dynamic-courses/systems-theory/03-time-response/01-matrix-exponential-state-transition/), $p(\mathbf{A}) = \mathbf{0}$, so $p^*(\mathbf{A}) = p^*(\mathbf{A}) - p(\mathbf{A})$ automatically encodes all coefficient differences $(\alpha_i - a_i)$ inside $\mathbf{K} = \mathbf{K}_c \mathbf{T}^{-1}$ without ever computing the open-loop coefficients $a_i$.
-
-<ProofModal client:load title="Cayley-Hamilton Proofs of Ackermann's Formula">
-
-There are two complementary ways to prove Ackermann's formula, both resting on the Cayley-Hamilton theorem ($p(\mathbf{A}) = \mathbf{0}$ for the characteristic polynomial of any square matrix $\mathbf{A}$).
-
-**Proof 1 — From Canonical Synthesis ($\mathbf{K} = \mathbf{K}_c \mathbf{T}^{-1}$):**
-
-Recall from [Chapter 24](/dynamic-courses/systems-theory/07-state-feedback/01-pole-placement-controllable-canonical-form/) that $\mathbf{K}_c = \begin{bmatrix} \alpha_0 - a_0 & \alpha_1 - a_1 & \dots & \alpha_{n-1} - a_{n-1} \end{bmatrix}$ and the rows of $\mathbf{T}^{-1}$ are $\mathbf{t}_n^T, \mathbf{t}_n^T \mathbf{A}, \dots, \mathbf{t}_n^T \mathbf{A}^{n-1}$. Writing out the matrix product $\mathbf{K} = \mathbf{K}_c \mathbf{T}^{-1}$ as a sum over rows gives:
-
-$$
-\mathbf{K} = \begin{bmatrix} \alpha_0 - a_0 & \alpha_1 - a_1 & \dots & \alpha_{n-1} - a_{n-1} \end{bmatrix} \begin{bmatrix} \mathbf{t}_n^T \\ \mathbf{t}_n^T \mathbf{A} \\ \vdots \\ \mathbf{t}_n^T \mathbf{A}^{n-1} \end{bmatrix} = \sum_{i=0}^{n-1} (\alpha_i - a_i)\mathbf{t}_n^T \mathbf{A}^i
-$$
-
-Factoring $\mathbf{t}_n^T$ out on the left and splitting the target coefficients $\alpha_i$ from the open-loop coefficients $a_i$ yields:
-
-$$
-\mathbf{K} = \mathbf{t}_n^T \left( \sum_{i=0}^{n-1} \alpha_i \mathbf{A}^i - \sum_{i=0}^{n-1} a_i \mathbf{A}^i \right)
-$$
-
-Invoking the Cayley-Hamilton theorem on the open-loop matrix $\mathbf{A}$, since $p(s) = s^n + \sum_{i=0}^{n-1} a_i s^i$ is the characteristic polynomial of $\mathbf{A}$, evaluating it at $\mathbf{A}$ gives $p(\mathbf{A}) = \mathbf{A}^n + \sum_{i=0}^{n-1} a_i \mathbf{A}^i = \mathbf{0}$, which rearranges to:
-
-$$
--\sum_{i=0}^{n-1} a_i \mathbf{A}^i = \mathbf{A}^n
-$$
-
-Substituting $\mathbf{A}^n$ in place of $-\sum_{i=0}^{n-1} a_i \mathbf{A}^i$ eliminates every open-loop coefficient $a_i$ and completes the target polynomial $p^*(\mathbf{A})$:
-
-$$
-\mathbf{K} = \mathbf{t}_n^T \left( \mathbf{A}^n + \alpha_{n-1}\mathbf{A}^{n-1} + \dots + \alpha_1\mathbf{A} + \alpha_0\mathbf{I}_n \right) = \mathbf{t}_n^T p^*(\mathbf{A})
-$$
-
-**Proof 2 — Direct Closed-Loop Verification:**
-
-By definition of $\mathbf{t}_n^T \mathcal{R} = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}$, the row vector $\mathbf{t}_n^T$ satisfies the $n$ orthogonality relations:
-
-$$
-\mathbf{t}_n^T \mathbf{B} = 0, \quad \mathbf{t}_n^T \mathbf{A}\mathbf{B} = 0, \quad \dots, \quad \mathbf{t}_n^T \mathbf{A}^{n-2}\mathbf{B} = 0, \quad \mathbf{t}_n^T \mathbf{A}^{n-1}\mathbf{B} = 1
-$$
-
-Multiply $\mathbf{t}_n^T$ on the right by successive powers of $\mathbf{A}_{\text{cl}} = \mathbf{A} - \mathbf{B}\mathbf{K}$. For power $k = 1$ (with $n \ge 2$), the feedback term drops out because $\mathbf{t}_n^T \mathbf{B} = 0$:
-
-$$
-\mathbf{t}_n^T \mathbf{A}_{\text{cl}} = \mathbf{t}_n^T (\mathbf{A} - \mathbf{B}\mathbf{K}) = \mathbf{t}_n^T \mathbf{A} - (\mathbf{t}_n^T \mathbf{B})\mathbf{K} = \mathbf{t}_n^T \mathbf{A}
-$$
-
-Multiplying again by $\mathbf{A} - \mathbf{B}\mathbf{K}$ for $k = 2, \dots, n - 1$, each term $(\mathbf{t}_n^T \mathbf{A}^{k-1}\mathbf{B})\mathbf{K}$ vanishes because $\mathbf{t}_n^T \mathbf{A}^{k-1}\mathbf{B} = 0$ for all $k - 1 \le n - 2$:
-
-$$
-\mathbf{t}_n^T \mathbf{A}_{\text{cl}}^k = \mathbf{t}_n^T \mathbf{A}^k \qquad (k = 0, 1, \dots, n - 1)
-$$
-
-At the $n$-th power $k = n$, the product encounters $\mathbf{t}_n^T \mathbf{A}^{n-1}\mathbf{B} = 1$, leaving $-\mathbf{K}$ intact:
-
-$$
-\mathbf{t}_n^T \mathbf{A}_{\text{cl}}^n = \mathbf{t}_n^T \mathbf{A}_{\text{cl}}^{n-1}(\mathbf{A} - \mathbf{B}\mathbf{K}) = \mathbf{t}_n^T \mathbf{A}^{n-1}(\mathbf{A} - \mathbf{B}\mathbf{K}) = \mathbf{t}_n^T \mathbf{A}^n - (\mathbf{t}_n^T \mathbf{A}^{n-1}\mathbf{B})\mathbf{K} = \mathbf{t}_n^T \mathbf{A}^n - \mathbf{K}
-$$
-
-Taking the linear combination $\mathbf{t}_n^T p^*(\mathbf{A}_{\text{cl}}) = \mathbf{t}_n^T (\mathbf{A}_{\text{cl}}^n + \alpha_{n-1}\mathbf{A}_{\text{cl}}^{n-1} + \dots + \alpha_0 \mathbf{I}_n)$ yields:
-
-$$
-\mathbf{t}_n^T p^*(\mathbf{A}_{\text{cl}}) = (\mathbf{t}_n^T \mathbf{A}^n - \mathbf{K}) + \alpha_{n-1}\mathbf{t}_n^T \mathbf{A}^{n-1} + \dots + \alpha_0 \mathbf{t}_n^T = \mathbf{t}_n^T p^*(\mathbf{A}) - \mathbf{K}
-$$
-
-Because $p^*(s)$ is the characteristic polynomial of $\mathbf{A}_{\text{cl}}$, the Cayley-Hamilton theorem forces $p^*(\mathbf{A}_{\text{cl}}) = \mathbf{0}$, so the left-hand side vanishes and $\mathbf{K} = \mathbf{t}_n^T p^*(\mathbf{A}) = \mathbf{e}_n^T \mathcal{R}^{-1} p^*(\mathbf{A})$.
+By Cayley-Hamilton ([Chapter 8](/dynamic-courses/systems-theory/03-time-response/01-matrix-exponential-state-transition/)), $p(\mathbf{A}) = \mathbf{A}^n + \sum_{i=0}^{n-1} a_i\mathbf{A}^i = \mathbf{0}$, so $-\sum_{i=0}^{n-1} a_i\mathbf{A}^i = \mathbf{A}^n$. Substituting gives $\mathbf{K} = \mathbf{t}_n^T\,p^*(\mathbf{A})$.
 
 </ProofModal>
 
-### Efficient Numerical Execution
+### Fast Hand-Calculation Rules
 
-When evaluating Ackermann's formula by hand on an exam or in embedded flight code, four practical rules prevent algebra errors and cut computational effort:
-
-1. **Verify Complete Controllability First:** Always check $\det(\mathcal{R}) \neq 0$ before proceeding. If $\operatorname{rank}(\mathcal{R}) < n$, $\mathcal{R}^{-1}$ does not exist and no static feedback gain can move the uncontrollable modes.
-2. **Isolate Generator Row $\mathbf{t}_n^T$:** You never need the first $n - 1$ rows of $\mathcal{R}^{-1}$. Solve the single linear system:
-   $$
-   \mathbf{t}_n^T \mathcal{R} = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix} \iff \mathcal{R}^T \mathbf{t}_n = \begin{bmatrix} 0 \\ \vdots \\ 0 \\ 1 \end{bmatrix}
-   $$
-   This requires solving for only $n$ scalar entries instead of all $n^2$ entries of $\mathcal{R}^{-1}$.
-3. **Multiply Rows Left-to-Right:** Rather than computing full $n \times n$ matrix powers $\mathbf{A}^2, \mathbf{A}^3, \dots, \mathbf{A}^n$ (which costs $n^3$ multiplications per power), propagate the $1 \times n$ row vector $\mathbf{t}_n^T$ from the left:
-   $$
-   \mathbf{w}_0^T = \mathbf{t}_n^T, \quad \mathbf{w}_1^T = \mathbf{w}_0^T \mathbf{A}, \quad \mathbf{w}_2^T = \mathbf{w}_1^T \mathbf{A}, \quad \dots, \quad \mathbf{w}_n^T = \mathbf{w}_{n-1}^T \mathbf{A}
-   $$
-   Each vector-matrix product costs only $n^2$ scalar multiplications, and $\mathbf{K}$ is simply the weighted row sum $\mathbf{K} = \mathbf{w}_n^T + \alpha_{n-1}\mathbf{w}_{n-1}^T + \dots + \alpha_0 \mathbf{w}_0^T$.
-4. **Keep the Identity Matrix:** Always multiply the constant term $\alpha_0$ by $\mathbf{I}_n$ inside $p^*(\mathbf{A})$.
-
-### Partial Placement for Stabilizable Systems
-
-When $(\mathbf{A}, \mathbf{B})$ is **not completely controllable** ($\operatorname{rank}(\mathcal{R}) = r_c < n$) yet **stabilizable** ([Chapter 23](/dynamic-courses/systems-theory/06-kalman-structure/04-uncontrollable-mode-stabilizability-verification/)), $\mathcal{R}^{-1}$ does not exist and Ackermann cannot be applied to the full $n \times n$ plant. Instead, transform into Kalman controllability form ([Chapter 22](/dynamic-courses/systems-theory/06-kalman-structure/03-kalman-canonical-subspace-decomposition/)) with $\hat{\mathbf{A}} = \begin{bmatrix} \mathbf{A}_c & \mathbf{A}_{12} \\ \mathbf{0} & \mathbf{A}_{\bar{c}} \end{bmatrix}$ and $\hat{\mathbf{B}} = \begin{bmatrix} \mathbf{B}_c \\ \mathbf{0} \end{bmatrix}$:
-- Design $\hat{\mathbf{K}}_c \in \mathbb{R}^{1 \times r_c}$ using Ackermann or canonical matching exclusively on the controllable subsystem $(\mathbf{A}_c, \mathbf{B}_c)$.
-- Set the uncontrollable gain entries $\hat{\mathbf{K}}_{\bar{c}}$ arbitrarily (typically $\hat{\mathbf{K}}_{\bar{c}} = \mathbf{0}$), because $\det(s\mathbf{I}_n - (\hat{\mathbf{A}} - \hat{\mathbf{B}}\hat{\mathbf{K}})) = \det(s\mathbf{I}_{r_c} - (\mathbf{A}_c - \mathbf{B}_c\hat{\mathbf{K}}_c))\det(s\mathbf{I} - \mathbf{A}_{\bar{c}})$ is independent of $\hat{\mathbf{K}}_{\bar{c}}$, and transform back via $\mathbf{K} = \hat{\mathbf{K}}\mathbf{T}^{-1}$.
+- **Do not invert all of $\mathcal{R}$:** solve only $\mathbf{t}_n^T\mathcal{R} = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}$ ($n$ unknowns instead of $n^2$).
+- **Do not compute matrix powers $\mathbf{A}^2, \mathbf{A}^3, \dots$:** propagate the row vector left-to-right ($\mathbf{w}_0^T = \mathbf{t}_n^T$, $\mathbf{w}_k^T = \mathbf{w}_{k-1}^T\mathbf{A}$) and sum $\mathbf{K} = \mathbf{w}_n^T + \alpha_{n-1}\mathbf{w}_{n-1}^T + \dots + \alpha_0\mathbf{w}_0^T$.
+- **Uncontrollable but stabilizable plants ($\operatorname{rank}\mathcal{R} = r_c < n$):** decompose via [Chapter 22](/dynamic-courses/systems-theory/06-kalman-structure/03-kalman-canonical-subspace-decomposition/)–[23](/dynamic-courses/systems-theory/06-kalman-structure/04-uncontrollable-mode-stabilizability-verification/), run Ackermann on $(\mathbf{A}_c, \mathbf{B}_c)$ only, pad $\hat{\mathbf{K}} = [\hat{\mathbf{K}}_c \;\; \mathbf{0}]$, and map back with $\mathbf{K} = \hat{\mathbf{K}}\mathbf{T}^{-1}$.
 
 <StepCheck client:load
   mode="choice"
@@ -204,46 +78,28 @@ When $(\mathbf{A}, \mathbf{B})$ is **not completely controllable** ($\operatorna
     "The matrix $\\mathbf{A}$ must be in Controllable Canonical Form"
   ]}
   correctIndex={1}
-  explanation="Ackermann's formula works for any open-loop matrix (stable or unstable, canonical or unstructured) provided $m = 1$ and $\\mathcal{R}$ is invertible."
+  explanation="Ackermann's formula works for any SISO plant (stable or unstable, any basis) as long as $\\det(\\mathcal{R}) \\neq 0$."
 />
-
-<Callout type="bridge" title="Embedded Flight Gain Scheduling">
-
-In dynamic UAV flight (such as PX4 transitions from vertical hover to forward cruise), aerodynamic derivatives vary continuously with dynamic pressure $\bar{q} = \frac{1}{2}\rho V_\infty^2$, parameterizing $\mathbf{A}(V_\infty)$ and $\mathbf{B}(V_\infty)$ by airspeed $V_\infty$. Because Ackermann's formula requires only closed-form matrix operations with no iterative root-finding, an ARM Cortex-M7 flight controller can recompute $\mathbf{K}(V_\infty)$ deterministically at $100\text{ Hz}$ across the entire flight envelope.
-
-</Callout>
 
 <Divider label="3 · Summary" />
 
-| Step | Formula / Operation | Purpose |
-| :--- | :--- | :--- |
-| **1. Controllability Check** | $\det(\mathcal{R}) \neq 0$ ([Chapter 20](/dynamic-courses/systems-theory/06-kalman-structure/01-kalman-controllability-matrix-rank-criterion/)) | Confirms unique gain $\mathbf{K}$ exists |
-| **2. Dual Vector** | Solve $\mathbf{t}_n^T \mathcal{R} = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}$ | Extracts last row of $\mathcal{R}^{-1}$ |
-| **3. Target Polynomial** | $p^*(s) = \prod_{i=1}^n (s - \mu_i) = s^n + \sum_{i=0}^{n-1} \alpha_i s^i$ | Encodes desired eigenvalues |
-| **4. Matrix Evaluation** | $p^*(\mathbf{A}) = \mathbf{A}^n + \alpha_{n-1}\mathbf{A}^{n-1} + \dots + \alpha_0\mathbf{I}_n$ | Evaluates polynomial on $\mathbf{A}$ |
-| **5. Gain Output** | $\mathbf{K} = \mathbf{t}_n^T p^*(\mathbf{A})$ | Yields state feedback row vector |
+| Item | Formula |
+| :--- | :--- |
+| **Ackermann Gain** | $\mathbf{K} = \mathbf{t}_n^T\,p^*(\mathbf{A})$ for $\mathbf{u} = -\mathbf{K}\mathbf{x} + v$ |
+| **Generator Row** | Solve $\mathbf{t}_n^T\mathcal{R} = \begin{bmatrix} 0 & \dots & 0 & 1 \end{bmatrix}$ |
+| **Fast Evaluation** | $\mathbf{w}_0^T = \mathbf{t}_n^T,\;\mathbf{w}_k^T = \mathbf{w}_{k-1}^T\mathbf{A}\;\implies\;\mathbf{K} = \mathbf{w}_n^T + \sum_{i=0}^{n-1}\alpha_i\mathbf{w}_i^T$ |
 
 <Callout type="warning" title="Common Mistakes">
-1. **Missing Identity Matrix:** Always write $\alpha_0 \mathbf{I}_n$ inside $p^*(\mathbf{A})$, never add a scalar $\alpha_0$ to off-diagonal matrix entries.
-2. **Wrong Multiplication Order:** Controller Ackermann places the row vector $\mathbf{e}_n^T \mathcal{R}^{-1}$ on the **left** of $p^*(\mathbf{A})$; putting it on the right fails dimensionally and algebraically.
-3. **Feedback Sign Inversion:** Ackermann yields $\mathbf{K}$ for $\mathbf{A}_{\text{cl}} = \mathbf{A} - \mathbf{B}\mathbf{K}$; if a control law is written as $\mathbf{u} = +\mathbf{K}\mathbf{x}$, signs flip.
+1. **Missing $\mathbf{I}_n$:** Always write $\alpha_0\mathbf{I}_n$ in $p^*(\mathbf{A})$.
+2. **Wrong side:** $\mathbf{t}_n^T$ multiplies $p^*(\mathbf{A})$ on the **left**.
+3. **Sign convention:** $\mathbf{K}$ assumes $\mathbf{A}_{\text{cl}} = \mathbf{A} - \mathbf{B}\mathbf{K}$ ($\mathbf{u} = -\mathbf{K}\mathbf{x}$).
 </Callout>
 
 <Divider label="4 · Exercises" />
 
 <Exercise client:load id="ex-25-1" title="Exercise 25.1 — Unstable Plant Ackermann Synthesis" level="Warm-Up" hint="Compute $\mathcal{R}$ and $\mathbf{t}_2^T = [0, 1]\mathcal{R}^{-1}$, notice $\mathbf{A}^2 = 9\mathbf{I}$, then evaluate $\mathbf{K} = \mathbf{t}_2^T(\mathbf{A}^2 + 6\mathbf{A} + 9\mathbf{I})$." >
 
-Given the linearized inverted pendulum model:
-
-$$
-\mathbf{A} = \begin{bmatrix} 0 & 1 \\ 9 & 0 \end{bmatrix}, \quad \mathbf{B} = \begin{bmatrix} 0 \\ 1 \end{bmatrix}
-$$
-
-1. Compute the open-loop eigenvalues of $\mathbf{A}$ and confirm that the unforced plant is exponentially unstable.
-2. Construct the controllability matrix $\mathcal{R}$ and find the last row of its inverse $\mathbf{t}_2^T = \begin{bmatrix} 0 & 1 \end{bmatrix} \mathcal{R}^{-1}$.
-3. Form the desired characteristic polynomial $p^*(s)$ to place both closed-loop poles at $\mu_1 = \mu_2 = -3$.
-4. Evaluate the matrix polynomial $p^*(\mathbf{A})$ and compute the feedback gain vector $\mathbf{K} = \mathbf{t}_2^T p^*(\mathbf{A})$.
-5. Verify that $\det(s\mathbf{I} - (\mathbf{A} - \mathbf{B}\mathbf{K})) = (s + 3)^2$.
+Given $\mathbf{A} = \begin{bmatrix} 0 & 1 \\ 9 & 0 \end{bmatrix}$, $\mathbf{B} = \begin{bmatrix} 0 \\ 1 \end{bmatrix}$, place both closed-loop poles at $\mu_1 = \mu_2 = -3$ using Ackermann's formula and verify $\det(s\mathbf{I} - (\mathbf{A} - \mathbf{B}\mathbf{K})) = (s + 3)^2$.
 
 <StepCheck client:load
   prompt="Using Ackermann's formula for $\mu_1 = \mu_2 = -3$, compute the first feedback gain entry $k_1$:"
@@ -256,227 +112,63 @@ $$
 <details className="dc-solution">
 <summary>Reveal Worked Solution</summary>
 
-1. **Open-Loop Stability Check:**
-   Expanding the determinant of $s\mathbf{I}_2 - \mathbf{A}$ gives:
-   $$
-   \det(s\mathbf{I}_2 - \mathbf{A}) = \det\begin{bmatrix} s & -1 \\ -9 & s \end{bmatrix} = s^2 - 9 = (s - 3)(s + 3) = 0 \implies \lambda_{1,2} = \pm 3
-   $$
-   Because $\lambda_1 = +3 > 0$ lies strictly in the open right-half plane, the unforced inverted pendulum possesses an exponentially divergent natural mode $e^{+3t}$ and is strictly unstable.
-
-2. **Controllability and Vector $\mathbf{t}_2^T$:**
-   Computing $\mathbf{A}\mathbf{B}$ gives:
-   $$
-   \mathbf{A}\mathbf{B} = \begin{bmatrix} 0 & 1 \\ 9 & 0 \end{bmatrix} \begin{bmatrix} 0 \\ 1 \end{bmatrix} = \begin{bmatrix} 1 \\ 0 \end{bmatrix}
-   $$
-   Assembling the Kalman controllability matrix $\mathcal{R} = \begin{bmatrix} \mathbf{B} & \mathbf{A}\mathbf{B} \end{bmatrix}$ yields a permutation matrix that is its own inverse:
-   $$
-   \mathcal{R} = \begin{bmatrix} 0 & 1 \\ 1 & 0 \end{bmatrix}, \qquad \det(\mathcal{R}) = -1 \neq 0 \implies \mathcal{R}^{-1} = \begin{bmatrix} 0 & 1 \\ 1 & 0 \end{bmatrix}
-   $$
-   Extracting the bottom row of $\mathcal{R}^{-1}$ gives:
-   $$
-   \mathbf{t}_2^T = \begin{bmatrix} 0 & 1 \end{bmatrix} \mathcal{R}^{-1} = \begin{bmatrix} 1 & 0 \end{bmatrix}
-   $$
-
-3. **Desired closed-loop polynomial:**
-   For a repeated real pole pair at $\mu_1 = \mu_2 = -3$, the desired monic polynomial is:
-   $$
-   p^*(s) = (s - (-3))^2 = (s + 3)^2 = s^2 + 6s + 9
-   $$
-
-4. **Matrix polynomial $p^*(\mathbf{A})$ and feedback gain vector:**
-   First compute $\mathbf{A}^2$:
-   $$
-   \mathbf{A}^2 = \begin{bmatrix} 0 & 1 \\ 9 & 0 \end{bmatrix} \begin{bmatrix} 0 & 1 \\ 9 & 0 \end{bmatrix} = \begin{bmatrix} 9 & 0 \\ 0 & 9 \end{bmatrix} = 9\mathbf{I}_2
-   $$
-   Substituting $\mathbf{A}^2 = 9\mathbf{I}_2$ into $p^*(\mathbf{A}) = \mathbf{A}^2 + 6\mathbf{A} + 9\mathbf{I}_2$ gives:
-   $$
-   p^*(\mathbf{A}) = \begin{bmatrix} 9 & 0 \\ 0 & 9 \end{bmatrix} + 6\begin{bmatrix} 0 & 1 \\ 9 & 0 \end{bmatrix} + \begin{bmatrix} 9 & 0 \\ 0 & 9 \end{bmatrix} = \begin{bmatrix} 18 & 6 \\ 54 & 18 \end{bmatrix}
-   $$
-   Applying Ackermann's formula selects the first row of $p^*(\mathbf{A})$:
-   $$
-   \mathbf{K} = \mathbf{t}_2^T p^*(\mathbf{A}) = \begin{bmatrix} 1 & 0 \end{bmatrix} \begin{bmatrix} 18 & 6 \\ 54 & 18 \end{bmatrix} = \begin{bmatrix} 18 & 6 \end{bmatrix}
-   $$
-
-5. **Closed-loop verification:**
-   Forming $\mathbf{A}_{\text{cl}} = \mathbf{A} - \mathbf{B}\mathbf{K}$ gives:
-   $$
-   \mathbf{A} - \mathbf{B}\mathbf{K} = \begin{bmatrix} 0 & 1 \\ 9 & 0 \end{bmatrix} - \begin{bmatrix} 0 \\ 1 \end{bmatrix} \begin{bmatrix} 18 & 6 \end{bmatrix} = \begin{bmatrix} 0 & 1 \\ -9 & -6 \end{bmatrix}
-   $$
-   Evaluating its characteristic polynomial confirms the design:
-   $$
-   \det(s\mathbf{I}_2 - (\mathbf{A} - \mathbf{B}\mathbf{K})) = \det\begin{bmatrix} s & -1 \\ 9 & s + 6 \end{bmatrix} = s(s + 6) + 9 = s^2 + 6s + 9 = (s + 3)^2 \quad \checkmark
-   $$
+1. $\mathbf{A}\mathbf{B} = [1, 0]^T \implies \mathcal{R} = \begin{bmatrix} 0 & 1 \\ 1 & 0 \end{bmatrix}$, $\det\mathcal{R} = -1 \neq 0$, and $\mathbf{t}_2^T = [1, 0]$.
+2. $p^*(s) = (s+3)^2 = s^2 + 6s + 9$.
+3. Left-to-right: $\mathbf{w}_0^T = [1, 0]$, $\mathbf{w}_1^T = \mathbf{w}_0^T\mathbf{A} = [0, 1]$, $\mathbf{w}_2^T = \mathbf{w}_1^T\mathbf{A} = [9, 0]$.
+4. $\mathbf{K} = [9, 0] + 6[0, 1] + 9[1, 0] = \begin{bmatrix} 18 & 6 \end{bmatrix}$.
+5. Check: $\mathbf{A} - \mathbf{B}\mathbf{K} = \begin{bmatrix} 0 & 1 \\ -9 & -6 \end{bmatrix} \implies \det(s\mathbf{I} - \mathbf{A}_{\text{cl}}) = s^2 + 6s + 9 = (s+3)^2$. $\checkmark$
 
 </details>
 
 </Exercise>
 
-<Exercise client:load id="ex-25-3" title="Exercise 25.3 — Stabilizing a Partially Controllable Plant" level="Exam Standard" hint="Inspect the block structure: $(\mathbf{A}_c, \mathbf{B}_c)$ is already in Controllable Canonical Form of order $2$, while $\mathbf{A}_{\bar{c}} = [-4]$ is fixed and stable.">
+<Exercise client:load id="ex-25-2" title="Exercise 25.2 — Third-Order Ackermann Synthesis" level="Exam Standard" hint="Solve $\mathbf{t}_3^T \mathcal{R} = [0, 0, 1]$ first; since $\mathbf{t}_3^T = [1, 0, 0]$, propagate it left-to-right through $\mathbf{A}$.">
 
-A third-order continuous-time system is given in Kalman controllability form by:
-
-$$
-\mathbf{A} = \begin{bmatrix} 0 & 1 & 2 \\ -2 & 3 & 1 \\ 0 & 0 & -4 \end{bmatrix}, \quad \mathbf{B} = \begin{bmatrix} 0 \\ 1 \\ 0 \end{bmatrix}
-$$
-
-1. Determine $\operatorname{rank}(\mathcal{R})$, identify the controllable and uncontrollable eigenvalues, and state whether the system is stabilizable.
-2. Design a state-feedback law $u = -\mathbf{K}\mathbf{x}$ ($\mathbf{K} = \begin{bmatrix} k_1 & k_2 & k_3 \end{bmatrix}$) that places the two controllable closed-loop poles at $\mu_{1,2} = -2 \pm j2$.
-3. Explain why $k_3$ can be chosen arbitrarily (for example, $k_3 = 0$).
-
-<StepCheck client:load
-  prompt="What is the required gain entry $k_2$ to place the controllable eigenvalues at $\mu_{1,2} = -2 \pm j2$?"
-  expected={7}
-  tolerance={0.01}
-  unit=""
-  explanation="$p_1^*(s) = (s+2)^2 + 2^2 = s^2 + 4s + 8$. Matching the controllable companion row $[-2, 3]$ ($a_0 = 2, a_1 = -3$) gives $k_1 = 8 - 2 = 6$ and $k_2 = 4 - (-3) = 7$."
-/>
-
-<details className="dc-solution">
-<summary>Reveal Worked Solution</summary>
-
-1. **Controllability and Stabilizability:**
-   $\mathbf{B} = [0, 1, 0]^T$, $\mathbf{A}\mathbf{B} = [1, 3, 0]^T$, and $\mathbf{A}^2\mathbf{B} = [3, 7, 0]^T$, so $\operatorname{rank}(\mathcal{R}) = 2 < 3$. From the block upper-triangular structure, the controllable block $\mathbf{A}_c = \begin{bmatrix} 0 & 1 \\ -2 & 3 \end{bmatrix}$ has unstable eigenvalues $+1, +2$, while the uncontrollable block $\mathbf{A}_{\bar{c}} = [-4]$ has eigenvalue $\lambda_3 = -4 < 0$. Because the only uncontrollable mode lies strictly in the LHP, the system is **stabilizable**.
-2. **Controllable-Subsystem Pole Placement:**
-   For $\mu_{1,2} = -2 \pm j2$, $p_1^*(s) = (s+2)^2 + 4 = s^2 + 4s + 8$. With $a_0 = 2$ and $a_1 = -3$ in $\mathbf{A}_c$:
-   $$k_1 = 8 - 2 = 6, \qquad k_2 = 4 - (-3) = 7$$
-3. **Closed-Loop Check:**
-   Forming $\mathbf{A} - \mathbf{B}\mathbf{K}$ gives:
-   $$\mathbf{A} - \mathbf{B}\mathbf{K} = \begin{bmatrix} 0 & 1 & 2 \\ -(2 + k_1) & 3 - k_2 & 1 - k_3 \\ 0 & 0 & -4 \end{bmatrix} = \begin{bmatrix} 0 & 1 & 2 \\ -8 & -4 & 1 - k_3 \\ 0 & 0 & -4 \end{bmatrix}$$
-   Because row 3 is $\begin{bmatrix} 0 & 0 & -4 \end{bmatrix}$, $\det(s\mathbf{I}_3 - (\mathbf{A}-\mathbf{B}\mathbf{K})) = (s + 4)(s^2 + 4s + 8)$ regardless of $k_3$, so setting $k_3 = 0$ yields $\mathbf{K} = \begin{bmatrix} 6 & 7 & 0 \end{bmatrix}$.
-
-</details>
-
-</Exercise>
-
-<Exercise client:load id="ex-25-2" title="Exercise 25.2 — Third-Order Ackermann Synthesis" level="Exam Standard" hint="Solve $\mathbf{t}_3^T \mathcal{R} = [0, 0, 1]$ first; since $\mathbf{t}_3^T = [1, 0, 0]$, you only need Row 1 of $\mathbf{A}$, $\mathbf{A}^2$, and $\mathbf{A}^3$.">
-
-A third-order continuous-time system is described by:
-
-$$
-\mathbf{A} = \begin{bmatrix} 1 & 1 & 0 \\ 0 & 0 & 1 \\ 0 & -2 & -3 \end{bmatrix}, \quad \mathbf{B} = \begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix}
-$$
-
-1. Compute the open-loop characteristic polynomial $p(s) = \det(s\mathbf{I} - \mathbf{A})$ and show that the system possesses an unstable open-loop pole at $s = 1$.
-2. Construct the controllability matrix $\mathcal{R} = \begin{bmatrix} \mathbf{B} & \mathbf{A}\mathbf{B} & \mathbf{A}^2\mathbf{B} \end{bmatrix}$ and compute its inverse to extract the last row $\mathbf{t}_3^T = \begin{bmatrix} 0 & 0 & 1 \end{bmatrix} \mathcal{R}^{-1}$.
-3. Form the desired polynomial $p^*(s)$ to place the closed-loop poles at $\mu_1 = -2$ and $\mu_{2,3} = -1 \pm j1$.
-4. Evaluate the matrix polynomial $p^*(\mathbf{A})$ and calculate the state feedback gain vector $\mathbf{K} = \mathbf{t}_3^T p^*(\mathbf{A})$. Verify that $\det(s\mathbf{I} - (\mathbf{A} - \mathbf{B}\mathbf{K})) = p^*(s)$.
+Given $\mathbf{A} = \begin{bmatrix} 1 & 1 & 0 \\ 0 & 0 & 1 \\ 0 & -2 & -3 \end{bmatrix}$, $\mathbf{B} = \begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix}$, use Ackermann's formula to place closed-loop poles at $\mu_1 = -2$, $\mu_{2,3} = -1 \pm j1$, and verify the closed-loop polynomial.
 
 <StepCheck client:load
   prompt="Compute the first entry $k_1$ of $\mathbf{K} = \begin{bmatrix} k_1 & k_2 & k_3 \end{bmatrix}$:"
   expected={15}
   tolerance={0.01}
   unit=""
-  explanation="$p^*(s) = s^3 + 4s^2 + 6s + 4$, and since $\mathbf{t}_3^T = [1, 0, 0]$, $k_1 = 1 + 4(1) + 6(1) + 4(1) = 15$."
+  explanation="$p^*(s) = s^3 + 4s^2 + 6s + 4$, and with $\mathbf{t}_3^T = [1, 0, 0]$, $k_1 = 1 + 4 + 6 + 4 = 15$."
 />
 
 <details className="dc-solution">
 <summary>Reveal Worked Solution</summary>
 
-1. **Open-loop characteristic polynomial:**
-   Because the first column of $s\mathbf{I}_3 - \mathbf{A}$ has only one nonzero entry $(s - 1)$ at the top, cofactor expansion along column 1 factors the determinant immediately:
-   $$
-   p(s) = \det(s\mathbf{I}_3 - \mathbf{A}) = \det\begin{bmatrix} s - 1 & -1 & 0 \\ 0 & s & -1 \\ 0 & 2 & s + 3 \end{bmatrix} = (s - 1)\det\begin{bmatrix} s & -1 \\ 2 & s + 3 \end{bmatrix}
-   $$
-   $$
-   p(s) = (s - 1)(s(s + 3) + 2) = (s - 1)(s^2 + 3s + 2) = (s - 1)(s + 1)(s + 2)
-   $$
-   The open-loop eigenvalues are $\lambda_1 = +1$, $\lambda_2 = -1$, and $\lambda_3 = -2$, so the mode at $\lambda_1 = +1 > 0$ is exponentially unstable.
-
-2. **Controllability and Vector $\mathbf{t}_3^T$:**
-   Compute the reachability vectors $\mathbf{A}\mathbf{B}$ and $\mathbf{A}^2\mathbf{B}$ sequentially:
-   $$
-   \mathbf{B} = \begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix}, \qquad
-   \mathbf{A}\mathbf{B} = \begin{bmatrix} 1 & 1 & 0 \\ 0 & 0 & 1 \\ 0 & -2 & -3 \end{bmatrix} \begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix} = \begin{bmatrix} 0 \\ 1 \\ -3 \end{bmatrix}
-   $$
-   $$
-   \mathbf{A}^2\mathbf{B} = \mathbf{A}(\mathbf{A}\mathbf{B}) = \begin{bmatrix} 1 & 1 & 0 \\ 0 & 0 & 1 \\ 0 & -2 & -3 \end{bmatrix} \begin{bmatrix} 0 \\ 1 \\ -3 \end{bmatrix} = \begin{bmatrix} 1 \\ -3 \\ 7 \end{bmatrix}
-   $$
-   Stacking these three columns forms the anti-lower-triangular controllability matrix:
-   $$
-   \mathcal{R} = \begin{bmatrix} 0 & 0 & 1 \\ 0 & 1 & -3 \\ 1 & -3 & 7 \end{bmatrix}
-   $$
-   Expanding along column 1 gives $\det(\mathcal{R}) = 1(0 - 1) = -1 \neq 0$. To extract the last row $\mathbf{t}_3^T = \begin{bmatrix} t_{31} & t_{32} & t_{33} \end{bmatrix}$ of $\mathcal{R}^{-1}$ without full matrix inversion, solve $\mathbf{t}_3^T \mathcal{R} = \begin{bmatrix} 0 & 0 & 1 \end{bmatrix}$:
-   $$
-   \begin{bmatrix} t_{31} & t_{32} & t_{33} \end{bmatrix} \begin{bmatrix} 0 & 0 & 1 \\ 0 & 1 & -3 \\ 1 & -3 & 7 \end{bmatrix} = \begin{bmatrix} t_{33} & t_{32} - 3t_{33} & t_{31} - 3t_{32} + 7t_{33} \end{bmatrix} = \begin{bmatrix} 0 & 0 & 1 \end{bmatrix}
-   $$
-   Reading from left to right gives $t_{33} = 0$, then $t_{32} = 3t_{33} = 0$, and finally $t_{31} = 1 + 3t_{32} - 7t_{33} = 1$. Therefore:
-   $$
-   \mathbf{t}_3^T = \begin{bmatrix} 1 & 0 & 0 \end{bmatrix}
-   $$
-
-3. **Target closed-loop polynomial:**
-   Multiplying the linear factor $(s + 2)$ by the quadratic factor $((s + 1)^2 + 1^2) = (s^2 + 2s + 2)$ for $\mu_{2,3} = -1 \pm j1$ yields:
-   $$
-   p^*(s) = (s + 2)(s^2 + 2s + 2) = s^3 + 4s^2 + 6s + 4
-   $$
-
-4. **Left-to-right row evaluation of $\mathbf{K} = \mathbf{t}_3^T p^*(\mathbf{A})$:**
-   Instead of cubing the $3 \times 3$ matrix $\mathbf{A}$, propagate the row vector $\mathbf{t}_3^T = \begin{bmatrix} 1 & 0 & 0 \end{bmatrix}$ sequentially from the left:
-   $$
-   \mathbf{t}_3^T \mathbf{I}_3 = \begin{bmatrix} 1 & 0 & 0 \end{bmatrix}, \qquad
-   \mathbf{t}_3^T \mathbf{A} = \begin{bmatrix} 1 & 0 & 0 \end{bmatrix}\begin{bmatrix} 1 & 1 & 0 \\ 0 & 0 & 1 \\ 0 & -2 & -3 \end{bmatrix} = \begin{bmatrix} 1 & 1 & 0 \end{bmatrix}
-   $$
-   $$
-   \mathbf{t}_3^T \mathbf{A}^2 = (\mathbf{t}_3^T \mathbf{A})\mathbf{A} = \begin{bmatrix} 1 & 1 & 0 \end{bmatrix} \begin{bmatrix} 1 & 1 & 0 \\ 0 & 0 & 1 \\ 0 & -2 & -3 \end{bmatrix} = \begin{bmatrix} 1 & 1 & 1 \end{bmatrix}
-   $$
-   $$
-   \mathbf{t}_3^T \mathbf{A}^3 = (\mathbf{t}_3^T \mathbf{A}^2)\mathbf{A} = \begin{bmatrix} 1 & 1 & 1 \end{bmatrix} \begin{bmatrix} 1 & 1 & 0 \\ 0 & 0 & 1 \\ 0 & -2 & -3 \end{bmatrix} = \begin{bmatrix} 1 & -1 & -2 \end{bmatrix}
-   $$
-   Summing these four row vectors weighted by the coefficients of $p^*(s) = s^3 + 4s^2 + 6s + 4$ gives the state-feedback gain vector:
-   $$
-   \begin{aligned}
-   \mathbf{K} &= \mathbf{t}_3^T \mathbf{A}^3 + 4(\mathbf{t}_3^T \mathbf{A}^2) + 6(\mathbf{t}_3^T \mathbf{A}) + 4(\mathbf{t}_3^T \mathbf{I}_3) \\
-   &= \begin{bmatrix} 1 & -1 & -2 \end{bmatrix} + \begin{bmatrix} 4 & 4 & 4 \end{bmatrix} + \begin{bmatrix} 6 & 6 & 0 \end{bmatrix} + \begin{bmatrix} 4 & 0 & 0 \end{bmatrix} = \begin{bmatrix} 15 & 9 & 2 \end{bmatrix}
-   \end{aligned}
-   $$
-   To verify, subtract $\mathbf{B}\mathbf{K}$ from $\mathbf{A}$ (which updates row 3):
-   $$
-   \mathbf{A}_{\text{cl}} = \mathbf{A} - \mathbf{B}\mathbf{K} = \begin{bmatrix} 1 & 1 & 0 \\ 0 & 0 & 1 \\ -15 & -11 & -5 \end{bmatrix}
-   $$
-   Expanding $\det(s\mathbf{I}_3 - \mathbf{A}_{\text{cl}})$ along row 1 gives:
-   $$
-   \begin{aligned}
-   \det\begin{bmatrix} s - 1 & -1 & 0 \\ 0 & s & -1 \\ 15 & 11 & s + 5 \end{bmatrix} &= (s - 1)\left(s(s + 5) + 11\right) - (-1)\left(0 - (-15)\right) \\
-   &= (s - 1)(s^2 + 5s + 11) + 15 = (s^3 + 4s^2 + 6s - 11) + 15 = s^3 + 4s^2 + 6s + 4 = p^*(s) \quad \checkmark
-   \end{aligned}
-   $$
+1. $\mathcal{R} = \begin{bmatrix} 0 & 0 & 1 \\ 0 & 1 & -3 \\ 1 & -3 & 7 \end{bmatrix}$, $\det\mathcal{R} = -1 \neq 0$. Solving $\mathbf{t}_3^T\mathcal{R} = [0, 0, 1]$ gives $\mathbf{t}_3^T = [1, 0, 0]$.
+2. $p^*(s) = (s+2)(s^2+2s+2) = s^3 + 4s^2 + 6s + 4$.
+3. Left-to-right rows:
+   $$\mathbf{w}_0^T = [1, 0, 0], \quad \mathbf{w}_1^T = [1, 1, 0], \quad \mathbf{w}_2^T = [1, 1, 1], \quad \mathbf{w}_3^T = [1, -1, -2]$$
+4. $\mathbf{K} = [1, -1, -2] + 4[1, 1, 1] + 6[1, 1, 0] + 4[1, 0, 0] = \begin{bmatrix} 15 & 9 & 2 \end{bmatrix}$.
+5. Check: $\mathbf{A}_{\text{cl}} = \begin{bmatrix} 1 & 1 & 0 \\ 0 & 0 & 1 \\ -15 & -11 & -5 \end{bmatrix} \implies \det(s\mathbf{I} - \mathbf{A}_{\text{cl}}) = (s-1)(s^2+5s+11) + 15 = s^3 + 4s^2 + 6s + 4$. $\checkmark$
 
 </details>
 
 </Exercise>
 
-<Exercise client:load id="ex-25-3" title="Exercise 25.3 — Stabilizing a Partially Controllable Plant" level="Exam Standard" hint="Inspect the block structure: $(\mathbf{A}_c, \mathbf{B}_c)$ is already in Controllable Canonical Form of order $2$, while $\mathbf{A}_{\bar{c}} = [-4]$ is fixed and stable.">
+<Exercise client:load id="ex-25-3" title="Exercise 25.3 — Stabilizing a Partially Controllable Plant" level="Exam Standard" hint="Apply placement only to the controllable $2 \times 2$ block $(\mathbf{A}_c, \mathbf{B}_c)$ and leave $k_3 = 0$.">
 
-A third-order continuous-time system is given in Kalman controllability form by:
+Given the Kalman-form plant $\mathbf{A} = \begin{bmatrix} 0 & 1 & 2 \\ -2 & 3 & 1 \\ 0 & 0 & -4 \end{bmatrix}$, $\mathbf{B} = \begin{bmatrix} 0 \\ 1 \\ 0 \end{bmatrix}$:
 
-$$
-\mathbf{A} = \begin{bmatrix} 0 & 1 & 2 \\ -2 & 3 & 1 \\ 0 & 0 & -4 \end{bmatrix}, \quad \mathbf{B} = \begin{bmatrix} 0 \\ 1 \\ 0 \end{bmatrix}
-$$
-
-1. Determine $\operatorname{rank}(\mathcal{R})$, identify the controllable and uncontrollable eigenvalues, and state whether the system is stabilizable.
-2. Design a state-feedback law $u = -\mathbf{K}\mathbf{x}$ ($\mathbf{K} = \begin{bmatrix} k_1 & k_2 & k_3 \end{bmatrix}$) that places the two controllable closed-loop poles at $\mu_{1,2} = -2 \pm j2$.
-3. Explain why $k_3$ can be chosen arbitrarily (for example, $k_3 = 0$).
+1. Check $\operatorname{rank}(\mathcal{R})$ and stabilizability.
+2. Place the controllable poles at $\mu_{1,2} = -2 \pm j2$ with $k_3 = 0$, and explain why $k_3$ does not affect closed-loop eigenvalues.
 
 <StepCheck client:load
   prompt="What is the required gain entry $k_2$ to place the controllable eigenvalues at $\mu_{1,2} = -2 \pm j2$?"
   expected={7}
   tolerance={0.01}
   unit=""
-  explanation="$p_1^*(s) = (s+2)^2 + 2^2 = s^2 + 4s + 8$. Matching the controllable companion row $[-2, 3]$ ($a_0 = 2, a_1 = -3$) gives $k_1 = 8 - 2 = 6$ and $k_2 = 4 - (-3) = 7$."
+  explanation="$p_1^*(s) = s^2 + 4s + 8$ against companion row $[-2, 3]$ ($a_0 = 2, a_1 = -3$) gives $k_1 = 6, k_2 = 7$."
 />
 
 <details className="dc-solution">
 <summary>Reveal Worked Solution</summary>
 
-1. **Controllability and Stabilizability:**
-   $\mathbf{B} = [0, 1, 0]^T$, $\mathbf{A}\mathbf{B} = [1, 3, 0]^T$, and $\mathbf{A}^2\mathbf{B} = [3, 7, 0]^T$, so $\operatorname{rank}(\mathcal{R}) = 2 < 3$. From the block upper-triangular structure, the controllable block $\mathbf{A}_c = \begin{bmatrix} 0 & 1 \\ -2 & 3 \end{bmatrix}$ has unstable eigenvalues $+1, +2$, while the uncontrollable block $\mathbf{A}_{\bar{c}} = [-4]$ has eigenvalue $\lambda_3 = -4 < 0$. Because the only uncontrollable mode lies strictly in the LHP, the system is **stabilizable**.
-2. **Controllable-Subsystem Pole Placement:**
-   For $\mu_{1,2} = -2 \pm j2$, $p_1^*(s) = (s+2)^2 + 4 = s^2 + 4s + 8$. With $a_0 = 2$ and $a_1 = -3$ in $\mathbf{A}_c$:
-   $$k_1 = 8 - 2 = 6, \qquad k_2 = 4 - (-3) = 7$$
-3. **Closed-Loop Check:**
-   Forming $\mathbf{A} - \mathbf{B}\mathbf{K}$ gives:
-   $$\mathbf{A} - \mathbf{B}\mathbf{K} = \begin{bmatrix} 0 & 1 & 2 \\ -(2 + k_1) & 3 - k_2 & 1 - k_3 \\ 0 & 0 & -4 \end{bmatrix} = \begin{bmatrix} 0 & 1 & 2 \\ -8 & -4 & 1 - k_3 \\ 0 & 0 & -4 \end{bmatrix}$$
-   Because row 3 is $\begin{bmatrix} 0 & 0 & -4 \end{bmatrix}$, $\det(s\mathbf{I}_3 - (\mathbf{A}-\mathbf{B}\mathbf{K})) = (s + 4)(s^2 + 4s + 8)$ regardless of $k_3$, so setting $k_3 = 0$ yields $\mathbf{K} = \begin{bmatrix} 6 & 7 & 0 \end{bmatrix}$.
+1. $\operatorname{rank}(\mathcal{R}) = 2 < 3$. Uncontrollable mode is $\lambda_3 = -4 < 0$ (stable) $\implies$ **stabilizable**.
+2. On $\mathbf{A}_c = \begin{bmatrix} 0 & 1 \\ -2 & 3 \end{bmatrix}$ with $p_1^*(s) = s^2 + 4s + 8$: $k_1 = 8 - 2 = 6$, $k_2 = 4 - (-3) = 7$.
+3. Because row 3 of $\mathbf{A} - \mathbf{B}\mathbf{K}$ is $[0, 0, -4]$, $\det(s\mathbf{I} - \mathbf{A}_{\text{cl}}) = (s+4)(s^2+4s+8)$ for any $k_3$. Choose $\mathbf{K} = [6, 7, 0]$.
 
 </details>
 
