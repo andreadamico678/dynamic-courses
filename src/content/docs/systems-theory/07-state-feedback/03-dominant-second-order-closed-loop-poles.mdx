@@ -16,49 +16,43 @@ import UncertainBadge from "@components/UncertainBadge.astro";
 
 ## Introduction
 
-Ackermann's formula lets you place closed-loop eigenvalues *anywhere* in the complex plane—which immediately raises the central synthesis question of **eigenvalue selection**. Real flight and servo specifications never ask for "$s = -12$" or "$s = -50$"; they ask for measurable physical step-response behavior like *"settle within $0.6\text{ s}$ with less than $5\%$ overshoot."*
+Ackermann's formula lets you place closed-loop eigenvalues *anywhere* in the complex plane—which immediately raises the synthesis question of **eigenvalue selection**. For a plant of order $n \ge 3$, picking all $n$ roots blindly leads either to sluggish, poorly damped transients or to extreme feedback gains that saturate actuators and amplify sensor noise.
 
-The **Dominant Pole Principle** bridges time-domain engineering specifications to complex $s$-plane geometry: you encode overshoot and settling time into one primary second-order complex conjugate pair $\mu_{1,2} = -\sigma \pm j\omega_d$, and then tuck the remaining $n - 2$ auxiliary poles far enough to the left (the **Rule of Five**) that their transients vanish almost immediately without demanding extreme feedback gains that saturate motors or amplify sensor noise.
+The **Dominant Pole Principle** solves this by placing one primary second-order complex conjugate pair $\mu_{1,2} = -\sigma \pm j\omega_d$ (specified directly as $-a \pm jb$ or through its damping ratio $\zeta$ and natural frequency $\omega_n$), and pushing the remaining $n - 2$ real auxiliary poles far enough into the left-half plane (the **Rule of Five**) that their transient modes decay almost immediately.
 
 <Divider label="1 · Example" />
 
 ### Third-Order Servo Poles
 
-Suppose a third-order robotic actuator must achieve a $5\%$ settling time $T_{s,5\%} \le 0.75\text{ s}$ and a maximum step overshoot $\hat{s} \le 4.32\%$ ($\hat{s} \le 0.0432$). Rather than guessing three arbitrary roots in the complex plane, we translate those two time-domain requirements systematically into a **dominant complex conjugate pair** $\mu_{1,2} = -\sigma \pm j\omega_d$ and one fast real **auxiliary pole** $\mu_3$.
+Suppose a third-order robotic actuator must have a **dominant complex conjugate pole pair** at $\mu_{1,2} = -4 \pm j4$ and one fast real **auxiliary pole** $\mu_3$ chosen so that the dominant pair governs the closed-loop transient.
 
-First, an overshoot bound of $\hat{s} = 0.0432$ determines the minimum required damping ratio $\zeta$:
-
-$$
-\zeta = \frac{|\ln(\hat{s})|}{\sqrt{\pi^2 + \ln^2(\hat{s})}} = \frac{|\ln(0.0432)|}{\sqrt{\pi^2 + (-3.142)^2}} \approx \frac{3.142}{\sqrt{2}\,(3.142)} = \frac{1}{\sqrt{2}} \approx 0.707
-$$
-
-This damping ratio corresponds to a $45^\circ$ ray into the left-half complex plane ($\cos 45^\circ = 1/\sqrt{2}$), where the real decay rate $\sigma$ and the damped oscillation frequency $\omega_d$ have equal magnitude. Next, the $5\%$ settling time requirement $T_{s,5\%} \le 0.75\text{ s}$ fixes the minimum exponential decay rate $\sigma = \zeta\omega_n$:
+First, read the exponential decay rate $\sigma$ and damped oscillation frequency $\omega_d$ directly from the dominant poles $\mu_{1,2} = -\sigma \pm j\omega_d$:
 
 $$
-\sigma = \zeta\omega_n = \frac{3}{T_{s,5\%}} = \frac{3}{0.75} = 4\text{ rad/s}
+\sigma = 4\text{ rad/s}, \qquad \omega_d = 4\text{ rad/s}
 $$
 
-Because $\zeta = 1/\sqrt{2}$, the undamped natural frequency is $\omega_n = \sigma / \zeta = 4\sqrt{2} \approx 5.66\text{ rad/s}$, and the damped oscillation frequency is:
+In polar coordinates on the complex $s$-plane, the undamped natural frequency (distance from the origin) and damping ratio are:
 
 $$
-\omega_d = \omega_n \sqrt{1 - \zeta^2} = \sigma \frac{\sqrt{1 - \zeta^2}}{\zeta} = 4 \cdot 1 = 4\text{ rad/s}
+\omega_n = \sqrt{\sigma^2 + \omega_d^2} = \sqrt{4^2 + 4^2} = 4\sqrt{2} \approx 5.66\text{ rad/s}, \qquad \zeta = \frac{\sigma}{\omega_n} = \frac{4}{4\sqrt{2}} = \frac{1}{\sqrt{2}} \approx 0.707
 $$
 
-This places the dominant complex conjugate pair at $\mu_{1,2} = -4 \pm j4$, which yields the monic second-order dominant factor:
+This damping ratio corresponds to a $45^\circ$ ray into the left-half complex plane ($\cos 45^\circ = 1/\sqrt{2}$), where $\sigma$ and $\omega_d$ have equal magnitude. Multiplying the two conjugate factors gives the monic second-order dominant polynomial:
 
 $$
 p_{\text{dom}}^*(s) = (s + 4 - j4)(s + 4 + j4) = (s + 4)^2 + 4^2 = s^2 + 8s + 32
 $$
 
-Physically, the real part $-\sigma = -4\text{ rad/s}$ enforces an $e^{-4t}$ decay envelope (which drops to $e^{-4(0.75)} = e^{-3} \approx 0.0498 \approx 5\%$ at $t = 0.75\text{ s}$), while the imaginary part $\omega_d = 4\text{ rad/s}$ sets the damped oscillation frequency. To ensure the third pole $\mu_3$ decays before it can distort this second-order step response, we apply the **Rule of Five** and place it five times deeper into the left half-plane than the dominant real part:
+Physically, the real part $-\sigma = -4\text{ rad/s}$ enforces an $e^{-4t}$ decay envelope (dominant time constant $\tau_{\text{dom}} = 1/\sigma = 0.25\text{ s}$), while the imaginary part $\omega_d = 4\text{ rad/s}$ sets the damped oscillation frequency. To ensure the third pole $\mu_3$ decays before it can distort this second-order response, we apply the **Rule of Five** and place it five times deeper into the left half-plane than the dominant real part:
 
 $$
 \mu_3 = -5\sigma = -5(4) = -20\text{ rad/s}
 $$
 
 <figure id="fig-s-plane-dominant-poles" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/systems-theory/fig-s-plane-dominant-poles.svg" alt="Complex $s$-plane partition under the Dominant Pole Principle. The dominant pair dictates the transient envelope, overshoot, and settling time; the non-dominant poles are relegated to the deep left-half plane ($\operatorname{Re}(s) \le -5\sigma$)." />
-  <figcaption>Complex $s$-plane partition under the Dominant Pole Principle. The dominant pair dictates the transient envelope, overshoot, and settling time; the non-dominant poles are relegated to the deep left-half plane ($\operatorname{Re}(s) \le -5\sigma$).</figcaption>
+  <img src="/dynamic-courses/diagrams/systems-theory/fig-s-plane-dominant-poles.svg" alt="Complex $s$-plane partition under the Dominant Pole Principle. The dominant pair dictates the transient decay and oscillation; the non-dominant poles are relegated to the deep left-half plane ($\operatorname{Re}(s) \le -5\sigma$)." />
+  <figcaption>Complex $s$-plane partition under the Dominant Pole Principle. The dominant pair dictates the transient decay and oscillation; the non-dominant poles are relegated to the deep left-half plane ($\operatorname{Re}(s) \le -5\sigma$).</figcaption>
 </figure>
 
 Multiplying the auxiliary linear factor $(s + 20)$ by the dominant quadratic factor $(s^2 + 8s + 32)$ produces the complete third-order target characteristic polynomial:
@@ -67,7 +61,7 @@ $$
 p^*(s) = (s + 20)(s^2 + 8s + 32) = s^3 + 28s^2 + 192s + 640
 $$
 
-After just one dominant time constant $t = 1/\sigma = 0.25\text{ s}$—well before the step response even reaches its first peak at $T_p = \pi/\omega_d \approx 0.785\text{ s}$—the auxiliary mode $e^{-20t}$ has already decayed to $e^{-20(0.25)} = e^{-5} \approx 0.0067$ (below $0.7\%$). This polynomial $p^*(s)$ can now be fed directly into [Ackermann's formula](/dynamic-courses/systems-theory/07-state-feedback/02-ackermann-state-feedback-gain-formula/) to compute the feedback gain $\mathbf{K}$.
+After just one dominant time constant $t = 1/\sigma = 0.25\text{ s}$, the auxiliary mode $e^{-20t}$ has already decayed to $e^{-20(0.25)} = e^{-5} \approx 0.0067$ (below $0.7\%$), while the dominant envelope $e^{-4t}$ is still at $e^{-1} \approx 36.8\%$. This polynomial $p^*(s)$ can now be fed directly into [Ackermann's formula](/dynamic-courses/systems-theory/07-state-feedback/02-ackermann-state-feedback-gain-formula/) to compute the feedback gain $\mathbf{K}$.
 
 <StepCheck client:load
   prompt="If the dominant closed-loop poles sit at $\mu_{1,2} = -4 \pm j4$, what is the minimum-distance Rule-of-Five auxiliary pole location $\mu_3$?"
@@ -79,11 +73,11 @@ After just one dominant time constant $t = 1/\sigma = 0.25\text{ s}$—well befo
 
 <Divider label="2 · Theory" />
 
-Selecting $n$ closed-loop eigenvalues for a higher-order state-feedback design requires mapping physical transient specifications into the complex plane without causing excessive gains. This section relates overshoot and settling time to the second-order prototype $(\zeta, \omega_n)$, states the Rule of Five for auxiliary poles (with step-response and residue derivations tucked into the proof modals), and balances bandwidth against actuator saturation and sensor noise.
+Selecting $n$ closed-loop eigenvalues for a higher-order state-feedback design requires mapping desired transient dynamics into the complex plane without causing excessive gains. This section links the second-order prototype parameters $(\zeta, \omega_n)$ to the complex pole locations $\mu_{1,2} = -\sigma \pm j\omega_d$, states the Rule of Five for auxiliary poles (with the residue derivation tucked into the proof modal), and balances pole separation against actuator saturation and sensor noise.
 
-### Second-Order Dynamic Specifications
+### Second-Order Dominant Pair
 
-In high-order control systems ($n \ge 3$), choosing all $n$ closed-loop pole locations arbitrarily without a physical reference model leads either to sluggish, poorly damped step responses or to excessive feedback gains that saturate hardware actuators. The **Dominant Pole Principle** solves this by matching the closed-loop transient to a canonical second-order prototype while pushing the remaining $n - 2$ auxiliary poles far enough into the left half-plane that their transient contribution vanishes almost immediately.
+In high-order control systems ($n \ge 3$), choosing all $n$ closed-loop pole locations arbitrarily leads either to sluggish, poorly damped responses or to excessive feedback gains that saturate hardware actuators. The **Dominant Pole Principle** solves this by matching the closed-loop transient to a canonical second-order prototype while pushing the remaining $n - 2$ auxiliary poles far enough into the left half-plane that their transient contribution vanishes almost immediately.
 
 Consider the standard second-order prototype closed-loop transfer function with unit DC gain ($W_2(0) = 1$):
 
@@ -91,73 +85,35 @@ $$
 W_2(s) = \frac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2}
 $$
 
-Here $\zeta$ is the dimensionless **damping ratio** and $\omega_n > 0$ is the **undamped natural frequency** (in $\text{rad/s}$). Completing the square in the denominator rewrites the characteristic equation as $(s + \zeta\omega_n)^2 + \omega_n^2(1 - \zeta^2) = 0$. For an underdamped response ($0 < \zeta < 1$), the roots form a complex conjugate pole pair:
+Here $\zeta$ is the dimensionless **damping ratio** and $\omega_n > 0$ is the **undamped natural frequency** (in $\text{rad/s}$), introduced for frequency-domain plots in [Chapter 17](/dynamic-courses/systems-theory/05-frequency-bode/01-asymptotic-bode-magnitude-diagrams/). Completing the square in the denominator rewrites the characteristic equation as $(s + \zeta\omega_n)^2 + \omega_n^2(1 - \zeta^2) = 0$. For an underdamped response ($0 < \zeta < 1$), the roots form a complex conjugate pole pair:
 
 $$
-\mu_{1,2} = -\zeta\omega_n \pm j\omega_n\sqrt{1 - \zeta^2} = -\sigma \pm j\omega_d
+\boxed{\mu_{1,2} = -\zeta\omega_n \pm j\omega_n\sqrt{1 - \zeta^2} = -\sigma \pm j\omega_d}
 $$
 
-In this expression, $\sigma = \zeta\omega_n > 0$ is the exponential decay rate (real-part magnitude) and $\omega_d = \omega_n\sqrt{1 - \zeta^2}$ is the damped oscillation frequency (imaginary-part magnitude). Geometrically on the complex $s$-plane, the radial distance from the origin to each pole is $\sqrt{\sigma^2 + \omega_d^2} = \omega_n$, and the angle $\theta$ measured from the negative real axis satisfies $\cos\theta = \sigma/\omega_n = \zeta$ and $\tan\theta = \omega_d/\sigma = \sqrt{1 - \zeta^2}/\zeta$.
+In this expression, $\sigma = \zeta\omega_n > 0$ is the **exponential decay rate** (real-part magnitude, governing the $e^{-\sigma t}$ envelope with dominant time constant $\tau_{\text{dom}} = 1/\sigma$) and $\omega_d = \omega_n\sqrt{1 - \zeta^2}$ is the **damped oscillation frequency** (imaginary-part magnitude). Geometrically on the complex $s$-plane:
+- The radial distance from the origin to each pole is $\omega_n = \sqrt{\sigma^2 + \omega_d^2}$.
+- The angle $\theta$ measured from the negative real axis satisfies $\cos\theta = \sigma/\omega_n = \zeta$ and $\tan\theta = \omega_d/\sigma = \sqrt{1 - \zeta^2}/\zeta$.
 
-Evaluating the unit-step response $y(t) = \mathcal{L}^{-1}\{W_2(s)/s\}$ and locating its first peak yields the three fundamental step-response design formulas:
+State-feedback problems specify the dominant pair in either of two equivalent forms:
 
-1. **Peak Time ($T_p$):** The response reaches its very first and highest overshoot peak at half of a damped oscillation period:
+1. **From $(\zeta, \omega_n)$ to poles and quadratic factor:** Compute $\sigma = \zeta\omega_n$ and $\omega_d = \omega_n\sqrt{1 - \zeta^2}$, giving $\mu_{1,2} = -\sigma \pm j\omega_d$ and the monic factor:
 
    $$
-   \boxed{T_p = \frac{\pi}{\omega_d} = \frac{\pi}{\omega_n\sqrt{1 - \zeta^2}}}
+   \boxed{p_{\text{dom}}^*(s) = s^2 + 2\zeta\omega_n s + \omega_n^2}
    $$
 
-   Increasing the imaginary part $\omega_d$ directly shortens the time required to reach the first peak.
-2. **Maximum Fractional Overshoot ($\hat{s}$):** Fractional overshoot depends *exclusively* on the damping ratio $\zeta$:
+2. **From explicit coordinates $-a \pm jb$ ($a, b > 0$):** Read $\sigma = a$ and $\omega_d = b$ directly, recover $\omega_n = \sqrt{a^2 + b^2}$ and $\zeta = a/\omega_n$, and expand:
 
    $$
-   \boxed{\hat{s} = \frac{y(T_p) - y_{\text{ss}}}{y_{\text{ss}}} = e^{-\frac{\pi\sigma}{\omega_d}} = e^{-\frac{\pi\zeta}{\sqrt{1 - \zeta^2}}} \iff \zeta = \frac{|\ln \hat{s}|}{\sqrt{\pi^2 + \ln^2 \hat{s}}}}
+   \boxed{p_{\text{dom}}^*(s) = (s + a)^2 + b^2 = s^2 + 2as + (a^2 + b^2)}
    $$
 
-   Higher damping $\zeta$ tilts the pole rays closer to the negative real axis and suppresses overshoot ($\hat{s} \le 10\% \implies \zeta \ge 0.591$, $\hat{s} \le 5\% \implies \zeta \ge 0.690$, and $\hat{s} = 0$ for $\zeta \ge 1$).
-3. **Settling Time ($T_s$):** The oscillatory step error $|y(t) - 1|$ is bounded by the decaying exponential envelope $e^{-\sigma t}$, giving the $\pm 5\%$ and $\pm 2\%$ settling-time approximations:
-
-   $$
-   \boxed{T_{s,5\%} \approx \frac{3}{\sigma} = \frac{3}{\zeta\omega_n}, \qquad T_{s,2\%} \approx \frac{4}{\sigma} = \frac{4}{\zeta\omega_n}}
-   $$
-
-   Faster settling therefore requires shifting the vertical line $\operatorname{Re}(s) = -\sigma$ further into the left-half plane.
-
-<ProofModal client:load title="Step-Response Derivation of Peak Time, Overshoot, and Settling Time">
-
-Apply a unit-step input $U(s) = 1/s$ to $W_2(s)$ and expand $Y(s) = W_2(s)/s$ by [partial fractions](/dynamic-courses/systems-theory/02-laplace-resolvent/02-partial-fraction-expansion-heaviside-residues/):
-
-$$
-Y(s) = \frac{\omega_n^2}{s\left((s + \sigma)^2 + \omega_d^2\right)} = \frac{1}{s} - \frac{s + \sigma}{(s + \sigma)^2 + \omega_d^2} - \frac{\sigma}{\omega_d}\frac{\omega_d}{(s + \sigma)^2 + \omega_d^2}
-$$
-
-Inverting term by term back to the time domain for $t \ge 0$ yields the unit-step response:
-
-$$
-y(t) = 1 - e^{-\sigma t}\left(\cos(\omega_d t) + \frac{\sigma}{\omega_d}\sin(\omega_d t)\right) = 1 - \frac{e^{-\sigma t}}{\sqrt{1 - \zeta^2}}\sin(\omega_d t + \theta)
-$$
-
-Differentiating $y(t)$ with respect to $t$ cancels the cosine terms and isolates the stationary points where the response reaches local extrema:
-
-$$
-\dot{y}(t) = e^{-\sigma t}\left(\sigma + \frac{\sigma^2}{\omega_d^2}\omega_d + \omega_d\right)\sin(\omega_d t) = \frac{\omega_n^2}{\omega_d}e^{-\sigma t}\sin(\omega_d t) = 0
-$$
-
-Because $e^{-\sigma t} > 0$, $\dot{y}(t)$ vanishes whenever $\omega_d t = k\pi$ ($k = 0, 1, 2, \dots$). The very first positive extremum occurs at $k = 1$, giving $T_p = \pi / \omega_d$. Evaluating $y(t)$ at $t = T_p = \pi/\omega_d$ (where $\cos(\pi) = -1$ and $\sin(\pi) = 0$) yields:
-
-$$
-y(T_p) = 1 + e^{-\frac{\pi\sigma}{\omega_d}} \implies \hat{s} = \frac{y(T_p) - 1}{1} = e^{-\frac{\pi\sigma}{\omega_d}} = e^{-\frac{\pi\zeta}{\sqrt{1 - \zeta^2}}}
-$$
-
-Taking the natural logarithm gives $\ln\hat{s} = -\pi\zeta/\sqrt{1-\zeta^2}$; squaring both sides yields $\ln^2\hat{s}\,(1 - \zeta^2) = \pi^2\zeta^2$, which solves for $\zeta > 0$ as $\zeta = |\ln\hat{s}|/\sqrt{\pi^2 + \ln^2\hat{s}}$.
-
-Finally, bounding the exponential decay envelope gives $e^{-\sigma T_{s,5\%}} = 0.05 \implies \sigma T_{s,5\%} = \ln(20) \approx 2.996 \approx 3$ for the $\pm 5\%$ band and $e^{-\sigma T_{s,2\%}} = 0.02 \implies \sigma T_{s,2\%} = \ln(50) \approx 3.912 \approx 4$ for the $\pm 2\%$ band.
-
-</ProofModal>
+For the limiting damping cases, $\zeta = 0$ places pure imaginary poles $\pm j\omega_n$ (undamped oscillation), $\zeta = 1$ gives a repeated real pole $-\omega_n$ (critically damped), and $\zeta > 1$ yields two distinct negative real poles (overdamped).
 
 ### The Rule of Five
 
-When synthesizing a state-feedback controller for an $n$-th order plant ($n \ge 3$), we first fix the dominant pair $\mu_{1,2} = -\sigma \pm j\omega_d$ to satisfy the required settling time $T_s$ and overshoot $\hat{s}$, and then place the remaining $n - 2$ real auxiliary poles $\mu_3, \dots, \mu_n$ at least **five times deeper** into the left-half plane:
+When synthesizing a state-feedback controller for an $n$-th order plant ($n \ge 3$), we first fix the dominant pair $\mu_{1,2} = -\sigma \pm j\omega_d$ and then place the remaining $n - 2$ real auxiliary poles $\mu_3, \dots, \mu_n$ at least **five times deeper** into the left-half plane:
 
 $$
 \boxed{\operatorname{Re}(\mu_k) \le -5\sigma = -5\zeta\omega_n \qquad (k = 3, \dots, n)}
@@ -167,13 +123,11 @@ When $\mu_3 = -5\sigma$, the auxiliary mode is suppressed by two simultaneous ph
 1. **Small Initial Amplitude:** Pushing the real pole five times further from the imaginary axis reduces its partial-fraction residue amplitude well below that of the dominant pair.
 2. **Rapid Exponential Decay:** With $\tau_3 = \tau_{\text{dom}}/5$, by $t = 1/\sigma$ the auxiliary factor $e^{-5\sigma t} = e^{-5} \approx 0.0067$ is already below $0.7\%$ while the dominant envelope is at $36.8\%$.
 
-Because the auxiliary mode starts small and decays fast, the closed-loop transient tracks the ideal second-order specifications closely.
+Because the auxiliary mode starts small and decays fast, the closed-loop transient tracks the ideal second-order pair closely.
 
-### First-Order Baseline and Zero Interference
+### Loss of Dominance Near a Zero
 
-Two additional rules connect pole placement directly to time- and frequency-domain specifications:
-- **First-Order Systems ($\frac{K}{\tau s + 1}$):** Controlled purely by the single time constant $\tau = -1/p$, settling within $\pm 5\%$ in $T_{s,5\%} \approx 3\tau$ with zero overshoot; inversely, $-3\text{ dB}$ bandwidth satisfies $B_3 \cdot t_s \approx 3$ and overshoot $S\%$ maps monotonically to resonant peak $M_r$ via $\zeta$ ([Chapter 17](/dynamic-courses/systems-theory/05-frequency-bode/01-asymptotic-bode-magnitude-diagrams/)).
-- **Loss of Dominance Near a Zero:** A real dominant pole fails to dominate if a closed-loop **zero** lies close to it, because partial-fraction residues shrink proportionally to the pole-zero distance (leaving faster modes visible in the transient).
+A pole close to the imaginary axis fails to dominate if a closed-loop **zero** lies close to it, because partial-fraction residues shrink proportionally to the pole-zero distance. When near-cancellation attenuates the slow pole's residue, faster auxiliary modes remain visibly active in the transient response.
 
 <ProofModal client:load title="Residue and Decay Attenuation Under the Rule of Five">
 
@@ -225,7 +179,7 @@ Inside this $[3\sigma, 6\sigma]$ window, auxiliary transients decay to less than
   mode="choice"
   prompt="Why should auxiliary poles $\mu_k$ ($k \ge 3$) avoid being pushed too far left (e.g., $\mu_k = -50\sigma$)?"
   options={[
-    "It slows down the dominant settling time $T_s$",
+    "It slows down the dominant exponential decay rate $\\sigma$",
     "It forces excessively large feedback gains $\\mathbf{K}$, causing actuator saturation and noise amplification",
     "It turns complex dominant poles into real poles"
   ]}
@@ -241,7 +195,7 @@ $$
 \frac{\Theta(s)}{U(s)} = \frac{K_{\text{motor}}}{s\left(s + \frac{1}{\tau_m}\right)\left(s + \frac{1}{\tau_e}\right)}
 $$
 
-where $\tau_m \approx 30\text{ ms}$ is the ESC motor time constant and $\tau_e$ is the sensor filter delay. Assigning dominant poles at $\zeta = 0.707$, $\omega_n = 15\text{ rad/s}$ ($\sigma \approx 10.6$) and the auxiliary motor pole at $\mu_3 = -55\text{ rad/s} \approx -5.2\sigma$ settles thrust transients in $20\text{ ms}$ while keeping gains safe from motor saturation.
+where $\tau_m \approx 30\text{ ms}$ is the ESC motor time constant and $\tau_e$ is the sensor filter delay. Assigning dominant poles at $\zeta = 0.707$, $\omega_n = 15\text{ rad/s}$ ($\sigma \approx 10.6$) and the auxiliary motor pole at $\mu_3 = -55\text{ rad/s} \approx -5.2\sigma$ decays the auxiliary motor mode over five times faster than the dominant pair while keeping gains safe from motor saturation.
 
 </Callout>
 
@@ -249,78 +203,65 @@ where $\tau_m \approx 30\text{ ms}$ is the ESC motor time constant and $\tau_e$ 
 
 | Parameter / Rule | Formula | Physical Role |
 | :--- | :--- | :--- |
-| **Damping Ratio $\zeta$** | $\zeta = \frac{\lvert\ln \hat{s}\rvert}{\sqrt{\pi^2 + \ln^2 \hat{s}}}$ | Controls percent overshoot $\hat{s}$ |
-| **Decay Rate $\sigma$** | $\sigma = \zeta\omega_n \ge \frac{3}{T_{s,5\%}}$ (or $\frac{4}{T_{s,2\%}}$) | Controls settling time $T_s$ |
-| **Damped Frequency $\omega_d$** | $\omega_d = \omega_n\sqrt{1 - \zeta^2} = \frac{\pi}{T_p}$ | Sets oscillation frequency and peak time |
+| **Decay Rate $\sigma$** | $\sigma = \zeta\omega_n = -\operatorname{Re}(\mu_{1,2})$ | Sets $e^{-\sigma t}$ decay envelope ($\tau_{\text{dom}} = 1/\sigma$) |
+| **Damped Frequency $\omega_d$** | $\omega_d = \omega_n\sqrt{1 - \zeta^2} = \lvert\operatorname{Im}(\mu_{1,2})\rvert$ | Sets oscillation frequency |
+| **Natural Frequency $\omega_n$** | $\omega_n = \sqrt{\sigma^2 + \omega_d^2}$ | Radial distance of dominant poles from origin |
+| **Damping Ratio $\zeta$** | $\zeta = \sigma / \omega_n = \cos\theta$ | Measures damping ($0 < \zeta < 1$ underdamped) |
 | **Dominant Pair** | $\mu_{1,2} = -\sigma \pm j\omega_d$ | Forms $s^2 + 2\zeta\omega_n s + \omega_n^2$ |
 | **Auxiliary Poles** | $3\sigma \le \lvert\operatorname{Re}(\mu_k)\rvert \le 6\sigma$ (standard: $5\sigma$) | Vanish by $t = 1/\sigma$ without gain blow-up |
 
 <Callout type="warning" title="Common Mistakes">
-1. **Percent vs. Decimal Overshoot:** Always convert $\hat{s} = 5\%$ to decimal $\hat{s} = 0.05$ before evaluating $\ln(\hat{s})$.
-2. **Mixing Settling Criteria:** $T_{s,5\%} \approx 3/\sigma$ uses $3$, whereas $T_{s,2\%} \approx 4/\sigma$ uses $4$; verify which criterion the problem states.
-3. **Confusing $\omega_n$ and $\omega_d$:** The imaginary part of $\mu_{1,2} = -\sigma \pm j\omega_d$ is $\omega_d = \omega_n\sqrt{1-\zeta^2}$, while the constant term of $s^2 + 2\zeta\omega_n s + \omega_n^2$ is $\omega_n^2 = \sigma^2 + \omega_d^2$.
+1. **Confusing $\omega_n$ and $\omega_d$:** The imaginary part of $\mu_{1,2} = -\sigma \pm j\omega_d$ is $\omega_d = \omega_n\sqrt{1-\zeta^2}$, while the constant term of $s^2 + 2\zeta\omega_n s + \omega_n^2$ is $\omega_n^2 = \sigma^2 + \omega_d^2$.
+2. **Dropping the Factor of $2$:** The linear coefficient of the dominant quadratic factor $(s + \sigma)^2 + \omega_d^2$ is $2\sigma = 2\zeta\omega_n$, not $\zeta\omega_n$.
+3. **Poor Auxiliary Placement:** Placing $\mu_3$ too close to $-\sigma$ breaks dominance; pushing it excessively far left (e.g., $-50\sigma$) inflates $\mathbf{K}$, causing actuator saturation and noise amplification.
 </Callout>
 
 <Divider label="4 · Exercises" />
 
-<Exercise client:load id="ex-26-1" title="Exercise 26.1 — Specifications to Dominant Poles" level="Warm-Up" hint="Convert $\hat{s} = 0.05$ to find $\zeta \approx 0.69$, then use $T_{s,5\%} \approx 3/\sigma$ to obtain $\sigma = 5\;\mathrm{rad/s}$." >
+<Exercise client:load id="ex-26-1" title="Exercise 26.1 — Dominant Pole Coordinates to Polynomial" level="Warm-Up" hint="Read $\sigma = 6$ and $\omega_d = 8$, compute $\omega_n = \sqrt{\sigma^2 + \omega_d^2} = 10$, then form $(s + 30)(s^2 + 12s + 100)$." >
 
-A control system must satisfy the following time-domain step response specifications:
+A third-order closed-loop system requires a dominant complex conjugate pole pair at $\mu_{1,2} = -6 \pm j8\text{ rad/s}$.
 
-* Peak overshoot: $\hat{s} \le 5\%$ ($\hat{s} \le 0.05$).
-* Settling time ($5\%$ criterion): $T_{s,5\%} \le 0.6\text{ s}$.
-
-1. Calculate the minimum damping ratio $\zeta$ required to meet the overshoot specification using the exact formula $\zeta = \frac{|\ln \hat{s}|}{\sqrt{\pi^2 + \ln^2 \hat{s}}}$.
-2. Using the settling time relationship $T_{s,5\%} \approx \frac{3}{\zeta\omega_n}$, calculate the required real-part decay rate $\sigma = \zeta\omega_n$ and natural frequency $\omega_n$.
-3. Compute the damped natural frequency $\omega_d = \omega_n \sqrt{1 - \zeta^2}$ and state the dominant complex conjugate pole pair $\mu_{1,2} = -\sigma \pm j\omega_d$.
-4. Write out the monic second-order dominant polynomial factor $p_{\text{dom}}^*(s) = s^2 + 2\zeta\omega_n s + \omega_n^2$.
+1. Identify the decay rate $\sigma$ and damped oscillation frequency $\omega_d$, then compute the undamped natural frequency $\omega_n$ and damping ratio $\zeta$.
+2. Write out the monic second-order dominant polynomial factor $p_{\text{dom}}^*(s) = s^2 + 2\zeta\omega_n s + \omega_n^2$.
+3. Using the Rule of Five ($\mu_3 = -5\sigma$), select the real auxiliary pole $\mu_3$.
+4. Multiply to obtain the full third-order target characteristic polynomial $p^*(s) = (s - \mu_3)p_{\text{dom}}^*(s)$.
 
 <StepCheck client:load
-  prompt="Compute the minimum required decay rate $\sigma = \zeta\omega_n$ from $T_{s,5\%} \le 0.6\;\mathrm{s}$:"
-  expected={5}
+  prompt="Compute the undamped natural frequency $\omega_n$ of the dominant poles $\mu_{1,2} = -6 \pm j8$:"
+  expected={10}
   tolerance={0.05}
   unit="$\mathrm{rad/s}$"
-  explanation="From $T_{s,5\%} \approx 3/\sigma \le 0.6\;\mathrm{s}$, $\sigma \ge 3 / 0.6 = 5\;\mathrm{rad/s}$."
+  explanation="With $\sigma = 6$ and $\omega_d = 8$, $\omega_n = \sqrt{6^2 + 8^2} = \sqrt{100} = 10\;\mathrm{rad/s}$."
 />
 
 <details className="dc-solution">
 <summary>Reveal Worked Solution</summary>
 
-1. **Minimum damping ratio calculation:**
-   First convert the percentage overshoot bound $5\%$ into the fractional decimal $\hat{s} = 0.05$ and evaluate its natural logarithm magnitude:
+1. **Decay rate, frequencies, and damping ratio:**
+   From $\mu_{1,2} = -\sigma \pm j\omega_d = -6 \pm j8$:
    $$
-   |\ln(\hat{s})| = |\ln(0.05)| \approx 2.9957
+   \sigma = 6\text{ rad/s}, \qquad \omega_d = 8\text{ rad/s}
    $$
-   Substituting $|\ln(\hat{s})| \approx 2.9957$ into the exact damping inversion formula gives:
+   The undamped natural frequency and damping ratio are:
    $$
-   \zeta = \frac{|\ln(\hat{s})|}{\sqrt{\pi^2 + \ln^2(\hat{s})}} = \frac{2.9957}{\sqrt{9.8696 + 8.9744}} = \frac{2.9957}{\sqrt{18.8440}} \approx \frac{2.9957}{4.3410} \approx 0.690
-   $$
-   Thus the damping ratio must satisfy $\zeta \ge 0.690$ (often rounded on exams to $\zeta = 0.7$).
-
-2. **Decay Rate and Frequency:**
-   From the $5\%$ settling-time envelope formula $T_{s,5\%} \approx \frac{3}{\sigma} \le 0.6\text{ s}$, the minimum real-part decay rate is:
-   $$
-   \sigma = \zeta\omega_n \ge \frac{3}{0.6} = 5\text{ rad/s}
-   $$
-   Dividing $\sigma = 5\text{ rad/s}$ by $\zeta = 0.690$ yields the corresponding undamped natural frequency:
-   $$
-   \omega_n = \frac{\sigma}{\zeta} = \frac{5}{0.690} \approx 7.25\text{ rad/s}
+   \omega_n = \sqrt{\sigma^2 + \omega_d^2} = \sqrt{36 + 64} = 10\text{ rad/s}, \qquad \zeta = \frac{\sigma}{\omega_n} = \frac{6}{10} = 0.6
    $$
 
-3. **Damped Frequency and Poles:**
-   Using the Pythagorean relation $\omega_n^2 = \sigma^2 + \omega_d^2$, the imaginary part $\omega_d$ is:
+2. **Dominant second-order polynomial factor:**
    $$
-   \omega_d = \omega_n \sqrt{1 - \zeta^2} = \sqrt{\omega_n^2 - \sigma^2} \approx \sqrt{(7.25)^2 - 5^2} = \sqrt{52.56 - 25} = \sqrt{27.56} \approx 5.25\text{ rad/s}
-   $$
-   Therefore, the boundary dominant complex conjugate pole pair is:
-   $$
-   \mu_{1,2} = -\sigma \pm j\omega_d = -5 \pm j5.25\text{ rad/s}
+   p_{\text{dom}}^*(s) = (s + 6)^2 + 8^2 = s^2 + 2(0.6)(10)s + 10^2 = s^2 + 12s + 100
    $$
 
-4. **Dominant second-order polynomial factor:**
-   Multiplying $(s - \mu_1)(s - \mu_2) = (s + \sigma - j\omega_d)(s + \sigma + j\omega_d) = (s + \sigma)^2 + \omega_d^2$ gives:
+3. **Auxiliary pole location:**
+   Applying the Rule of Five:
    $$
-   p_{\text{dom}}^*(s) = (s + 5)^2 + (5.25)^2 = s^2 + 10s + 52.56
+   \mu_3 = -5\sigma = -5(6) = -30\text{ rad/s}
+   $$
+
+4. **Complete target characteristic polynomial:**
+   $$
+   p^*(s) = (s + 30)(s^2 + 12s + 100) = (s^3 + 12s^2 + 100s) + (30s^2 + 360s + 3000) = s^3 + 42s^2 + 460s + 3000
    $$
 
 </details>
