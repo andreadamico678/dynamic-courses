@@ -15,7 +15,7 @@ import StepCheck from "@components/StepCheck.tsx";
 On a read (`lw`), the cache only copies data to a register. On a store (`sw`), changing SRAM creates a mismatch with main memory (DRAM) unless hardware decides how to keep both consistent. Every cache must choose two independent rules:
 
 - **Write-Hit Policy:** Update DRAM immediately on every store (**Write-Through**), or update only SRAM now and defer updating DRAM until eviction (**Write-Back**).
-- **Write-Miss Policy:** Load the missing block into cache first and then write (**Write-Allocate**), or send the store straight to DRAM without caching the block (**No-Write-Allocate**).
+- **Write-Miss Policy:** Copy the whole block from DRAM into cache and overwrite the word (**Write-Allocate**), or skip the cache and send only the word straight to DRAM (**No-Write-Allocate**).
 
 <Divider label="1 · Example" />
 
@@ -73,8 +73,8 @@ To prevent a **Write-Through** cache from stalling on every store, hardware plac
 ### Write-Miss Policies and Standard Pairings
 
 When `sw` **misses** in cache, two policies decide what happens to the cache:
-- **Write-Allocate (Fetch-on-Write):** Fetch the missing block from DRAM into cache first, then write the word into SRAM.
-- **No-Write-Allocate (Write-Around):** Send the store straight to DRAM (via the Write Buffer) without loading the block into cache.
+- **Write-Allocate (Fetch-on-Write):** **Copy the whole block** from DRAM into a cache slot (because `sw` only supplies 1 word, so the rest of the block must come from DRAM first), then **overwrite that 1 word** inside the slot.
+- **No-Write-Allocate (Write-Around):** **Skip the cache** — send only that 1 word straight to DRAM without loading the block.
 
 Hardware pairs write-hit and write-miss policies in two standard combinations:
 - **Write-Through + No-Write-Allocate:** Since Write-Through sends every store to DRAM anyway, fetching an entire block on a write miss would waste bus traffic without saving future DRAM writes.
