@@ -14,7 +14,7 @@ import StepCheck from "@components/StepCheck.tsx";
 
 A cache's **miss rate** ($\text{MR} = \text{Misses} / \text{Accesses}$) tells you *how often* lookups miss, but not *why*. Adding ways ($N$) will not help if your active data exceeds total cache capacity ($C$), and enlarging capacity wastes silicon if every miss is a brand-new block touched for the first time.
 
-The **3 C's Taxonomy** classifies every single-processor miss into **Compulsory**, **Capacity**, or **Conflict**—linking each cause to the hardware knob (and latency trade-off) or software rewrite that fixes it.
+The **3 C's Taxonomy** classifies every single-processor miss into **Compulsory**, **Capacity**, or **Conflict**—linking each cause to the hardware knob (and latency trade-off) that fixes it.
 
 <Divider label="1 · Example" />
 
@@ -33,8 +33,8 @@ Consider an initially empty cache holding $B_{\text{num}} = 4$ blocks under two 
 [The 3 C's diagram](#fig-three-cs-taxonomy) summarizes all three miss types and their hardware fixes.
 
 <figure id="fig-three-cs-taxonomy" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/computer-architecture/fig-three-cs-taxonomy.svg" alt="The 3 C's cache miss taxonomy: compulsory, capacity, and conflict misses and their hardware causes." />
-  <figcaption>The 3 C's miss taxonomy: Compulsory misses arise on first block access, Capacity misses when the working set exceeds cache capacity $C$, and Conflict misses when multiple active blocks map to the same set under limited associativity.</figcaption>
+  <img src="/dynamic-courses/diagrams/computer-architecture/fig-three-cs-taxonomy.svg" alt="The 3 C's cache miss taxonomy: Compulsory, Capacity, and Conflict misses with their hardware fix and latency cost." />
+  <figcaption>The 3 C's miss taxonomy: each miss type paired with its root cause, hardware fix, and latency cost.</figcaption>
 </figure>
 
 <StepCheck
@@ -69,60 +69,13 @@ Consider an initially empty cache holding $B_{\text{num}} = 4$ blocks under two 
    - **Hardware Fix:** **Increase associativity $N$** (e.g., $1$-way $\to 2$-way $\to 4$-way).
    - **Side-Effect:** More ways require $N$ parallel comparators and a wider $N$-to-$1$ multiplexer, increasing **Hit Time ($t_{\text{hit}}$)** and power.
 
-### Compiler Software Cache Optimizations
-
-Compilers can cut cache misses at **zero hardware cost** by reorganizing data layout or loop order:
-
-1. **Merging Arrays (Cuts Conflict Misses & Boosts Spatial Locality):**
-   If two arrays `Val[i]` and `Key[i]` map to the same cache set, accessing both per iteration causes conflict misses. Packing them into one array of `struct`s places `Val` and `Key` in the same cache block:
-   ```c
-   // Before: separate arrays can collide in the same set
-   int Val[SIZE];
-   int Key[SIZE];
-
-   // After: paired fields sit inside the same cache block
-   struct Merge { int Val; int Key; };
-   struct Merge MA[SIZE];
-   ```
-2. **Loop Interchange (Boosts Spatial Locality on 2D Arrays):**
-   C stores 2D arrays **row by row** (row-major). Walking column-by-column (`i` inner, `j` outer) jumps across memory on every step; swapping the loops walks sequentially along each row so every word in each fetched block hits:
-   ```c
-   // Before: column-wise walk jumps across rows
-   for (int j = 0; j < 100; j++)
-       for (int i = 0; i < 5000; i++)
-           x[i][j] = 2 * x[i][j];
-
-   // After: row-wise walk uses every word in each fetched block
-   for (int i = 0; i < 5000; i++)
-       for (int j = 0; j < 100; j++)
-           x[i][j] = 2 * x[i][j];
-   ```
-3. **Loop Fusion (Boosts Temporal Locality Across Loops):**
-   When two consecutive loops use the same large arrays (`a`, `c`), elements loaded in Loop 1 get evicted before Loop 2 runs. Merging both loop bodies reuses `a[i][j]` and `c[i][j]` while still in cache:
-   ```c
-   // Before: two separate passes evict shared data between loops
-   for (int i = 0; i < N; i++)
-       for (int j = 0; j < M; j++)
-           a[i][j] = 1 / b[i][j] * c[i][j];
-   for (int i = 0; i < N; i++)
-       for (int j = 0; j < M; j++)
-           d[i][j] = a[i][j] + c[i][j];
-
-   // After: fused loop reuses a[i][j] and c[i][j] while in cache
-   for (int i = 0; i < N; i++)
-       for (int j = 0; j < M; j++) {
-           a[i][j] = 1 / b[i][j] * c[i][j];
-           d[i][j] = a[i][j] + c[i][j];
-       }
-   ```
-
 <Divider label="3 · Summary" />
 
-| Miss Type | Root Cause | Hardware Fix | Side-Effect on Speed | Software Fix |
-| :--- | :--- | :--- | :--- | :--- |
-| **Compulsory** | First-ever touch of a block | Increase block size $B$ | Raises $\text{MP}$; fewer blocks $B_{\text{num}}$ | Loop Interchange |
-| **Capacity** | Working set $> C$ | Increase capacity $C$ | Raises $t_{\text{hit}}$ | Loop Fusion |
-| **Conflict** | $> N$ active blocks share one set | Increase associativity $N$ | Raises $t_{\text{hit}}$ | Merging Arrays |
+| Miss Type | Root Cause | Hardware Fix | Side-Effect on Speed |
+| :--- | :--- | :--- | :--- |
+| **Compulsory** | First-ever touch of a block | Increase block size $B$ | Raises $\text{MP}$; fewer blocks $B_{\text{num}}$ |
+| **Capacity** | Working set $> C$ | Increase capacity $C$ | Raises $t_{\text{hit}}$ |
+| **Conflict** | $> N$ active blocks share one set | Increase associativity $N$ | Raises $t_{\text{hit}}$ |
 
 <Callout type="warning" title="Common Mistakes">
 
@@ -161,38 +114,6 @@ Consider a cache of capacity $B_{\text{num}} = 4$ blocks (initially empty) recei
    - First pass (`0, 4, 8`): **$3$ Compulsory misses** (stored in $3$ of the $4$ slots).
    - Second pass (`0, 4, 8`): **$3$ Hits** (total **$3$ misses**, $0$ Conflict, $0$ Capacity).
 3. **Hardware Fix & Side-Effect:** Increasing **associativity ($N$)** eliminates Conflict misses, but requires $N$ parallel tag comparators and an $N$-to-$1$ multiplexer, which increases **Hit Time ($t_{\text{hit}}$)** and power.
-
-</details>
-
-</Exercise>
-
-<Exercise client:load id="ex-22-2" title="Exercise 22.2 — Compiler Cache Optimizations" level="Exam" hint="Match each problem (2D row-major stride, colliding parallel arrays, two consecutive loops over shared arrays) to Loop Interchange, Merging Arrays, or Loop Fusion.">
-
-Identify which compiler optimization (**Merging Arrays**, **Loop Interchange**, or **Loop Fusion**) fixes each bottleneck and state which locality or miss type it improves:
-
-1. Two separate loops iterate over large arrays `A[i][j]` and `C[i][j]`, causing `A` and `C` to be evicted before the second loop starts.
-2. A 2D C array `M[i][j]` is traversed with the row index `i` in the inner loop and the column index `j` in the outer loop.
-3. Separate arrays `price[i]` and `qty[i]` map to the same cache set and evict each other on every iteration.
-
-<StepCheck
-  client:load
-  mode="choice"
-  prompt="Which optimization fixes case (2) where a 2D C array is traversed with row index `i` in the inner loop?"
-  options={[
-    "Merging Arrays",
-    "Loop Interchange",
-    "Loop Fusion"
-  ]}
-  correctIndex={1}
-  explanation="Swapping the outer and inner loops (Loop Interchange) walks row-by-row in row-major C order, exploiting spatial locality."
-/>
-
-<details className="dc-solution">
-<summary>Reveal Worked Solution</summary>
-
-1. **Loop Fusion:** Combines both loops into one pass so `A[i][j]` and `C[i][j]` are reused while still in cache (**temporal locality**, cuts Capacity misses).
-2. **Loop Interchange:** Places `j` in the inner loop so accesses step sequentially along contiguous row-major bytes (**spatial locality**, cuts Compulsory/Capacity misses).
-3. **Merging Arrays:** Combines `price` and `qty` into a `struct` array so paired fields sit in the same block (**spatial locality**, cuts Conflict misses).
 
 </details>
 

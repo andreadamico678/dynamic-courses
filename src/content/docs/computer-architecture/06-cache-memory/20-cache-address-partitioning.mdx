@@ -17,7 +17,7 @@ In [Cache Block Placement](/dynamic-courses/computer-architecture/06-cache-memor
 
 - **Byte Offset ($m$ bits):** Picks the byte inside the block.
 - **Set Index ($n$ bits):** Picks which cache set to inspect.
-- **Tag ($t$ bits):** The remaining upper bits stored in cache to identify which memory block occupies the slot, checked together with a **Valid bit** (`Valid = 1`).
+- **Tag ($t$ bits):** The remaining upper bits stored in cache to identify which memory block occupies the slot.
 
 <Divider label="1 · Example" />
 
@@ -32,16 +32,11 @@ Splitting the 32-bit address from right to left (LSB to MSB):
 2. **Set Index ($n$):** $n = \log_2(64) = 6\text{ bits}$ (`Addr[11:6]`).
 3. **Tag ($t$):** $t = 32 - (6 + 6) = 20\text{ bits}$ (`Addr[31:12]`).
 
-For byte address `0x004012AC` (lowest 12 bits `0x2AC` = `0010 1010 1100`):
-- **Offset (`Addr[5:0]`):** `101100` ($44_{10}$, byte $44$ in the block).
-- **Index (`Addr[11:6]`):** `001010` ($10_{10}$, **Set 10**).
-- **Tag (`Addr[31:12]`):** `0x00401` (compared against the tags stored in Set 10's 4 ways).
-
-[The address-decoding datapath](#fig-cache-address-decoding) shows how `Index` selects the set, `Tag` is compared and gated with `Valid` to produce `Hit`, and `Offset` selects the requested word.
+[The address-partitioning diagram](#fig-cache-address-decoding) shows how the 32-bit address splits into `Tag`, `Index`, and `Offset`.
 
 <figure id="fig-cache-address-decoding" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/computer-architecture/fig-cache-address-decoding.svg" alt="Cache address partitioning hardware datapath. The Index field decodes the set in the SRAM array; the Tag field is compared against the stored tag and gated with the Valid bit to generate the Hit signal; the Block Offset selects the requested word from the data block." />
-  <figcaption>Cache address partitioning hardware datapath. `Index` ($n$ bits) selects the cache set, `Tag` ($t$ bits) is compared against stored tag SRAM and gated with the `Valid` bit to produce `Hit`, and `Block Offset` ($m$ bits) selects the requested byte or word.</figcaption>
+  <img src="/dynamic-courses/diagrams/computer-architecture/fig-cache-address-decoding.svg" alt="32-bit cache address partitioned into Tag (t bits), Index (n bits), and Offset (m bits)." />
+  <figcaption>32-bit cache address fields: `Tag` ($t$ bits) identifies the block, `Index` ($n$ bits) selects the set, and `Offset` ($m$ bits) selects the byte inside the block.</figcaption>
 </figure>
 
 Use the interactive explorer below with `Capacity C = 16 KB` and `Block B = 64 B` while stepping `Ways N` from `1` to `8`: every doubling of $N$ moves $1$ bit from `Index` to `Tag` while `Offset` stays fixed at $6$ bits.
@@ -83,16 +78,6 @@ $$
 
 Two addresses belong to the same cache block if and only if their `Tag` and `Index` bits match identically (only `Offset` differs).
 
-### Valid Bit and Hit Detection
-
-At power-on or reset, cache SRAM holds random bits that could accidentally match an incoming `Tag`. Hardware prevents false hits by storing a **1-bit `Valid` flag** alongside every block:
-- On reset, every slot starts with `Valid = 0`.
-- When a block is loaded from DRAM, hardware writes its `Tag`, writes its data bytes, and sets `Valid = 1`.
-- A **Cache Hit** occurs in a way if and only if:
-  $$\text{Hit} = (\text{Valid} == 1) \;\land\; (\text{Stored\_Tag} == \text{Addr\_Tag})$$
-
-If `Valid == 0` or no way in the indexed set matches `Addr_Tag`, the access is a **Cache Miss**.
-
 ### Conservation Law and Associativity Shift
 
 The three field widths always sum to the address bus width:
@@ -118,7 +103,7 @@ When capacity $C$ and block size $B$ are held constant and associativity $N$ cha
 | :--- | :---: | :---: | :--- |
 | **Byte Offset ($m$)** | $\log_2(B)$ | `Addr[m-1 : 0]` | Selects byte/word inside block |
 | **Set Index ($n$)** | $\log_2(B_{\text{num}} / N)$ | `Addr[n+m-1 : m]` | Selects cache set ($0$ bits if Fully Assoc.) |
-| **Tag ($t$)** | $32 - n - m$ | `Addr[31 : n+m]` | Identifies block; compared with `Valid = 1` |
+| **Tag ($t$)** | $32 - n - m$ | `Addr[31 : n+m]` | Identifies which block is stored |
 
 ### Partitioning Calculation Procedure
 

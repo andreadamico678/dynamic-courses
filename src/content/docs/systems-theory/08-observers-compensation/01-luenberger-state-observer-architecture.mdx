@@ -10,9 +10,6 @@ import Callout from "@components/Callout.astro";
 import Exercise from "@components/Exercise.tsx";
 import StepCheck from "@components/StepCheck.tsx";
 import ProofModal from "@components/ProofModal.tsx";
-import UncertainBadge from "@components/UncertainBadge.astro";
-
-<UncertainBadge reason="Backed by official syllabus and past exams; awaiting 2026 professor slides for lecture-specific details." />
 
 ## Introduction
 
@@ -72,7 +69,7 @@ $$
 l_1 + 2 = 12 \implies l_1 = 10, \qquad 2l_1 + l_2 = 36 \implies 2(10) + l_2 = 36 \implies l_2 = 16
 $$
 
-With $\mathbf{L} = \begin{bmatrix} 10 & 16 \end{bmatrix}^T$, every initial estimation error $\mathbf{e}(0) = \mathbf{x}(0) - \hat{\mathbf{x}}(0)$ decays exponentially at rate $e^{-6t}$, locking $\hat{x}_2(t)$ onto the true velocity $x_2(t)$ within roughly $3/6 = 0.5\text{ s}$ even if the observer starts from $\hat{\mathbf{x}}(0) = \mathbf{0}$.
+With $\mathbf{L} = \begin{bmatrix} 10 & 16 \end{bmatrix}^T$, every initial estimation error $\mathbf{e}(0) = \mathbf{x}(0) - \hat{\mathbf{x}}(0)$ decays exponentially at rate $e^{-6t}$ (time constant $\tau_o = 1/6 \approx 0.17\text{ s}$), locking $\hat{x}_2(t)$ onto the true velocity $x_2(t)$ even if the observer starts from $\hat{\mathbf{x}}(0) = \mathbf{0}$.
 
 <StepCheck client:load
   prompt="In the observer design above with target polynomial $(s + 6)^2 = s^2 + 12s + 36$, what is the second observer gain entry $l_2$?"
@@ -174,11 +171,11 @@ so unobservable eigenvalues remain fixed in $\sigma(\mathbf{A} - \mathbf{L}\math
 
 Where in the left-half plane should you place the observer eigenvalues $\{\beta_1, \dots, \beta_n\}$? Choosing observer bandwidth involves a fundamental engineering trade-off between **fast state locking** and **sensor noise rejection**:
 
-1. **Faster Than Controller ($2\text{–}5\times$):** When the estimated state $\hat{\mathbf{x}}(t)$ is fed into a state-feedback controller $\mathbf{u}(t) = -\mathbf{K}\hat{\mathbf{x}}(t)$, the controller initially acts on corrupted estimates until $\mathbf{e}(t)$ decays. To prevent initial estimation errors from distorting the closed-loop physical step response, the observer poles $\beta_i$ are placed **deeper in the LHP** ($2\text{–}5\times$) than the dominant controller poles $\mu_{\text{dom}}$:
+1. **Faster Than Controller ($5\text{–}10\times$ Empirical Rule):** When the estimated state $\hat{\mathbf{x}}(t)$ is fed into a state-feedback controller $\mathbf{u}(t) = -\mathbf{K}\hat{\mathbf{x}}(t)$, the controller initially acts on corrupted estimates until $\mathbf{e}(t)$ decays. To prevent initial estimation errors from distorting the closed-loop physical response, Prof. Arena's lectures recommend placing observer poles $\beta_i$ roughly **$5\text{–}10\times$ deeper in the LHP** than the dominant controller poles $\mu_{\text{dom}}$ *(note: practical hardware designs often stay near $2\text{–}5\times$ when sensors are noisy)*:
    $$
-   \boxed{|\operatorname{Re}(\beta_i)| \approx (2 \text{ to } 5) \times |\operatorname{Re}(\mu_{\text{dom}})|}
+   \boxed{|\operatorname{Re}(\beta_i)| \approx (5 \text{ to } 10) \times |\operatorname{Re}(\mu_{\text{dom}})|}
    $$
-   This guarantees that the observer estimation transient settles within the first fraction of the controller's rise time.
+   This guarantees that the observer estimation transient decays rapidly ahead of the controller's own response.
 2. **High-Frequency Noise Filtering:** Physical sensors never deliver a pure signal $\mathbf{y}(t) = \mathbf{C}\mathbf{x}(t)$; they deliver a noise-corrupted signal $\mathbf{y}(t) = \mathbf{C}\mathbf{x}(t) + \mathbf{v}_m(t)$ alongside process disturbances $\mathbf{w}_d(t)$ on the plant ($\dot{\mathbf{x}} = \mathbf{A}\mathbf{x} + \mathbf{B}\mathbf{u} + \mathbf{w}_d$). Substituting these into the error equation $\dot{\mathbf{e}} = \dot{\mathbf{x}} - \dot{\hat{\mathbf{x}}}$ reveals how both noise sources drive the estimation error:
    $$
    \dot{\mathbf{e}}(t) = (\mathbf{A} - \mathbf{L}\mathbf{C})\mathbf{e}(t) + \mathbf{w}_d(t) - \mathbf{L}\mathbf{v}_m(t)
@@ -187,14 +184,14 @@ Where in the left-half plane should you place the observer eigenvalues $\{\beta_
 
 <StepCheck client:load
   mode="choice"
-  prompt="If a controller's dominant closed-loop poles sit at $\mu_{1,2} = -5 \pm j4$, where should the observer error poles typically be placed?"
+  prompt="If a controller's dominant closed-loop poles sit at $\mu_{1,2} = -5 \pm j4$, where should the observer error poles typically be placed according to Prof. Arena's lecture rule?"
   options={[
     "At $-1 \\pm j1$, slower than the controller so sensor noise is heavily filtered",
-    "In the band $-10$ to $-25$ (roughly $2$ to $5$ times faster than the controller real part)",
+    "In the band $-25$ to $-50$ (roughly $5$ to $10$ times faster than the controller real part, watching for sensor noise)",
     "At $-500$, as far left as floating-point arithmetic permits"
   ]}
   correctIndex={1}
-  explanation="Placing observer poles $2\\text{–}5\\times$ faster than controller poles ensures rapid error convergence without turning $\\mathbf{L}$ into a noise amplifier."
+  explanation="Prof. Arena's rule of thumb places observer poles $5\\text{–}10\\times$ further left than controller poles so estimation errors vanish quickly, without going extreme and turning $\\mathbf{L}$ into a noise amplifier."
 />
 
 <Callout type="bridge" title="Encoder Velocity Estimation">
@@ -219,7 +216,7 @@ and tuning $\mathbf{L} = [l_1, l_2]^T$ for critically damped observer poles at $
 ### Observer Design Procedure
 
 1. Verify $(\mathbf{A}, \mathbf{C})$ is observable (or at least detectable) via [Chapter 21](/dynamic-courses/systems-theory/06-kalman-structure/02-kalman-observability-matrix-rank-criterion/).
-2. Choose observer poles $\beta_i$ roughly $2\text{–}5\times$ faster than the desired controller poles, forming $p_o^*(s) = \prod_{i=1}^n (s - \beta_i)$.
+2. Choose observer poles $\beta_i$ roughly $5\text{–}10\times$ faster than the desired controller poles (lower toward $2\text{–}5\times$ on noisy sensors), forming $p_o^*(s) = \prod_{i=1}^n (s - \beta_i)$.
 3. Compute $\mathbf{L}$ by matching $\det(s\mathbf{I} - (\mathbf{A} - \mathbf{L}\mathbf{C})) = p_o^*(s)$ (or via Dual Ackermann in the next chapter).
 4. Implement $\dot{\hat{\mathbf{x}}} = (\mathbf{A} - \mathbf{L}\mathbf{C})\hat{\mathbf{x}} + \mathbf{B}\mathbf{u} + \mathbf{L}\mathbf{y}$.
 

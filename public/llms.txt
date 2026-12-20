@@ -1,0 +1,124 @@
+# Ecosystem App — LLM Authoring Guide
+
+> Concise format spec for generating flashcards, drills, mind maps, and links for `ecosystem-app`. Keep outputs lean and strictly follow the syntax below.
+
+## Structure
+An **Ecosystem** contains one or more **Forests** (e.g. `robotics/`, `danish/`, `organization/`).
+Each Forest uses:
+- `forest.toml` — Forest config (name, accent color, disabled plugins)
+- `media/` — Images/assets referenced relative to Forest root (e.g. `media/photo.png`)
+- `courses/<slug>/course.toml`
+- `courses/<slug>/flashcards/*.md` — Flashcard and drill Markdown files
+- `courses/<slug>/maps/*.map.json` — Mind map JSON files
+- `courses/<slug>/learning-sources/` — Notes, PDFs, links
+
+---
+
+## Flashcards (`.md`)
+
+Rules:
+1. Include `#flashcard` somewhere in the file outside frontmatter and code fences.
+2. Put **new** cards only — **never** invent, remove, or edit `<!--FSRS:...-->` comments (the app manages scheduling metadata automatically).
+3. Keep cards atomic (one fact/phrase per card).
+4. **TTS compatibility (`da-DK`, shortcut `R`):** Put the clean target-language word or sentence alone on the front (avoid slashes, phonetic hints, or English notes on the spoken face). Put translations, literal meaning, and usage notes on the back.
+5. Group cards with `## Section` headings — headings appear as breadcrumbs during review.
+
+### Inline format (`::` one-way, `:::` dual-sided)
+```markdown
+#flashcard
+
+## Greetings
+Hej ::: Hello / Hi
+Tak for i dag :: Thanks for today
+```
+
+### Multiline format (`?` one-way, `??` dual-sided, blank lines around each card)
+```markdown
+#flashcard
+
+## Everyday Phrases
+Hvordan har du det?
+??
+How are you?
+```
+
+Dual-sided cards (`:::` / `??`) automatically create **two independent FSRS cards** (`forward` and `reverse`, stored as two consecutive `<!--FSRS:...-->` comments). Use dual-sided for vocabulary and 1-to-1 translations; keep long conceptual Q&A cards one-way.
+
+---
+
+## Drills (`.md`)
+
+Rules:
+1. Include `#drills` outside frontmatter and code fences.
+2. Separate each drill block with a blank line; separate question and answer with a line containing only `?`.
+3. Never invent or edit `<!--DRILL:...-->` comments.
+
+```markdown
+#drills
+
+Explain the difference between SO(3) and SE(3).
+?
+SO(3) represents 3D rotations only; SE(3) represents rigid-body poses (rotation + translation).
+
+Which matrix group preserves vector lengths in 3D? #single
+?
+- ( ) GL(3)
+- (x) SO(3)
+- ( ) Affine(3)
+
+Select valid quaternion properties. #multi
+?
+- [x] Unit quaternions represent 3D rotations
+- [x] Multiplication is non-commutative
+- [ ] Addition represents rotation composition
+```
+
+---
+
+## Mind Maps (`.map.json`)
+
+Valid `type` values: `core` | `text` | `portal` | `image` | `file`
+Valid `color` tokens (nodes and edges): `neutral` | `yellow` | `lightblue` | `green` | `orange` | `red`
+Valid handle sides: `top` | `right` | `bottom` | `left`
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "example-map",
+  "title": "Example Map",
+  "course": "danish-basics",
+  "parentMap": null,
+  "coreNodeId": "n_core",
+  "updatedAt": 1700000000000,
+  "nodes": [
+    { "id": "n_core", "type": "core", "x": 0, "y": 0, "w": 220, "h": 90, "color": "lightblue", "text": "# Topic" },
+    { "id": "n_1", "type": "text", "x": 300, "y": 0, "w": 220, "h": 90, "color": "green", "text": "Key point" }
+  ],
+  "edges": [
+    { "id": "e_1", "from": "n_core", "fromSide": "right", "to": "n_1", "toSide": "left", "color": "neutral", "label": "leads to" }
+  ]
+}
+```
+
+- `portal` nodes set `"targetMap": "<map-slug>"`
+- `file` nodes set `"targetUri": "source://self/..."`
+- `image` nodes set `"src": "media/<file>.png"`, `"alt": "..."`
+
+---
+
+## Internal Links (`ecosystem://`)
+
+Use `self` for the current course slug or specify a course slug explicitly:
+- `map://self/<map-slug>` — Open a mind map
+- `source://self/<path>` — Open a note/source inside the course (`learning-sources/`, `study-sources/`, `flashcards/`, `maps/`, `src/`)
+- `code://self/<path>#L12-L42` — Open source code at line range
+- `deck://self/<deck-name>` — Open a deck under `flashcards/decks/<name>.cards.json`
+- `forest://<path-from-forest-root>` — Open any file inside the active Forest
+
+---
+
+## Output Rules for AI
+- Emit valid Markdown or JSON only—no extra commentary inside `.md` or `.map.json` files.
+- Never fabricate `<!--FSRS:...-->` or `<!--DRILL:...-->` metadata tags.
+- For language decks, keep the spoken front side clean and natural for text-to-speech.
+- Never invent unsupported color tokens or URI schemes.
