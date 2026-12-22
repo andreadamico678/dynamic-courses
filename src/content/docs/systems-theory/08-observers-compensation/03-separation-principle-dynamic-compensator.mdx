@@ -13,205 +13,172 @@ import ProofModal from "@components/ProofModal.tsx";
 
 ## Introduction
 
-Up to this point, you designed the state-feedback controller $\mathbf{K}$ assuming true physical states $\mathbf{x}(t)$, and you designed the Luenberger observer $\mathbf{L}$ as a standalone estimator. When you actually wire them together on a drone or industrial robot—replacing the unmeasured true state with the observer estimate $\hat{\mathbf{x}}(t)$ inside $\mathbf{u}(t) = -\mathbf{K}\hat{\mathbf{x}}(t) + \mathbf{v}(t)$—the plant and observer form a tightly cross-coupled $2n$-dimensional loop. Could the observer's transient estimation errors shift or destabilize the controller's carefully placed eigenvalues?
+In Part VII you designed state feedback $\mathbf{K}$ assuming the true state $\mathbf{x}(t)$ is measured. In Chapters 27–28 you designed an observer $\mathbf{L}$ to estimate $\hat{\mathbf{x}}(t)$ from the output $\mathbf{y}(t)$.
 
-The **Separation Principle** delivers the culminating structural guarantee of linear systems theory: under a simple similarity change of basis to $(\mathbf{x}, \mathbf{e})$ coordinates, the $2n \times 2n$ closed-loop matrix becomes **block upper-triangular**, proving that the $n$ controller eigenvalues and $n$ observer eigenvalues remain **100% decoupled**. That theorem is the mathematical license behind modular ROS 2 autonomy stacks where estimation and control teams tune their nodes independently.
+Now we wire them together by replacing $\mathbf{x}(t)$ with $\hat{\mathbf{x}}(t)$: $\mathbf{u}(t) = -\mathbf{K}\hat{\mathbf{x}}(t) + \mathbf{v}(t)$. Because both loops feed into each other, it looks like the observer might shift your controller poles.
+
+The **Separation Principle** proves it does not: writing the combined system in terms of $(\mathbf{x}, \mathbf{e})$ instead of $(\mathbf{x}, \hat{\mathbf{x}})$ makes the matrix block upper-triangular, so the controller eigenvalues and observer eigenvalues stay **completely independent**. You can design $\mathbf{K}$ and $\mathbf{L}$ separately.
 
 <Divider label="1 · Example" />
 
-### Coupled Controller and Observer
+### A Scalar Plant Coupled to an Observer
 
-Consider an unstable scalar plant $\dot{x}(t) = x(t) + u(t)$ ($a = 1, b = 1$) with measured output $y(t) = x(t)$ ($c = 1$). Because the open-loop pole sits in the right half-plane at $\lambda = +1 > 0$, the unforced plant is exponentially unstable. Suppose we design the state-feedback gain $k = 4$ to place the closed-loop controller eigenvalue at $a - bk = 1 - 4 = -3$, and we design the Luenberger observer gain $l = 9$ to place the observer error eigenvalue at $a - lc = 1 - 9 = -8$.
+Take the unstable scalar plant $\dot{x} = x + u$ ($a = 1, b = 1$) with output $y = x$ ($c = 1$). Its open-loop pole is $+1$.
 
-Now connect the observer output $\hat{x}(t)$ directly into the feedback law, $u(t) = -4\hat{x}(t)$, and feed that same control input $u(t)$ into the observer $\dot{\hat{x}}(t) = \hat{x}(t) + u(t) + 9(y(t) - \hat{x}(t))$. Because $y(t) = x(t)$ and $u(t) = -4\hat{x}(t)$, both differential equations couple $x(t)$ and $\hat{x}(t)$ together:
+1. Design controller gain $k = 4$ to put the controller pole at $a - bk = 1 - 4 = -3$.
+2. Design observer gain $l = 9$ to put the observer pole at $a - lc = 1 - 9 = -8$.
 
-$$
-\dot{x}(t) = x(t) - 4\hat{x}(t), \qquad \dot{\hat{x}}(t) = \hat{x}(t) - 4\hat{x}(t) + 9\left(x(t) - \hat{x}(t)\right) = 9x(t) - 12\hat{x}(t)
-$$
-
-Writing this interconnected system in the composite state vector $\begin{bmatrix} x(t) & \hat{x}(t) \end{bmatrix}^T$ produces a fully populated $2 \times 2$ matrix:
+Now connect them using $u = -4\hat{x}$ (with reference $v = 0$) and $y = x$:
 
 $$
-\begin{bmatrix} \dot{x}(t) \\ \dot{\hat{x}}(t) \end{bmatrix} = \begin{bmatrix} 1 & -4 \\ 9 & -12 \end{bmatrix} \begin{bmatrix} x(t) \\ \hat{x}(t) \end{bmatrix}
+\dot{x} = x - 4\hat{x}, \qquad \dot{\hat{x}} = \hat{x} - 4\hat{x} + 9(x - \hat{x}) = 9x - 12\hat{x}
+$$
+
+In $(x, \hat{x})$ coordinates, everything looks mixed together:
+
+$$
+\begin{bmatrix} \dot{x} \\ \dot{\hat{x}} \end{bmatrix} = \begin{bmatrix} 1 & -4 \\ 9 & -12 \end{bmatrix} \begin{bmatrix} x \\ \hat{x} \end{bmatrix}
 $$
 
 <figure id="fig-dynamic-compensator-loop" className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/systems-theory/fig-dynamic-compensator-loop.svg" alt="Observer-based dynamic feedback compensator. The output measurement $\mathbf{y}(t)$ enters the internal observer model; state feedback $\mathbf{u} = -\mathbf{K}\hat{\mathbf{x}}$ closes the outer loop." />
-  <figcaption>Observer-based dynamic feedback compensator. The output measurement $\mathbf{y}(t)$ enters the internal observer model; state feedback $\mathbf{u} = -\mathbf{K}\hat{\mathbf{x}}$ closes the outer loop.</figcaption>
+  <img src="/dynamic-courses/diagrams/systems-theory/fig-dynamic-compensator-loop.svg" alt="Observer-based dynamic compensator loop: the plant takes u(t) and outputs y(t); the observer uses both u(t) and y(t) to produce x_hat(t), which feeds back through -K." />
+  <figcaption>Observer-based feedback loop: the dashed box wraps the observer and gain $\mathbf{K}$ into one dynamic compensator $C(s)$ mapping $Y(s)$ to $U(s) = -C(s)Y(s)$.</figcaption>
 </figure>
 
-At first glance, every entry of $\begin{bmatrix} 1 & -4 \\ 9 & -12 \end{bmatrix}$ is non-zero, and neither $-3$ nor $-8$ appears on its diagonal. However, switch coordinates from $(x, \hat{x})$ to $(x, e)$ using the estimation error $e(t) = x(t) - \hat{x}(t)$, so that $\hat{x}(t) = x(t) - e(t)$:
+**Change variables to the estimation error $e = x - \hat{x}$** (so $\hat{x} = x - e$):
 
 $$
-\dot{x}(t) = x(t) - 4\left(x(t) - e(t)\right) = -3x(t) + 4e(t)
+\dot{x} = x - 4(x - e) = -3x + 4e
 $$
 
 $$
-\dot{e}(t) = \dot{x}(t) - \dot{\hat{x}}(t) = \left(x(t) - 4\hat{x}(t)\right) - \left(9x(t) - 12\hat{x}(t)\right) = -8\left(x(t) - \hat{x}(t)\right) = -8e(t)
+\dot{e} = \dot{x} - \dot{\hat{x}} = (x - 4\hat{x}) - (9x - 12\hat{x}) = -8(x - \hat{x}) = -8e
 $$
 
-Assembling these two equations into matrix form eliminates the lower-left entry and makes the closed-loop system **upper-triangular**:
+In $(x, e)$ coordinates, the bottom-left entry becomes $0$:
 
 $$
-\begin{bmatrix} \dot{x}(t) \\ \dot{e}(t) \end{bmatrix} = \begin{bmatrix} -3 & 4 \\ 0 & -8 \end{bmatrix} \begin{bmatrix} x(t) \\ e(t) \end{bmatrix}
+\begin{bmatrix} \dot{x} \\ \dot{e} \end{bmatrix} = \begin{bmatrix} -3 & 4 \\ 0 & -8 \end{bmatrix} \begin{bmatrix} x \\ e \end{bmatrix}
 $$
 
-Because the determinant of an upper-triangular matrix is simply the product of its diagonal entries, the closed-loop characteristic polynomial is $(s + 3)(s + 8) = s^2 + 11s + 24$, and the eigenvalues sit at $-3$ and $-8$—completely unchanged by the $4e(t)$ coupling term!
+The eigenvalues of an upper-triangular matrix are its diagonal entries: **$-3$ and $-8$**, completely unchanged.
 
-Finally, we can view the combined observer + feedback law ($\dot{\hat{x}} = -12\hat{x} + 9y$, $u = -4\hat{x}$) as a single classical transfer-function block mapping sensor measurement $Y(s)$ to control action $U(s) = -C(s)Y(s)$. Taking the Laplace transform gives $(s + 12)\hat{X}(s) = 9Y(s)$, so $U(s) = -4\hat{X}(s) = -\frac{36}{s + 12}Y(s)$, where the standalone **dynamic compensator** is:
+**As a transfer function:** If you hide the observer and gain $k = 4$ inside one box (with input $y$ and output $u$), its equations are:
 
 $$
-C(s) = \frac{k l}{s - (a - bk - lc)} = \frac{(4)(9)}{s - (1 - 4 - 9)} = \frac{36}{s + 12}
+\dot{\hat{x}} = -12\hat{x} + 9y, \qquad u = -4\hat{x}
 $$
 
-Notice that the internal pole of the standalone compensator $C(s)$ sits at $s = -12$, whereas closing the loop around the plant $G(s) = \frac{1}{s - 1}$ places the closed-loop poles at $1 + C(s)G(s) = 0 \implies (s - 1)(s + 12) + 36 = s^2 + 11s + 24 = (s + 3)(s + 8) = 0$.
+Take the Laplace transform (with $\hat{x}(0) = 0$): $(s + 12)\hat{X}(s) = 9Y(s)$, so $U(s) = -4\hat{X}(s) = -\dfrac{36}{s + 12}Y(s)$. Writing $U(s) = -C(s)Y(s)$ gives the **dynamic compensator**:
+
+$$
+C(s) = \frac{36}{s + 12}
+$$
+
+Notice that the **compensator's own pole** is at $s = -12$, **not** at $-3$ or $-8$. Only when you close the loop around the plant $G(s) = \frac{1}{s - 1}$ do you get $1 + C(s)G(s) = 0 \implies (s - 1)(s + 12) + 36 = s^2 + 11s + 24 = (s + 3)(s + 8) = 0$.
 
 <StepCheck client:load
   prompt="For the coupled system above ($k = 4, l = 9$), what is the pole of the standalone compensator $C(s) = \frac{36}{s - (a - bk - lc)}$?"
   expected={-12}
   tolerance={0.01}
   unit=""
-  explanation="$a - bk - lc = 1 - 4 - 9 = -12$, so $C(s)$ has its internal compensator pole at $s = -12$ (while closed-loop poles sit at $-3$ and $-8$)."
+  explanation="$a - bk - lc = 1 - 4 - 9 = -12$, so $C(s)$ has its internal pole at $s = -12$ (while the closed-loop poles are $-3$ and $-8$)."
 />
 
 <Divider label="2 · Theory" />
 
-Interconnecting a state-feedback controller $\mathbf{K}$ with a Luenberger observer $\mathbf{L}$ creates a $2n$-dimensional output-feedback system whose spectral structure appears coupled at first glance. This section forms the composite $(\mathbf{x}, \hat{\mathbf{x}})$ equations, states the Separation Principle in error coordinates (with similarity and cancellation proofs tucked into the modal), and derives the standalone dynamic compensator transfer function $C(s)$.
+### 1. Wiring Controller and Observer Together
 
-### Interconnected State Equations
-
-In Part VII ([Pole Placement in Canonical Form](/dynamic-courses/systems-theory/07-state-feedback/01-pole-placement-controllable-canonical-form/)) we designed the state-feedback gain matrix $\mathbf{K} \in \mathbb{R}^{m \times n}$ assuming full state measurement, and in Chapter 27 ([Luenberger Observer Architecture](/dynamic-courses/systems-theory/08-observers-compensation/01-luenberger-state-observer-architecture/)) we designed the observer gain matrix $\mathbf{L} \in \mathbb{R}^{n \times p}$ to reconstruct the state estimate $\hat{\mathbf{x}}(t) \in \mathbb{R}^n$ from sensor measurements $\mathbf{y}(t) \in \mathbb{R}^p$.
-
-In a physical output-feedback control loop, we interconnect these two blocks by replacing the unmeasured true state $\mathbf{x}(t)$ inside the control law with its real-time Luenberger estimate $\hat{\mathbf{x}}(t)$:
+Combine the plant, the Luenberger observer ([Chapter 27](/dynamic-courses/systems-theory/08-observers-compensation/01-luenberger-state-observer-architecture/)), and the estimated-state feedback law ([Chapter 24](/dynamic-courses/systems-theory/07-state-feedback/01-pole-placement-controllable-canonical-form/)):
 
 $$
 \begin{cases}
-\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) + \mathbf{B}\mathbf{u}(t), \qquad \mathbf{y}(t) = \mathbf{C}\mathbf{x}(t) \\
-\dot{\hat{\mathbf{x}}}(t) = \mathbf{A}\hat{\mathbf{x}}(t) + \mathbf{B}\mathbf{u}(t) + \mathbf{L}\left(\mathbf{y}(t) - \mathbf{C}\hat{\mathbf{x}}(t)\right) \\
-\mathbf{u}(t) = -\mathbf{K}\hat{\mathbf{x}}(t) + \mathbf{v}(t)
+\dot{\mathbf{x}} = \mathbf{A}\mathbf{x} + \mathbf{B}\mathbf{u}, \qquad \mathbf{y} = \mathbf{C}\mathbf{x} \\
+\dot{\hat{\mathbf{x}}} = \mathbf{A}\hat{\mathbf{x}} + \mathbf{B}\mathbf{u} + \mathbf{L}(\mathbf{y} - \mathbf{C}\hat{\mathbf{x}}) \\
+\mathbf{u} = -\mathbf{K}\hat{\mathbf{x}} + \mathbf{v}
 \end{cases}
 $$
 
-Here $\mathbf{v}(t) \in \mathbb{R}^m$ is an external reference input. Substituting $\mathbf{u}(t) = -\mathbf{K}\hat{\mathbf{x}}(t) + \mathbf{v}(t)$ and $\mathbf{y}(t) = \mathbf{C}\mathbf{x}(t)$ into both differential equations eliminates the intermediate variables $\mathbf{u}(t)$ and $\mathbf{y}(t)$:
+where $\mathbf{v}(t)$ is the external reference input. Substituting $\mathbf{u} = -\mathbf{K}\hat{\mathbf{x}} + \mathbf{v}$ and $\mathbf{y} = \mathbf{C}\mathbf{x}$ gives the coupled $2n$-dimensional matrix:
 
 $$
-\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) - \mathbf{B}\mathbf{K}\hat{\mathbf{x}}(t) + \mathbf{B}\mathbf{v}(t)
+\begin{bmatrix} \dot{\mathbf{x}} \\ \dot{\hat{\mathbf{x}}} \end{bmatrix} = \underbrace{\begin{bmatrix} \mathbf{A} & -\mathbf{B}\mathbf{K} \\ \mathbf{L}\mathbf{C} & \mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C} \end{bmatrix}}_{\overline{\mathbf{A}}} \begin{bmatrix} \mathbf{x} \\ \hat{\mathbf{x}} \end{bmatrix} + \begin{bmatrix} \mathbf{B} \\ \mathbf{B} \end{bmatrix} \mathbf{v}
 $$
 
-$$
-\dot{\hat{\mathbf{x}}}(t) = \mathbf{L}\mathbf{C}\mathbf{x}(t) + (\mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C})\hat{\mathbf{x}}(t) + \mathbf{B}\mathbf{v}(t)
-$$
+### 2. Switching to Error Coordinates $(\mathbf{x}, \mathbf{e})$
 
-Stacking the physical plant state $\mathbf{x}(t) \in \mathbb{R}^n$ and the software observer state $\hat{\mathbf{x}}(t) \in \mathbb{R}^n$ into a single $2n$-dimensional composite state vector yields the interconnected closed-loop state-space representation:
+Define the estimation error $\mathbf{e} = \mathbf{x} - \hat{\mathbf{x}}$ (so $\hat{\mathbf{x}} = \mathbf{x} - \mathbf{e}$). That takes just two lines of algebra:
 
-$$
-\begin{bmatrix} \dot{\mathbf{x}}(t) \\ \dot{\hat{\mathbf{x}}}(t) \end{bmatrix} = \underbrace{\begin{bmatrix} \mathbf{A} & -\mathbf{B}\mathbf{K} \\ \mathbf{L}\mathbf{C} & \mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C} \end{bmatrix}}_{\overline{\mathbf{A}}} \begin{bmatrix} \mathbf{x}(t) \\ \hat{\mathbf{x}}(t) \end{bmatrix} + \begin{bmatrix} \mathbf{B} \\ \mathbf{B} \end{bmatrix} \mathbf{v}(t)
-$$
+- **Plant equation:** substitute $\hat{\mathbf{x}} = \mathbf{x} - \mathbf{e}$ into $\dot{\mathbf{x}} = \mathbf{A}\mathbf{x} - \mathbf{B}\mathbf{K}\hat{\mathbf{x}} + \mathbf{B}\mathbf{v}$:
+  $$\dot{\mathbf{x}} = (\mathbf{A} - \mathbf{B}\mathbf{K})\mathbf{x} + \mathbf{B}\mathbf{K}\mathbf{e} + \mathbf{B}\mathbf{v}$$
+- **Error equation:** subtract $\dot{\hat{\mathbf{x}}}$ from $\dot{\mathbf{x}}$ so $\mathbf{B}\mathbf{u}$ and $\mathbf{B}\mathbf{v}$ cancel completely:
+  $$\dot{\mathbf{e}} = (\mathbf{A} - \mathbf{L}\mathbf{C})\mathbf{e}$$
 
-In these $(\mathbf{x}, \hat{\mathbf{x}})$ coordinates, the $2n \times 2n$ closed-loop matrix $\overline{\mathbf{A}}$ has non-zero coupling blocks $-\mathbf{B}\mathbf{K}$ in the upper right and $\mathbf{L}\mathbf{C}$ in the lower left, making it appear as though $\mathbf{K}$ and $\mathbf{L}$ interact to shift all $2n$ eigenvalues.
-
-### The Separation Principle
-
-To uncover the true spectral structure of $\overline{\mathbf{A}}$, apply the involutory [similarity transformation](/dynamic-courses/systems-theory/01-state-models/02-coordinate-basis-similarity-transformations/) $\mathbf{T}_{\text{sep}}$ that replaces the observer state $\hat{\mathbf{x}}(t)$ with the estimation error $\mathbf{e}(t) = \mathbf{x}(t) - \hat{\mathbf{x}}(t)$:
+In matrix form (equivalently via the similarity transform $\mathbf{T}_{\text{sep}} = \begin{bmatrix}\mathbf{I}_n & \mathbf{0} \\ \mathbf{I}_n & -\mathbf{I}_n\end{bmatrix}$), the closed-loop system becomes **block upper-triangular**:
 
 $$
-\begin{bmatrix} \mathbf{x}(t) \\ \mathbf{e}(t) \end{bmatrix} = \underbrace{\begin{bmatrix} \mathbf{I}_n & \mathbf{0} \\ \mathbf{I}_n & -\mathbf{I}_n \end{bmatrix}}_{\mathbf{T}_{\text{sep}}} \begin{bmatrix} \mathbf{x}(t) \\ \hat{\mathbf{x}}(t) \end{bmatrix}, \qquad (\mathbf{T}_{\text{sep}}^{-1} = \mathbf{T}_{\text{sep}})
+\boxed{\begin{bmatrix} \dot{\mathbf{x}} \\ \dot{\mathbf{e}} \end{bmatrix} = \underbrace{\begin{bmatrix} \mathbf{A} - \mathbf{B}\mathbf{K} & \mathbf{B}\mathbf{K} \\ \mathbf{0} & \mathbf{A} - \mathbf{L}\mathbf{C} \end{bmatrix}}_{\mathbf{A}_{\text{total}}} \begin{bmatrix} \mathbf{x} \\ \mathbf{e} \end{bmatrix} + \begin{bmatrix} \mathbf{B} \\ \mathbf{0} \end{bmatrix} \mathbf{v}, \qquad \mathbf{y} = \begin{bmatrix} \mathbf{C} & \mathbf{0} \end{bmatrix} \begin{bmatrix} \mathbf{x} \\ \mathbf{e} \end{bmatrix}}
 $$
 
-In $(\mathbf{x}, \mathbf{e})$ coordinates, $\mathbf{B}\mathbf{u}(t)$ cancels out of $\dot{\mathbf{e}}(t)$ and the composite closed-loop system becomes **block upper-triangular**:
+### 3. The Separation Principle
+
+Because $\mathbf{A}_{\text{total}}$ is block upper-triangular and similar to $\overline{\mathbf{A}}$, its characteristic polynomial factors cleanly:
 
 $$
-\boxed{\begin{bmatrix} \dot{\mathbf{x}}(t) \\ \dot{\mathbf{e}}(t) \end{bmatrix} = \underbrace{\begin{bmatrix} \mathbf{A} - \mathbf{B}\mathbf{K} & \mathbf{B}\mathbf{K} \\ \mathbf{0} & \mathbf{A} - \mathbf{L}\mathbf{C} \end{bmatrix}}_{\mathbf{A}_{\text{total}}} \begin{bmatrix} \mathbf{x}(t) \\ \mathbf{e}(t) \end{bmatrix} + \underbrace{\begin{bmatrix} \mathbf{B} \\ \mathbf{0} \end{bmatrix}}_{\mathbf{B}_{\text{total}}} \mathbf{v}(t), \qquad \mathbf{y}(t) = \begin{bmatrix} \mathbf{C} & \mathbf{0} \end{bmatrix} \begin{bmatrix} \mathbf{x}(t) \\ \mathbf{e}(t) \end{bmatrix}}
+\boxed{\det(s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}) = \det\big(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})\big) \cdot \det\big(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C})\big) = p_c^*(s) \cdot p_o^*(s)}
 $$
 
-Because $\mathbf{A}_{\text{total}}$ is block upper-triangular and related to $\overline{\mathbf{A}}$ by a similarity transformation, its characteristic polynomial factors into the product of the controller and observer polynomials:
+This gives three practical results:
+
+1. **Independent design:** The $2n$ closed-loop poles are simply the $n$ controller poles plus the $n$ observer poles. You can compute $\mathbf{K}$ (Ch. 25) and $\mathbf{L}$ (Ch. 28) separately—neither shifts the other's eigenvalues.
+2. **Same reference-to-output transfer function:** In $(\mathbf{x}, \mathbf{e})$ coordinates, $\mathbf{v}$ never enters $\dot{\mathbf{e}}$ and $\mathbf{y}$ reads only $\mathbf{x}$. For zero initial error ($\mathbf{e}(0) = \mathbf{0}$), all $n$ observer poles cancel from $\mathbf{V}(s) \to \mathbf{Y}(s)$:
+   $$\mathbf{W}_{\text{CL}}(s) = \mathbf{C}\big(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})\big)^{-1}\mathbf{B}$$
+3. **Initial error transient:** If $\mathbf{e}(0) \neq \mathbf{0}$, the upper-right block $\mathbf{B}\mathbf{K}\mathbf{e}(t)$ briefly disturbs $\dot{\mathbf{x}}$ until $\mathbf{e}(t) \to \mathbf{0}$. Placing observer poles **$5\text{–}10\times$ faster** than the dominant controller poles (without amplifying sensor noise too much) makes that transient fade quickly.
+
+<ProofModal client:load title="Similarity Transform and Transfer-Function Cancellation Proof">
+
+Verify that $\mathbf{T}_{\text{sep}} = \begin{bmatrix} \mathbf{I}_n & \mathbf{0} \\ \mathbf{I}_n & -\mathbf{I}_n \end{bmatrix}$ is its own inverse:
 
 $$
-\boxed{\det(s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}) = \det\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})\right) \cdot \det\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C})\right) = p_c^*(s) \cdot p_o^*(s)}
+\mathbf{T}_{\text{sep}}^2 = \begin{bmatrix} \mathbf{I}_n & \mathbf{0} \\ \mathbf{I}_n - \mathbf{I}_n & \mathbf{I}_n \end{bmatrix} = \mathbf{I}_{2n} \implies \mathbf{T}_{\text{sep}}^{-1} = \mathbf{T}_{\text{sep}}
 $$
 
-This factorization establishes three foundational results known collectively as the **Separation Principle**:
+Then $\mathbf{A}_{\text{total}} = \mathbf{T}_{\text{sep}}\overline{\mathbf{A}}\mathbf{T}_{\text{sep}}^{-1}$ and $\mathbf{B}_{\text{total}} = \mathbf{T}_{\text{sep}}\begin{bmatrix} \mathbf{B} \\ \mathbf{B} \end{bmatrix} = \begin{bmatrix} \mathbf{B} \\ \mathbf{0} \end{bmatrix}$. Similarity transforms preserve characteristic polynomials, and the zero lower-left block factors the determinant into $p_c^*(s) \cdot p_o^*(s)$.
 
-1. **Complete Eigenvalue Decoupling:** The $2n$ eigenvalues of the interconnected closed-loop system are the exact union of the $n$ state-feedback controller eigenvalues and the $n$ Luenberger observer eigenvalues:
-
-   $$
-   \sigma(\mathbf{A}_{\text{total}}) = \sigma(\mathbf{A} - \mathbf{B}\mathbf{K}) \cup \sigma(\mathbf{A} - \mathbf{L}\mathbf{C})
-   $$
-
-   Inserting the observer into the state-feedback loop does *not* move a single controller eigenvalue, and closing the controller loop does *not* move a single observer eigenvalue. You can synthesize $\mathbf{K}$ (via Chapter 25) and $\mathbf{L}$ (via Chapter 28) completely independently.
-2. **Reference-to-Output Transfer Function Invariance:** In $(\mathbf{x}, \mathbf{e})$ coordinates, $\mathbf{B}_{\text{total}} = \begin{bmatrix} \mathbf{B} \\ \mathbf{0} \end{bmatrix}$ has zero entry into the error dynamics $\dot{\mathbf{e}}$, and $\mathbf{C}_{\text{total}} = \begin{bmatrix} \mathbf{C} & \mathbf{0} \end{bmatrix}$ reads only $\mathbf{x}$. By [Kalman Canonical Decomposition](/dynamic-courses/systems-theory/06-kalman-structure/03-kalman-canonical-subspace-decomposition/), the $n$ estimation error modes $\mathbf{e}(t)$ are completely **uncontrollable** from the reference command $\mathbf{v}(t)$, so all $n$ observer poles cancel identically in the closed-loop transfer function matrix from $\mathbf{V}(s)$ to $\mathbf{Y}(s)$:
-
-   $$
-   \mathbf{W}_{\text{CL}}(s) = \mathbf{C}_{\text{total}}(s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}})^{-1}\mathbf{B}_{\text{total}} = \mathbf{C}\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})\right)^{-1}\mathbf{B}
-   $$
-
-   For zero initial estimation error $\mathbf{e}(0) = \mathbf{0}$, the forced response to any command $\mathbf{v}(t)$ is *100% identical* to ideal full-state feedback. *(Precision note from Prof. Arena's lecture: if $\mathbf{e}(0) \neq \mathbf{0}$, the output does contain the decaying term $\mathbf{C}\mathbf{R}_K\mathbf{B}\mathbf{K}\mathbf{R}_L\mathbf{e}(0)$, where $\mathbf{R}_K = [s\mathbf{I}-(\mathbf{A}-\mathbf{B}\mathbf{K})]^{-1}$ and $\mathbf{R}_L = [s\mathbf{I}-(\mathbf{A}-\mathbf{L}\mathbf{C})]^{-1}$—so pole cancellation in $\mathbf{Y}(s)/\mathbf{V}(s)$ alone does not prove unobservability.)*
-3. **Transient Coupling via $\mathbf{B}\mathbf{K}\mathbf{e}(t)$:** Whenever $\mathbf{e}(0) = \mathbf{x}(0) - \hat{\mathbf{x}}(0) \neq \mathbf{0}$, the off-diagonal block $\mathbf{B}\mathbf{K}$ injects the decaying error $\mathbf{B}\mathbf{K}e^{(\mathbf{A}-\mathbf{L}\mathbf{C})t}\mathbf{e}(0)$ as a forcing disturbance into $\dot{\mathbf{x}}(t)$. Choosing observer poles $5\text{–}10\times$ faster than controller poles (keeping an eye on measurement noise amplification) ensures that $\mathbf{e}(t)$ vanishes before it can noticeably deflect the physical trajectory $\mathbf{x}(t)$.
-
-<ProofModal client:load title="Block-Triangular Similarity and Transfer-Function Cancellation Proof">
-
-First verify that $\mathbf{T}_{\text{sep}}$ is its own inverse:
-
-$$
-\mathbf{T}_{\text{sep}}^2 = \begin{bmatrix} \mathbf{I}_n & \mathbf{0} \\ \mathbf{I}_n & -\mathbf{I}_n \end{bmatrix} \begin{bmatrix} \mathbf{I}_n & \mathbf{0} \\ \mathbf{I}_n & -\mathbf{I}_n \end{bmatrix} = \begin{bmatrix} \mathbf{I}_n & \mathbf{0} \\ \mathbf{I}_n - \mathbf{I}_n & \mathbf{I}_n \end{bmatrix} = \mathbf{I}_{2n} \implies \mathbf{T}_{\text{sep}}^{-1} = \mathbf{T}_{\text{sep}}
-$$
-
-Equivalently, $\hat{\mathbf{x}}(t) = \mathbf{x}(t) - \mathbf{e}(t)$. Substituting $\hat{\mathbf{x}} = \mathbf{x} - \mathbf{e}$ into $\dot{\mathbf{x}}$ and subtracting $\dot{\hat{\mathbf{x}}}$ from $\dot{\mathbf{x}}$ yields:
-
-$$
-\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) - \mathbf{B}\mathbf{K}\left(\mathbf{x}(t) - \mathbf{e}(t)\right) + \mathbf{B}\mathbf{v}(t) = (\mathbf{A} - \mathbf{B}\mathbf{K})\mathbf{x}(t) + \mathbf{B}\mathbf{K}\mathbf{e}(t) + \mathbf{B}\mathbf{v}(t)
-$$
-
-$$
-\dot{\mathbf{e}}(t) = \dot{\mathbf{x}}(t) - \dot{\hat{\mathbf{x}}}(t) = (\mathbf{A} - \mathbf{L}\mathbf{C})\left(\mathbf{x}(t) - \hat{\mathbf{x}}(t)\right) = (\mathbf{A} - \mathbf{L}\mathbf{C})\mathbf{e}(t)
-$$
-
-Equivalently, direct block multiplication gives $\mathbf{A}_{\text{total}} = \mathbf{T}_{\text{sep}}\overline{\mathbf{A}}\mathbf{T}_{\text{sep}}^{-1}$ and $\mathbf{B}_{\text{total}} = \mathbf{T}_{\text{sep}}\begin{bmatrix} \mathbf{B} \\ \mathbf{B} \end{bmatrix} = \begin{bmatrix} \mathbf{B} \\ \mathbf{0} \end{bmatrix}$. Because similarity transformations preserve characteristic polynomials and the lower-left $n \times n$ block of $s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}$ is identically $\mathbf{0}$, the determinant factors cleanly:
-
-$$
-\det(s\mathbf{I}_{2n} - \overline{\mathbf{A}}) = \det(s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}) = \det\begin{bmatrix} s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K}) & -\mathbf{B}\mathbf{K} \\ \mathbf{0} & s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C}) \end{bmatrix} = p_c^*(s) \cdot p_o^*(s)
-$$
-
-Finally, inverting the block upper-triangular matrix $s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}$ gives:
+Inverting the block upper-triangular matrix $s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}}$ gives:
 
 $$
 (s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}})^{-1} = \begin{bmatrix} \left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})\right)^{-1} & \left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})\right)^{-1}\mathbf{B}\mathbf{K}\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C})\right)^{-1} \\ \mathbf{0} & \left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{L}\mathbf{C})\right)^{-1} \end{bmatrix}
 $$
 
-Multiplying on the left by $\begin{bmatrix} \mathbf{C} & \mathbf{0} \end{bmatrix}$ and on the right by $\begin{bmatrix} \mathbf{B} \\ \mathbf{0} \end{bmatrix}$ isolates the $(1, 1)$ block exclusively:
+Multiplying by $\begin{bmatrix} \mathbf{C} & \mathbf{0} \end{bmatrix}$ on the left and $\begin{bmatrix} \mathbf{B} \\ \mathbf{0} \end{bmatrix}$ on the right isolates only the $(1, 1)$ block:
 
 $$
-\mathbf{W}_{\text{CL}}(s) = \begin{bmatrix} \mathbf{C} & \mathbf{0} \end{bmatrix} (s\mathbf{I}_{2n} - \mathbf{A}_{\text{total}})^{-1} \begin{bmatrix} \mathbf{B} \\ \mathbf{0} \end{bmatrix} = \mathbf{C}\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})\right)^{-1}\mathbf{B}
+\mathbf{W}_{\text{CL}}(s) = \mathbf{C}\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K})\right)^{-1}\mathbf{B}
 $$
 
-proving that every observer pole cancels identically from the command-to-output transfer matrix.
+Note that if $\mathbf{e}(0) \neq \mathbf{0}$, the $(1,2)$ block produces a decaying initial-error term in $\mathbf{Y}(s)$ even though all observer poles cancel from $\mathbf{W}_{\text{CL}}(s)$.
 
 </ProofModal>
 
-### Dynamic Compensator Transfer Function
+### 4. The Dynamic Compensator $C(s)$
 
-In classical frequency-domain control (Part V), a feedback controller is represented as a transfer function $C(s)$ placed in a loop from measured plant output $\mathbf{Y}(s)$ to control input $\mathbf{U}(s)$. Our state-space observer-controller pair is an $n$-th order dynamical system with internal state $\hat{\mathbf{x}}(t) \in \mathbb{R}^n$, driven by $\mathbf{y}(t)$ (with $\mathbf{v}(t) = \mathbf{0}$) and producing output $\mathbf{u}(t)$:
+To express the observer + gain $\mathbf{K}$ as one classical feedback block (like the dashed box in the diagram), set $\mathbf{v}(t) = \mathbf{0}$ and substitute $\mathbf{u} = -\mathbf{K}\hat{\mathbf{x}}$ into the observer equation. That gives a standalone $n$-th order system with **input $\mathbf{y}(t)$** and **output $\mathbf{u}(t)$**:
 
 $$
 \begin{cases}
-\dot{\hat{\mathbf{x}}}(t) = \underbrace{(\mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C})}_{\mathbf{A}_{\text{comp}}}\hat{\mathbf{x}}(t) + \mathbf{L}\mathbf{y}(t) \\
-\mathbf{u}(t) = -\mathbf{K}\hat{\mathbf{x}}(t)
+\dot{\hat{\mathbf{x}}} = \underbrace{(\mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C})}_{\mathbf{A}_{\text{comp}}}\hat{\mathbf{x}} + \mathbf{L}\mathbf{y} \\
+\mathbf{u} = -\mathbf{K}\hat{\mathbf{x}}
 \end{cases}
 $$
 
-Applying the unilateral Laplace transform with zero initial observer state $\hat{\mathbf{x}}(0) = \mathbf{0}$ (as in [Transfer Function Matrix Invariants](/dynamic-courses/systems-theory/02-laplace-resolvent/04-transfer-function-matrix-invariants/)) gives:
+Taking the Laplace transform with $\hat{\mathbf{x}}(0) = \mathbf{0}$ gives $\hat{\mathbf{X}}(s) = (s\mathbf{I}_n - \mathbf{A}_{\text{comp}})^{-1}\mathbf{L}\mathbf{Y}(s)$, so $\mathbf{U}(s) = -C(s)\mathbf{Y}(s)$ with:
 
 $$
-\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C})\right)\hat{\mathbf{X}}(s) = \mathbf{L}\mathbf{Y}(s) \implies \hat{\mathbf{X}}(s) = \left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C})\right)^{-1}\mathbf{L}\mathbf{Y}(s)
+\boxed{C(s) = \mathbf{K}\left(s\mathbf{I}_n - \mathbf{A}_{\text{comp}}\right)^{-1}\mathbf{L}, \qquad \mathbf{A}_{\text{comp}} = \mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C}}
 $$
 
-Substituting $\hat{\mathbf{X}}(s)$ into the feedback equation $\mathbf{U}(s) = -\mathbf{K}\hat{\mathbf{X}}(s)$ yields the negative-feedback relationship $\mathbf{U}(s) = -\mathbf{C}_{\text{comp}}(s)\mathbf{Y}(s)$, where the **$n$-th order dynamic compensator** transfer function (written $C(s)$ for SISO loops) is:
-
-$$
-\boxed{C(s) = \mathbf{K}\left(s\mathbf{I}_n - (\mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C})\right)^{-1} \mathbf{L}}
-$$
-
-Note carefully that the poles of the standalone compensator $C(s)$ are the eigenvalues of $\mathbf{A}_{\text{comp}} = \mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C}$—which are *neither* the controller poles $\sigma(\mathbf{A} - \mathbf{B}\mathbf{K})$ *nor* the observer poles $\sigma(\mathbf{A} - \mathbf{L}\mathbf{C})$. Only when the negative-feedback loop $\mathbf{U}(s) = -C(s)\mathbf{Y}(s)$ is closed around the physical plant $\mathbf{Y}(s) = \mathbf{C}(s\mathbf{I}_n - \mathbf{A})^{-1}\mathbf{B}\mathbf{U}(s)$ do the $2n$ closed-loop poles snap to $p_c^*(s) \cdot p_o^*(s) = 0$.
+The poles of the standalone compensator $C(s)$ are the eigenvalues of $\mathbf{A}_{\text{comp}}$—which are **neither** the controller poles **nor** the observer poles (they can even be unstable on their own). When connected around the plant in negative feedback, the closed-loop poles snap to $p_c^*(s) \cdot p_o^*(s) = 0$.
 
 <StepCheck client:load
   mode="choice"
@@ -225,44 +192,26 @@ Note carefully that the poles of the standalone compensator $C(s)$ are the eigen
   explanation="Block upper-triangularity keeps eigenvalues strictly decoupled, while $\\mathbf{B}\\mathbf{K}\\mathbf{e}(t)$ perturbs the physical trajectory $\\mathbf{x}(t)$ until $\\mathbf{e}(t) \\to \\mathbf{0}$."
 />
 
-### State-Space vs. Classical Output Control
-
-The Separation Principle bridges state-space control and classical transfer-function design. Once $(\mathbf{K}, \mathbf{L})$ are synthesized, $C(s)$ behaves externally just like an $n$-th order classical negative-feedback controller placed in series with $G(s)$. Comparing the two paradigms clarifies when each is worth its cost:
-
-- **Classical Output Control (PID / Lead-Lag):** Uses only the measured scalar error $y(t)$ with 2–3 tuned parameters, requiring minimal plant modeling and low computation, but it cannot independently assign all poles of high-order or coupled multi-variable plants.
-- **Observer-Based State Feedback:** Requires a full state model $(\mathbf{A}, \mathbf{B}, \mathbf{C})$ and $n$ observer states plus $n$ gain weights, increasing engineering and sensor-modeling effort, in exchange for exact, decoupled assignment of all $2n$ closed-loop eigenvalues whenever the plant is controllable and observable.
-
-<Callout type="bridge" title="Modular Autonomy Architecture">
-
-Autonomous mobile robots and drones running ROS 2 (such as PX4 or Nav2) implement this mathematical boundary directly across separate software nodes:
-
-1. **State Estimation Node:** The estimator (`robot_localization` / EKF) subscribes to `/imu/data`, `/wheel_odometry`, and `/gps/fix` to compute $\hat{\mathbf{x}}$ using $(\mathbf{A} - \mathbf{L}\mathbf{C})$, independent of trajectory tracking gains.
-2. **Controller Node (`controller_server`):** Subscribes to `/odometry/filtered` ($\hat{\mathbf{x}}$) and commands $\mathbf{u} = -\mathbf{K}\hat{\mathbf{x}}$, independent of which sensors produced the estimate.
-
-Because the composite error matrix is block upper-triangular, an asymptotically stable estimator and an asymptotically stable controller guarantee overall closed-loop stability across decoupled nodes.
-
-</Callout>
-
 <Divider label="3 · Summary" />
 
-| Component | State / Matrix Expression | Spectrum / Dimension |
+| Component | Matrix / Formula | Poles |
 | :--- | :--- | :--- |
-| **Controller Gain $\mathbf{K}$** | $\mathbf{A} - \mathbf{B}\mathbf{K}$ | $n$ controller eigenvalues $p_c^*(s)$ |
-| **Observer Gain $\mathbf{L}$** | $\mathbf{A} - \mathbf{L}\mathbf{C}$ | $n$ observer eigenvalues $p_o^*(s)$ |
-| **Composite $(\mathbf{x}, \mathbf{e})$ System** | $\mathbf{A}_{\text{total}} = \begin{bmatrix} \mathbf{A}-\mathbf{B}\mathbf{K} & \mathbf{B}\mathbf{K} \\ \mathbf{0} & \mathbf{A}-\mathbf{L}\mathbf{C} \end{bmatrix}$ | $2n$ eigenvalues: $p_c^*(s) \cdot p_o^*(s)$ |
-| **Dynamic Compensator** | $C(s) = \mathbf{K}(s\mathbf{I} - (\mathbf{A}-\mathbf{B}\mathbf{K}-\mathbf{L}\mathbf{C}))^{-1}\mathbf{L}$ | $n$-th order negative-feedback block ($\mathbf{U} = -C\mathbf{Y}$) |
+| **Controller $\mathbf{K}$** | $\mathbf{A} - \mathbf{B}\mathbf{K}$ | $p_c^*(s)$ ($n$ poles) |
+| **Observer $\mathbf{L}$** | $\mathbf{A} - \mathbf{L}\mathbf{C}$ | $p_o^*(s)$ ($n$ poles) |
+| **Closed-Loop $(\mathbf{x}, \mathbf{e})$** | $\mathbf{A}_{\text{total}} = \begin{bmatrix} \mathbf{A}-\mathbf{B}\mathbf{K} & \mathbf{B}\mathbf{K} \\ \mathbf{0} & \mathbf{A}-\mathbf{L}\mathbf{C} \end{bmatrix}$ | $p_c^*(s) \cdot p_o^*(s)$ ($2n$ poles) |
+| **Compensator $C(s)$** | $\mathbf{K}(s\mathbf{I}_n - \mathbf{A}_{\text{comp}})^{-1}\mathbf{L}$, $\;\mathbf{A}_{\text{comp}} = \mathbf{A}-\mathbf{B}\mathbf{K}-\mathbf{L}\mathbf{C}$ | $\sigma(\mathbf{A}_{\text{comp}})$ (open-loop poles of $C$) |
 
 ### Compensator Synthesis Procedure
 
 1. Verify $(\mathbf{A}, \mathbf{B})$ is controllable (or stabilizable) and $(\mathbf{A}, \mathbf{C})$ is observable (or detectable).
-2. Design $\mathbf{K}$ independently to place $\sigma(\mathbf{A} - \mathbf{B}\mathbf{K})$ at desired controller poles.
-3. Design $\mathbf{L}$ independently to place $\sigma(\mathbf{A} - \mathbf{L}\mathbf{C})$ roughly $5\text{–}10\times$ faster than controller poles (trading off noise amplification).
-4. Assemble $\mathbf{A}_{\text{comp}} = \mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C}$ and form $C(s) = \mathbf{K}(s\mathbf{I} - \mathbf{A}_{\text{comp}})^{-1}\mathbf{L}$.
+2. Design $\mathbf{K}$ to place $\sigma(\mathbf{A} - \mathbf{B}\mathbf{K})$ at the desired controller poles.
+3. Design $\mathbf{L}$ to place $\sigma(\mathbf{A} - \mathbf{L}\mathbf{C})$ roughly $5\text{–}10\times$ faster than controller poles.
+4. Compute $\mathbf{A}_{\text{comp}} = \mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C}$ and $C(s) = \mathbf{K}(s\mathbf{I}_n - \mathbf{A}_{\text{comp}})^{-1}\mathbf{L}$.
 
 <Callout type="warning" title="Common Mistakes">
-1. **Compensator vs. Closed-Loop Poles:** The eigenvalues of $\mathbf{A}_{\text{comp}} = \mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C}$ are the *open-loop poles of $C(s)$* (which can even be unstable!), **not** the closed-loop poles $\sigma(\mathbf{A}-\mathbf{B}\mathbf{K}) \cup \sigma(\mathbf{A}-\mathbf{L}\mathbf{C})$.
-2. **Wrong Error Transformation Sign:** Define $\mathbf{e} = \mathbf{x} - \hat{\mathbf{x}}$ so $\hat{\mathbf{x}} = \mathbf{x} - \mathbf{e}$, giving upper-right block $+\mathbf{B}\mathbf{K}$ (not $-\mathbf{B}\mathbf{K}$).
-3. **Negative Feedback Sign:** Because $\mathbf{u} = -\mathbf{K}\hat{\mathbf{x}}$, $C(s)$ includes the minus sign in $\mathbf{U}(s) = -C(s)\mathbf{Y}(s)$.
+1. **Compensator vs. Closed-Loop Poles:** Eigenvalues of $\mathbf{A}_{\text{comp}} = \mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C}$ are the *open-loop* poles of $C(s)$, **not** the closed-loop poles $p_c^*(s) \cdot p_o^*(s)$.
+2. **Error Sign:** Defining $\mathbf{e} = \mathbf{x} - \hat{\mathbf{x}}$ gives $\hat{\mathbf{x}} = \mathbf{x} - \mathbf{e}$, so the upper-right block is $+\mathbf{B}\mathbf{K}$ (not $-\mathbf{B}\mathbf{K}$).
+3. **Negative Feedback Sign:** Because $\mathbf{u} = -\mathbf{K}\hat{\mathbf{x}}$, the compensator sits in a **negative** feedback loop: $\mathbf{U}(s) = -C(s)\mathbf{Y}(s)$.
 </Callout>
 
 <Divider label="4 · Exercises" />
@@ -360,7 +309,7 @@ $$
 $$
 Suppose a state-feedback controller $\mathbf{K} = \begin{bmatrix} 6 & 3 \end{bmatrix}$ and a Luenberger observer $\mathbf{L} = \begin{bmatrix} 17 \\ 47 \end{bmatrix}$ are wired together into a Separation Principle compensator $\mathbf{u} = -\mathbf{K}\hat{\mathbf{x}}$.
 
-1. Compute the closed-loop controller poles $\sigma(\mathbf{A} - \mathbf{B}\mathbf{K})$ and observer error poles $\sigma(\mathbf{A} - \mathbf{L}\mathbf{C})$ independently, and check whether the observer satisfies the Rule of Five relative to the dominant controller pole.
+1. Compute the closed-loop controller poles $\sigma(\mathbf{A} - \mathbf{B}\mathbf{K})$ and observer error poles $\sigma(\mathbf{A} - \mathbf{L}\mathbf{C})$ independently, and check whether the observer is at least $5\times$ faster than the dominant controller pole.
 2. Construct the compensator state matrix $\mathbf{A}_{\text{comp}} = \mathbf{A} - \mathbf{B}\mathbf{K} - \mathbf{L}\mathbf{C}$ and compute the negative-feedback compensator transfer function $C(s) = \mathbf{K}(s\mathbf{I} - \mathbf{A}_{\text{comp}})^{-1}\mathbf{L}$.
 3. Verify the closed-loop characteristic polynomial of the classical feedback loop $1 + C(s)G(s) = 0$ and confirm it equals $\det(s\mathbf{I} - (\mathbf{A}-\mathbf{B}\mathbf{K})) \cdot \det(s\mathbf{I} - (\mathbf{A}-\mathbf{L}\mathbf{C}))$.
 
@@ -393,7 +342,7 @@ Suppose a state-feedback controller $\mathbf{K} = \begin{bmatrix} 6 & 3 \end{bma
    $$
    p_o^*(s) = \det\begin{bmatrix} s + 17 & -1 \\ 49 & s + 3 \end{bmatrix} = (s + 17)(s + 3) + 49 = s^2 + 20s + 100 = (s + 10)^2 \implies \lambda_o = -10 \; (m_a = 2)
    $$
-   Since $|\operatorname{Re}(\lambda_o)| = 10 = 5 \times |\operatorname{Re}(\lambda_{c,\text{dom}})| = 5 \times 2$, the observer achieves the Rule of Five separation cleanly.
+   Since $|\operatorname{Re}(\lambda_o)| = 10 = 5 \times |\operatorname{Re}(\lambda_{c,\text{dom}})| = 5 \times 2$, the observer satisfies the $5\times$ speed rule cleanly.
 
 2. **Dynamic Compensator Transfer Function $C(s)$:**
    $$
