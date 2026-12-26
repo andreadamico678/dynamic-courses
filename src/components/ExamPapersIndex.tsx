@@ -23,6 +23,7 @@ const BADGE_CLASS: Record<string, string> = {
   Test: 'dc-exam-badge--test',
   Frammento: 'dc-exam-badge--frammento',
   Raccolta: 'dc-exam-badge--raccolta',
+  Legacy: 'dc-exam-badge--legacy',
 };
 
 export default function ExamPapersIndex({ papers }: ExamPapersIndexProps) {
@@ -40,7 +41,7 @@ export default function ExamPapersIndex({ papers }: ExamPapersIndexProps) {
   }, [papers]);
 
   const types = useMemo(() => {
-    const order = ['Appello', 'Itinere', 'Test', 'Frammento', 'Raccolta', 'Other'];
+    const order = ['Appello', 'Itinere', 'Legacy', 'Test', 'Frammento', 'Raccolta', 'Other'];
     const present = new Set(papers.map((p) => p.typeCategory));
     return order.filter((t) => present.has(t));
   }, [papers]);

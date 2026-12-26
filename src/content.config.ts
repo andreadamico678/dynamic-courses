@@ -25,24 +25,27 @@ function scopedExamPapersLoader() {
     if (!course?.examPapers) {
       return () => [];
     }
+    const isFlat = course.examPapers.layout === 'flat';
     return glob({
       base: `./${course.examPapers.dir}`,
-      pattern: ['*/[^_]*.md', '!*/README.md'],
+      pattern: isFlat ? ['[^_]*.md', '!README.md'] : ['*/[^_]*.md', '!*/README.md'],
     });
   }
 
-  const enabledSlugs = Object.entries(BACHELOR_COURSES)
-    .filter(([, course]) => Boolean(course.examPapers))
-    .map(([slug]) => slug);
+  const enabled = Object.entries(BACHELOR_COURSES)
+    .filter(([, course]) => Boolean(course.examPapers));
 
-  if (enabledSlugs.length === 0) {
+  if (enabled.length === 0) {
     return () => [];
   }
 
-  const patterns = enabledSlugs.flatMap((slug) => [
-    `${slug}/context/exam_papers/*/*.md`,
-    `!${slug}/context/exam_papers/*/README.md`,
-  ]);
+  const patterns = enabled.flatMap(([, course]) => {
+    const rel = course.examPapers.dir.replace(/^courses\//, '');
+    if (course.examPapers.layout === 'flat') {
+      return [`${rel}/*.md`, `!${rel}/README.md`];
+    }
+    return [`${rel}/*/*.md`, `!${rel}/*/README.md`];
+  });
 
   return glob({
     base: './courses',

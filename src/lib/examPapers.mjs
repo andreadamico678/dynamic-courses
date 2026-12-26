@@ -14,6 +14,7 @@ export function getExamEnabledCourses(scope = 'all') {
 
 function classifyType(rawType = '') {
   const t = rawType.toLowerCase();
+  if (t.includes('legacy')) return 'Legacy';
   if (t.includes('appello')) return 'Appello';
   if (t.includes('itinere')) return 'Itinere';
   if (t.includes('frammento')) return 'Frammento';
@@ -52,6 +53,15 @@ function resolveRepoGithubUrl(courseSlug, year, rawHref) {
 export function parseExamEntryId(id, scope = 'all') {
   const clean = id.replace(/\\/g, '/').replace(/\.md$/i, '');
   if (scope !== 'all' && BACHELOR_COURSES[scope]?.examPapers) {
+    const course = BACHELOR_COURSES[scope];
+    if (course.examPapers.layout === 'flat') {
+      const ym = clean.match(/(20\d{2})/);
+      return {
+        courseSlug: scope,
+        year: ym ? ym[1] : 'unknown_year',
+        paperSlug: clean,
+      };
+    }
     const parts = clean.split('/');
     if (parts.length < 2) return null;
     return {
@@ -60,14 +70,28 @@ export function parseExamEntryId(id, scope = 'all') {
       paperSlug: parts.slice(1).join('/'),
     };
   }
-  const m = clean.match(/^([^/]+)\/context\/exam_papers\/([^/]+)\/(.+)$/);
-  if (!m) return null;
-  if (!BACHELOR_COURSES[m[1]]?.examPapers) return null;
-  return {
-    courseSlug: m[1],
-    year: m[2],
-    paperSlug: m[3],
-  };
+  for (const [slug, course] of Object.entries(BACHELOR_COURSES)) {
+    if (!course?.examPapers) continue;
+    const rel = course.examPapers.dir.replace(/^courses\//, '');
+    if (!clean.startsWith(`${rel}/`)) continue;
+    const rest = clean.slice(rel.length + 1);
+    if (course.examPapers.layout === 'flat') {
+      const ym = rest.match(/(20\d{2})/);
+      return {
+        courseSlug: slug,
+        year: ym ? ym[1] : 'unknown_year',
+        paperSlug: rest,
+      };
+    }
+    const parts = rest.split('/');
+    if (parts.length < 2) continue;
+    return {
+      courseSlug: slug,
+      year: parts[0],
+      paperSlug: parts.slice(1).join('/'),
+    };
+  }
+  return null;
 }
 
 export function getExamPaperHref(courseSlug, year, paperSlug, scope = 'all') {
@@ -98,10 +122,16 @@ export function parseExamPaper(entry, scope = 'all') {
     if (m) meta[m[1].trim().toLowerCase()] = m[2].trim();
   }
 
-  const date = (meta['data'] || '').replace(/`/g, '').trim();
-  const type = (meta['tipo'] || 'Exam Paper').replace(/`/g, '').trim();
+  const filenameDate = paperSlug.match(/(20\d{2})_(\d{2})_(\d{2})/);
+  const date = (meta['data'] || (filenameDate ? `${filenameDate[1]}-${filenameDate[2]}-${filenameDate[3]}` : '')).replace(/`/g, '').trim();
+
+  let inferredType = 'Exam Paper';
+  if (/^CA_TE_/i.test(paperSlug)) inferredType = 'Appello (RISC-V)';
+  else if (/^CE_TE_/i.test(paperSlug)) inferredType = 'Legacy CE (MIPS / VHDL)';
+
+  const type = (meta['tipo'] || inferredType).replace(/`/g, '').trim();
   const typeCategory = classifyType(type);
-  const courseName = (meta['corso'] || '').trim();
+  const courseName = (meta['corso'] || BACHELOR_COURSES[courseSlug]?.label || '').trim();
   const verified = (meta['verifica visiva'] || '').trim();
 
   const src = extractMarkdownLink(meta['fonte originale'] || '');

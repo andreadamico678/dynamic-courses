@@ -8,7 +8,7 @@ export const BACHELOR_COURSES = {
       dir: 'courses/systems-theory/context/exam_papers',
       label: 'Exam Papers',
       title: 'Exam Papers Archive',
-      description: 'Verified Systems Theory past exam papers organized strictly by year — full exams, prove in itinere, and mixed-exam fragments.',
+      description: '',
     },
     parts: [
       { label: 'Part I — Dynamic State Models', collapsed: true, dir: '01-state-models' },
@@ -40,6 +40,13 @@ export const BACHELOR_COURSES = {
   'computer-architecture': {
     label: 'Computer Architecture',
     prefaceLabel: 'Preface & Exam Scope',
+    examPapers: {
+      dir: 'courses/computer-architecture/context/exams',
+      layout: 'flat',
+      label: 'Exam Papers',
+      title: 'Exam Papers Archive',
+      description: '',
+    },
     parts: [
       { label: 'Part I — Synchronous Digital Systems', collapsed: true, dir: '01-synchronous-digital-systems' },
       { label: 'Part II — Computer Performance', collapsed: true, dir: '02-computer-performance' },
