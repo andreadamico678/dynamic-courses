@@ -15,7 +15,7 @@ const scope = process.env.COURSE_SCOPE || 'all';
 const { Content, headings } = await render(paper.entry);
 const indexHref = getExamIndexHref(paper.courseSlug, scope);
 
-// Filter out H1 from TOC since Starlight renders the page title separately
+// Filter out H1 from TOC since the paper sheet displays its own formal title
 const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 ---
 
@@ -24,6 +24,7 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     title: paper.title,
     description: `${paper.type} — ${paper.date || paper.year}`,
     pagefind: true,
+    tableOfContents: tocHeadings.length > 0 ? undefined : false,
   }}
   headings={tocHeadings}
 >
@@ -42,12 +43,23 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     next={next}
   />
 
-  <article class="dc-exam-body">
-    <Content />
-  </article>
+  <section class="dc-exam-sheet" aria-label="Exam paper sheet">
+    <header class="dc-exam-sheet-header">
+      <div class="dc-exam-sheet-eyebrow">
+        <span>{paper.courseName || 'Exam Paper'}</span>
+        <span>{paper.date || paper.year}</span>
+      </div>
+      <div class="dc-exam-sheet-title">{paper.title}</div>
+      <div class="dc-exam-sheet-sub">{paper.type}</div>
+    </header>
+
+    <article class="dc-exam-body">
+      <Content />
+    </article>
+  </section>
 
   {(prev || next) && (
-    <div class="dc-exam-meta not-content" style="margin-top: 2rem;">
+    <div class="dc-exam-meta not-content" style="margin-top: 1.75rem;">
       <div class="dc-exam-pager" style="border-top: none; padding-top: 0;">
         {prev ? (
           <a href={prev.href} class="dc-exam-pager-link">← {prev.title}</a>
