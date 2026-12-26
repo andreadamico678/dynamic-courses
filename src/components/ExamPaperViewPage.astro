@@ -1,0 +1,65 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { render } from 'astro:content';
+import ExamPaperMetaBar from './ExamPaperMetaBar.astro';
+import { getExamIndexHref } from '../lib/examPapers.mjs';
+
+interface Props {
+  paper: any;
+  prev?: { title: string; href: string } | null;
+  next?: { title: string; href: string } | null;
+}
+
+const { paper, prev = null, next = null } = Astro.props;
+const scope = process.env.COURSE_SCOPE || 'all';
+const { Content, headings } = await render(paper.entry);
+const indexHref = getExamIndexHref(paper.courseSlug, scope);
+
+// Filter out H1 from TOC since Starlight renders the page title separately
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+---
+
+<StarlightPage
+  frontmatter={{
+    title: paper.title,
+    description: `${paper.type} — ${paper.date || paper.year}`,
+    pagefind: true,
+  }}
+  headings={tocHeadings}
+>
+  <ExamPaperMetaBar
+    indexHref={indexHref}
+    date={paper.date}
+    type={paper.type}
+    typeCategory={paper.typeCategory}
+    courseName={paper.courseName}
+    verified={paper.verified}
+    sourceLabel={paper.sourceLabel}
+    sourceUrl={paper.sourceUrl}
+    twinLabel={paper.twinLabel}
+    twinUrl={paper.twinUrl}
+    prev={prev}
+    next={next}
+  />
+
+  <article class="dc-exam-body">
+    <Content />
+  </article>
+
+  {(prev || next) && (
+    <div class="dc-exam-meta not-content" style="margin-top: 2rem;">
+      <div class="dc-exam-pager" style="border-top: none; padding-top: 0;">
+        {prev ? (
+          <a href={prev.href} class="dc-exam-pager-link">← {prev.title}</a>
+        ) : (
+          <a href={indexHref} class="dc-exam-pager-link">← All Exam Papers</a>
+        )}
+        {next ? (
+          <a href={next.href} class="dc-exam-pager-link dc-exam-pager-next">{next.title} →</a>
+        ) : (
+          <a href={indexHref} class="dc-exam-pager-link dc-exam-pager-next">All Exam Papers →</a>
+        )}
+      </div>
+    </div>
+  )}
+</StarlightPage>

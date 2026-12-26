@@ -46,6 +46,10 @@ export interface OralTopicNode {
   neighbors: string[];
 }
 
+import type { OralDiagram } from './diagrams';
+
+export type { OralDiagram };
+
 export interface DrillStep {
   uid: string;
   nodeId: string;
@@ -53,6 +57,7 @@ export interface DrillStep {
   partLabel: string;
   chapterLink: string;
   chapterLabel: string;
+  diagrams?: OralDiagram[];
   transitionKind: 'main' | 'zoom' | 'branch';
   question: OralQuestionItem;
   userAnswer: string;

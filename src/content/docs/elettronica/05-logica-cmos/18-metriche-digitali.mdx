@@ -29,8 +29,8 @@ Questo meccanismo richiede una caratteristica di trasferimento fortemente non li
 La **caratteristica statica di trasferimento** (**VTC**, *Voltage Transfer Characteristic*) rappresenta la tensione di uscita $v_{out} = f(v_{in})$ misurata a regime stazionario, cioè dopo che tutti i transitori di carica e scarica si sono esauriti. Su una curva invertente tipica ([la figura](#fig-digital-vtc)) si individuano cinque livelli fondamentali:
 
 * **$V_{OH}$ e $V_{OL}$:** i livelli nominali di uscita alto (*Output High*) e basso (*Output Low*); nelle porte CMOS ideali coincidono con l'alimentazione $V_{DD}$ e con massa ($0\,\text{V}$).
-* **$V_M$ (Soglia Logica):** il punto centrale della curva in cui la tensione di ingresso eguaglia quella di uscita ($v_{in} = v_{out} = V_M$).
-* **$V_{IL}$ e $V_{IH}$:** rispettivamente la massima tensione d'ingresso ancora riconosciuta in modo affidabile come `'0'` ($v_{in} < V_M$) e la minima tensione d'ingresso riconosciuta come `'1'` ($v_{in} > V_M$).
+* **$V_{LT}$ (Soglia Logica):** il punto centrale della curva in cui la tensione di ingresso eguaglia quella di uscita ($v_{in} = v_{out} = V_{LT}$).
+* **$V_{IL}$ e $V_{IH}$:** rispettivamente la massima tensione d'ingresso ancora riconosciuta in modo affidabile come `'0'` ($v_{in} < V_{LT}$) e la minima tensione d'ingresso riconosciuta come `'1'` ($v_{in} > V_{LT}$).
 
 Per convenzione universale, i due confini $V_{IL}$ e $V_{IH}$ si fissano esattamente nei due punti della VTC in cui la pendenza differenziale vale $-1$:
 
@@ -85,7 +85,7 @@ Accanto ai margini di tensione, ogni famiglia logica si caratterizza anche per c
 
 La tensione di un nodo digitale non può cambiare istantaneamente, perché ogni nodo accumula carica elettrica sulla propria capacità complessiva verso massa $C_L$ (capacità di drain dei transistori che pilotano il nodo, capacità della pista metallica e capacità di gate delle porte a valle). La rapidità di commutazione è fissata dal compromesso tra carica da spostare e corrente erogabile dai transistori.
 
-Riducendo ogni transistore acceso alla sua resistenza equivalente di canale ($R_n$ per l'NMOS, $R_p$ per il PMOS), la commutazione si riconduce a un transitorio RC del primo ordine: capacità $C_L$ elevate o resistenze di canale alte allungano i fronti, mentre ridurre la tensione di alimentazione $V_{DD}$ vicino alla soglia $V_{th}$ contrae l'overdrive e aumenta $R_n, R_p$, rallentando sensibilmente la porta.
+Riducendo ogni transistore acceso alla sua resistenza equivalente di canale ($R_n$ per l'NMOS, $R_p$ per il PMOS), la commutazione si riconduce a un transitorio RC del primo ordine: capacità $C_L$ elevate o resistenze di canale alte allungano i fronti, mentre ridurre la tensione di alimentazione $V_{DD}$ vicino alla soglia $V_{TN}$ contrae l'overdrive e aumenta $R_n, R_p$, rallentando sensibilmente la porta.
 
 ### Teoria — Metriche Temporali e Modello RC
 
@@ -114,7 +114,7 @@ $$
 R_n = \frac{1}{K_n (V_{DD} - V_{tn})}, \qquad R_p = \frac{1}{K_p (V_{DD} - |V_{tp}|)}
 $$
 
-Questa espressione mette in luce un legame critico: se $V_{DD}$ viene ridotta avvicinandosi alla tensione di soglia $V_{tn}$ o $|V_{tp}|$, il denominatore $(V_{DD} - V_{th})$ si contrae rapidamente, facendo crescere $R_n$ ed $R_p$ e rallentando sensibilmente la commutazione.
+Questa espressione mette in luce un legame critico: se $V_{DD}$ viene ridotta avvicinandosi alla tensione di soglia $V_{tn}$ o $|V_{tp}|$, il denominatore $(V_{DD} - V_{TN})$ si contrae rapidamente, facendo crescere $R_n$ ed $R_p$ e rallentando sensibilmente la commutazione.
 
 <figure id="fig-cmos-rc-switch-model" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-cmos-rc-switch-model.svg" alt="Modello equivalente a interruttore RC dell'Inverter CMOS durante (a) la transizione alto-basso attraverso R_n e (b) la transizione basso-alto attraverso R_p." />
@@ -147,7 +147,7 @@ $$
 
 Nei sistemi reali si opera a frequenze $10\text{--}20$ volte inferiori a $f_{\max}$, perché più stadi combinatori e piste d'interconnessione si sommano entro un singolo periodo di clock. Ad esempio, con $V_{DD} = 1.8\,\text{V}$, $V_{tn} = 0.6\,\text{V}$, $K_n = 556\,\mu\text{A/V}^2$ e $C_L = 40\,\text{fF}$, risulta $R_n \approx 1.5\,\text{k}\Omega$, quindi $t_{pHL} \approx 0.69 \times 1.5\,\text{k}\Omega \times 40\,\text{fF} = 41.4\,\text{ps}$.
 
-<StepCheck client:load lang="it" mode="choice" prompt="Nel modello RC di una porta CMOS, perché ridurre troppo $V_{DD}$ verso la tensione di soglia rallenta bruscamente il ritardo di propagazione $t_p$ e riduce $f_{\max}$?" options={["Perché $C_L$ aumenta in modo quadratico al calare di $V_{DD}$", "Perché l'overdrive $(V_{DD} - V_{th})$ diminuisce, facendo salire le resistenze equivalenti $R_n$ ed $R_p$", "Perché il fattore $\\ln(2) \\approx 0.69$ cresce al diminuire della tensione"]} correctIndex={1} explanation="Poiché $R_n = [K_n(V_{DD} - V_{tn})]^{-1}$ e $R_p = [K_p(V_{DD} - |V_{tp}|)]^{-1}$, avvicinare $V_{DD}$ alla soglia riduce il denominatore e fa crescere rapidamente le resistenze equivalenti dei transistori." />
+<StepCheck client:load lang="it" mode="choice" prompt="Nel modello RC di una porta CMOS, perché ridurre troppo $V_{DD}$ verso la tensione di soglia rallenta bruscamente il ritardo di propagazione $t_p$ e riduce $f_{\max}$?" options={["Perché $C_L$ aumenta in modo quadratico al calare di $V_{DD}$", "Perché l'overdrive $(V_{DD} - V_{TN})$ diminuisce, facendo salire le resistenze equivalenti $R_n$ ed $R_p$", "Perché il fattore $\\ln(2) \\approx 0.69$ cresce al diminuire della tensione"]} correctIndex={1} explanation="Poiché $R_n = [K_n(V_{DD} - V_{tn})]^{-1}$ e $R_p = [K_p(V_{DD} - |V_{tp}|)]^{-1}$, avvicinare $V_{DD}$ alla soglia riduce il denominatore e fa crescere rapidamente le resistenze equivalenti dei transistori." />
 
 <Divider label="3 · Potenza e PDP" />
 
@@ -239,7 +239,7 @@ I margini di rumore $NM_L = V_{IL} - V_{OL}$ e $NM_H = V_{OH} - V_{IH}$ quantifi
 
 Si desidera ridurre i consumi di un circuito CMOS abbassando la tensione di alimentazione $V_{DD}$ a parità di frequenza di commutazione $f$ e capacità di carico $C_L$.
 
-<StepCheck client:load lang="it" mode="choice" prompt="Qual è l'effetto qualitativo della riduzione di $V_{DD}$ sulle prestazioni del circuito e cosa misura la figura di merito PDP?" options={["Riduce $P_{dyn}$ e l'energia per ciclo $C_L V_{DD}^2$, ma fa crescere $R_n$ ed $R_p$ rallentando $t_p$; il $\\text{PDP} = P_{tot} \\cdot t_p$ misura l'energia spesa per singola operazione logica", "Riduce $P_{dyn}$ in modo quadratico e riduce anche il ritardo $t_p$", "Lascia invariata $P_{dyn}$ perché aumenta la frequenza massima $f_{\\max}$"]} correctIndex={0} explanation="Abbassare $V_{DD}$ riduce la potenza dinamica al quadrato, ma contrae $(V_{DD} - V_{th})$ rallentando i ritardi $t_p$ e riducendo $f_{\max} = 1/(2t_p)$; il PDP sintetizza l'energia per transizione." />
+<StepCheck client:load lang="it" mode="choice" prompt="Qual è l'effetto qualitativo della riduzione di $V_{DD}$ sulle prestazioni del circuito e cosa misura la figura di merito PDP?" options={["Riduce $P_{dyn}$ e l'energia per ciclo $C_L V_{DD}^2$, ma fa crescere $R_n$ ed $R_p$ rallentando $t_p$; il $\\text{PDP} = P_{tot} \\cdot t_p$ misura l'energia spesa per singola operazione logica", "Riduce $P_{dyn}$ in modo quadratico e riduce anche il ritardo $t_p$", "Lascia invariata $P_{dyn}$ perché aumenta la frequenza massima $f_{\\max}$"]} correctIndex={0} explanation="Abbassare $V_{DD}$ riduce la potenza dinamica al quadrato, ma contrae $(V_{DD} - V_{TN})$ rallentando i ritardi $t_p$ e riducendo $f_{\max} = 1/(2t_p)$; il PDP sintetizza l'energia per transizione." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>

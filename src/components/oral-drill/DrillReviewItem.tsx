@@ -42,7 +42,10 @@ export default function DrillReviewItem({
           </div>
         )}
 
-        <KeyPointsBox keyPoints={step.question.keyPoints} />
+        <KeyPointsBox
+          keyPoints={step.question.keyPoints}
+          diagrams={step.diagrams}
+        />
       </div>
 
       <GradeButtons grade={step.grade} onGrade={onGrade} />

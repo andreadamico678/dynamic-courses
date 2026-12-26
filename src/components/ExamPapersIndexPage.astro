@@ -1,0 +1,46 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCollection } from 'astro:content';
+import ExamPapersIndex from './ExamPapersIndex.tsx';
+import { BACHELOR_COURSES } from '../lib/courseRegistry.mjs';
+import { parseExamPaper, sortExamPapers } from '../lib/examPapers.mjs';
+
+interface Props {
+  courseSlug: string;
+}
+
+const { courseSlug } = Astro.props;
+const scope = process.env.COURSE_SCOPE || 'all';
+const course = BACHELOR_COURSES[courseSlug];
+const meta = course.examPapers;
+
+const rawEntries = await getCollection('examPapers');
+const parsed = sortExamPapers(
+  rawEntries
+    .map((entry) => parseExamPaper(entry, scope))
+    .filter((p) => p && p.courseSlug === courseSlug)
+);
+
+const summaries = parsed.map((p) => ({
+  year: p.year,
+  paperSlug: p.paperSlug,
+  title: p.title,
+  date: p.date,
+  type: p.type,
+  typeCategory: p.typeCategory,
+  verified: Boolean(p.verified),
+  hasTwin: Boolean(p.twinLabel),
+  href: p.href,
+}));
+---
+
+<StarlightPage
+  frontmatter={{
+    title: meta.title,
+    description: meta.description,
+    tableOfContents: false,
+  }}
+>
+  <p class="dc-exam-lead">{meta.description}</p>
+  <ExamPapersIndex client:load papers={summaries} courseLabel={course.label} />
+</StarlightPage>

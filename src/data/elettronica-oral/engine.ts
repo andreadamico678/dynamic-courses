@@ -1,3 +1,4 @@
+import { DIAGRAMS_BY_NODE } from './diagrams';
 import type {
   DrillStep,
   OralQuestionItem,
@@ -26,6 +27,7 @@ function makeStep(
     partLabel: PART_BY_ID[node.part]?.shortLabel ?? node.part,
     chapterLink: node.chapterLink,
     chapterLabel: node.chapterLabel,
+    diagrams: DIAGRAMS_BY_NODE[node.id],
     transitionKind,
     question,
     userAnswer: '',

@@ -1,0 +1,84 @@
+# Compito di Automatica — Teoria dei Sistemi (23/04/2024)
+
+- **Data:** 2024-04-23
+- **Tipo:** `Appello (Prova completa)`
+- **Corso:** Automatica — Teoria dei Sistemi (TdS)
+- **Fonte originale:** [2024-04-23 Appello - parte TdS.pdf](../../archive/raw_sources/02_banca_prove/02%20Appelli%202024-2026/2024-04-23%20Appello%20-%20parte%20TdS.pdf)
+- **Verifica visiva:** Verificato visivamente su pagina/e ad alta risoluzione dell'originale.
+
+---
+
+**Canali:** Ingegneria Informatica - A-L e M-Z
+
+Il valore delle costanti $a, b$ è il seguente:
+- $a = 1 + \text{resto intero della divisione tra il penultimo numero di matricola diviso } 4 = \_\_\_\_$ *(es. $a = 1 + 6/4 = 1 + 2 = 3$)*
+- $b = 1 + \text{resto intero della divisione tra l'ultimo numero di matricola diviso } 4 = \_\_\_\_$
+
+**Tempo assegnato:** 3 ore per gli studenti che svolgono gli esercizi di entrambi i moduli, 1.5 ore per coloro che svolgono solo gli esercizi di un modulo.
+
+---
+
+## Esercizio 1-TS
+
+Si consideri il del sistema dinamico rappresentato in Figura, costituito da una rete elettrica in cui agisce un generatore di corrente $I$ che verrà assunto come ingresso $u(t)$ del sistema. Assumendo come uscita $y(t)$ la tensione ai capi della capacità, determinare la rappresentazione di stato in forma parametrica che scaturisce dall'assumere le seguenti variabili di stato: $x_1(t) = I_L$ e $x_2(t) = V_c$.
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 190" width="520" height="190" style="max-width:100%;height:auto">
+  <rect width="100%" height="100%" fill="#ffffff" rx="6"/>
+  <g stroke="#111827" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="90" y1="35" x2="430" y2="35"/>
+    <line x1="90" y1="155" x2="430" y2="155"/>
+    <!-- Current source I -->
+    <line x1="90" y1="35" x2="90" y2="73"/>
+    <circle cx="90" cy="95" r="22" fill="#ffffff"/>
+    <line x1="90" y1="112" x2="90" y2="78"/>
+    <polyline points="84,86 90,78 96,86"/>
+    <path d="M 76 95 Q 83 86 90 95 T 104 95"/>
+    <line x1="90" y1="117" x2="90" y2="155"/>
+    <!-- Resistor R -->
+    <line x1="205" y1="35" x2="205" y2="68"/>
+    <polyline points="205,68 214,73 196,82 214,91 196,100 214,109 196,118 205,123"/>
+    <line x1="205" y1="123" x2="205" y2="155"/>
+    <!-- Inductor L -->
+    <line x1="320" y1="35" x2="320" y2="68"/>
+    <path d="M 320 68 C 306 70, 306 81, 320 83 C 306 85, 306 96, 320 98 C 306 100, 306 111, 320 113 C 306 115, 306 126, 320 128"/>
+    <line x1="320" y1="128" x2="320" y2="155"/>
+    <!-- Capacitor C -->
+    <line x1="430" y1="35" x2="430" y2="88"/>
+    <line x1="412" y1="88" x2="448" y2="88"/>
+    <line x1="412" y1="102" x2="448" y2="102"/>
+    <line x1="430" y1="102" x2="430" y2="155"/>
+  </g>
+  <g fill="#111827">
+    <circle cx="205" cy="35" r="3.5"/>
+    <circle cx="205" cy="155" r="3.5"/>
+    <circle cx="320" cy="35" r="3.5"/>
+    <circle cx="320" cy="155" r="3.5"/>
+  </g>
+  <g fill="#111827" font-family="sans-serif" font-size="16">
+    <text x="122" y="101">I</text>
+    <text x="222" y="101">R</text>
+    <text x="334" y="101">L</text>
+    <text x="456" y="101">C</text>
+  </g>
+</svg>
+
+---
+
+## Esercizio 2-TS
+
+Dato il sistema dinamico di cui al precedente punto 1-TS, assegnati i seguenti valori dei parametri:
+$C = 1\text{ F}$, $L = 1\text{ H}$, $R = 1\Omega$:
+
+- calcolare la funzione di trasferimento.
+- Calcolare la risposta del sistema quando viene applicato un impulso unitario e lo stato iniziale è $x(0) = [0, 0]^T$.
+
+---
+
+## Esercizio 3-TS
+
+Dato il sistema dinamico tempo continuo rappresentato dalle seguenti matrici:
+
+$$A = \begin{bmatrix} -1 & 0 & 0 \\ 0 & -a & 0 \\ 0 & 0 & -b \end{bmatrix} \quad B = \begin{bmatrix} 1 \\ 1 \\ 1 \end{bmatrix} \quad C = \begin{bmatrix} a & b & a \end{bmatrix}$$
+
+- analizzare la stabilità, la raggiungibilità e l'osservabilità
+- progettare l'osservatore asintotico dello stato.

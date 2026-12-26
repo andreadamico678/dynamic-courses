@@ -1,7 +1,15 @@
+export const GITHUB_REPO_BLOB_BASE = 'https://github.com/andreadamico678/dynamic-courses/blob/main';
+
 export const BACHELOR_COURSES = {
   'systems-theory': {
     label: 'Linear Systems Theory',
     prefaceLabel: 'Preface & Exam Scope',
+    examPapers: {
+      dir: 'courses/systems-theory/context/exam_papers',
+      label: 'Exam Papers',
+      title: 'Exam Papers Archive',
+      description: 'Verified Systems Theory past exam papers organized strictly by year — full exams, prove in itinere, and mixed-exam fragments.',
+    },
     parts: [
       { label: 'Part I — Dynamic State Models', collapsed: true, dir: '01-state-models' },
       { label: 'Part II — Laplace & State Resolvent', collapsed: true, dir: '02-laplace-resolvent' },

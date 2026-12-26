@@ -13,7 +13,7 @@ import CmosVtcExplorer from "@components/CmosVtcExplorer.tsx";
 
 ## Introduzione
 
-L'**Inverter CMOS statico** è il blocco elementare di tutta l'elettronica digitale integrata: una coppia di due interruttori complementari pilotati dallo stesso ingresso $v_{in}$, in cui un transistore NMOS porta l'uscita a massa quando l'ingresso è alto e un transistore PMOS la porta all'alimentazione $V_{DD}$ quando l'ingresso è basso. Poiché negli stati logici stabili uno dei due rami è sempre aperto e l'altro è chiuso, il circuito garantisce un'escursione completa tra $0\,\text{V}$ e $V_{DD}$ con consumo statico praticamente nullo. In questo capitolo analizziamo le cinque regioni di funzionamento lungo la curva VTC e ricaviamo come dimensionare la coppia per centrare la soglia logica $V_M$ e massimizzare i margini di rumore definiti nel [Capitolo 18](/dynamic-courses/elettronica/05-logica-cmos/18-metriche-digitali/).
+L'**Inverter CMOS statico** è il blocco elementare di tutta l'elettronica digitale integrata: una coppia di due interruttori complementari pilotati dallo stesso ingresso $v_{in}$, in cui un transistore NMOS porta l'uscita a massa quando l'ingresso è alto e un transistore PMOS la porta all'alimentazione $V_{DD}$ quando l'ingresso è basso. Poiché negli stati logici stabili uno dei due rami è sempre aperto e l'altro è chiuso, il circuito garantisce un'escursione completa tra $0\,\text{V}$ e $V_{DD}$ con consumo statico praticamente nullo. In questo capitolo analizziamo le cinque regioni di funzionamento lungo la curva VTC e ricaviamo come dimensionare la coppia per centrare la soglia logica $V_{LT}$ e massimizzare i margini di rumore definiti nel [Capitolo 18](/dynamic-courses/elettronica/05-logica-cmos/18-metriche-digitali/).
 
 <Divider label="1 · Inverter CMOS e Regioni VTC" />
 
@@ -21,7 +21,7 @@ L'**Inverter CMOS statico** è il blocco elementare di tutta l'elettronica digit
 
 L'Inverter CMOS statico collega il nodo d'uscita tra due interruttori complementari pilotati dallo stesso segnale $v_{in}$: un transistore PMOS verso $V_{DD}$ (attivo per ingressi bassi) e un transistore NMOS verso massa (attivo per ingressi alti).
 
-Negli stati logici estremi uno dei due dispositivi è interdetto mentre l'altro è in triodo a corrente nulla, ancorando l'uscita esattamente a $V_{DD}$ o a $0\,\text{V}$ (*rail-to-rail*) senza assorbimento statico continuo. Soltanto nella ristretta fascia centrale attorno alla soglia logica $V_M$ entrambi i transistori entrano simultaneamente in saturazione, generando un elevato guadagno differenziale che rende ripida la transizione della VTC e riduce l'intervallo di incertezza $[V_{IL}, V_{IH}]$.
+Negli stati logici estremi uno dei due dispositivi è interdetto mentre l'altro è in triodo a corrente nulla, ancorando l'uscita esattamente a $V_{DD}$ o a $0\,\text{V}$ (*rail-to-rail*) senza assorbimento statico continuo. Soltanto nella ristretta fascia centrale attorno alla soglia logica $V_{LT}$ entrambi i transistori entrano simultaneamente in saturazione, generando un elevato guadagno differenziale che rende ripida la transizione della VTC e riduce l'intervallo di incertezza $[V_{IL}, V_{IH}]$.
 
 ### Teoria — Topologia e Regioni Operative
 
@@ -56,11 +56,11 @@ Al crescere progressivo di $v_{in}$ da $0$ a $V_{DD}$, i due MOSFET attraversano
 
 1. **Regione A ($0 \le v_{in} \lt V_{tn}$):**
    La tensione di ingresso è inferiore alla soglia dell'NMOS, quindi $M_n$ è **interdetto** ($i_{Dn} = 0$). Il PMOS ha $v_{SGp} = V_{DD} - v_{in} > |V_{tp}|$ ed è pronto a condurre, ma poiché $i_{Dp} = i_{Dn} = 0$ può azzerare la corrente solo annullando $v_{SDp} = V_{DD} - v_{out}$. Pertanto $M_p$ lavora in **triodo** a corrente nulla e aggancia l'uscita esattamente a $v_{out} = V_{DD} = V_{OH}$.
-2. **Regione B ($V_{tn} \le v_{in} \lt V_M$):**
+2. **Regione B ($V_{tn} \le v_{in} \lt V_{LT}$):**
    Appena $v_{in}$ supera $V_{tn}$, $M_n$ si accende. Poiché $v_{out}$ è ancora molto alta (vicina a $V_{DD}$), si ha $v_{DSn} > v_{in} - V_{tn}$, quindi $M_n$ entra in **saturazione** e inizia a tirare una piccola corrente verso massa. Il PMOS, ancora fortemente acceso con $v_{SDp}$ piccolissima, riesce a fornire la stessa corrente lavorando in **triodo** con una caduta minima su $v_{SDp}$. L'uscita inizia a scendere dolcemente e incontra il primo punto a pendenza unitaria $V_{IL}$.
-3. **Regione C ($v_{in} \approx V_M$):**
-   Attorno al punto di commutazione $v_{in} = v_{out} = V_M$, la tensione d'uscita è scesa abbastanza da portare $v_{SDp} > v_{SGp} - |V_{tp}|$ mantenendo al contempo $v_{DSn} > v_{GSn} - V_{tn}$. **Entrambi i transistori operano simultaneamente in saturazione**. Trascurando la modulazione di lunghezza di canale ($\lambda \approx 0$), il parallelo delle loro resistenze d'uscita differenziali è molto elevato: la coppia agisce come un amplificatore invertente ad altissimo guadagno, rendendo la VTC quasi verticale e restringendo così la zona di incertezza $[V_{IL}, V_{IH}]$.
-4. **Regione D ($V_M \lt v_{in} \le V_{DD} - |V_{tp}|$):**
+3. **Regione C ($v_{in} \approx V_{LT}$):**
+   Attorno al punto di commutazione $v_{in} = v_{out} = V_{LT}$, la tensione d'uscita è scesa abbastanza da portare $v_{SDp} > v_{SGp} - |V_{tp}|$ mantenendo al contempo $v_{DSn} > v_{GSn} - V_{tn}$. **Entrambi i transistori operano simultaneamente in saturazione**. Trascurando la modulazione di lunghezza di canale ($\lambda \approx 0$), il parallelo delle loro resistenze d'uscita differenziali è molto elevato: la coppia agisce come un amplificatore invertente ad altissimo guadagno, rendendo la VTC quasi verticale e restringendo così la zona di incertezza $[V_{IL}, V_{IH}]$.
+4. **Regione D ($V_{LT} \lt v_{in} \le V_{DD} - |V_{tp}|$):**
    I ruoli si scambiano in modo speculare alla Regione B: ora $v_{out}$ è bassa, quindi $M_n$ opera in **triodo** con piccola caduta $v_{DSn}$, mentre $M_p$ ha ampia tensione $v_{SDp}$ ed è in **saturazione**. La curva rallenta nuovamente fino a raggiungere il secondo punto a pendenza unitaria $V_{IH}$.
 5. **Regione E ($V_{DD} - |V_{tp}| \lt v_{in} \le V_{DD}$):**
    Quando $v_{in}$ supera $V_{DD} - |V_{tp}|$, risulta $v_{SGp} < |V_{tp}|$: il PMOS si spegne (**interdetto**, $i_{Dp} = 0$). Di conseguenza $M_n$ opera in **triodo** a corrente nulla ($v_{DSn} = 0$) e blocca l'uscita esattamente a $v_{out} = 0\,\text{V} = V_{OL}$, di nuovo senza dissipazione statica.
@@ -84,38 +84,38 @@ $$
 
   *Sopra* questa retta $M_n$ è in **saturazione**; *sotto* questa retta $M_n$ è in **triodo**.
 
-La fascia verticale tra le due rette oblique delimita esattamente la **Regione C**, dove entrambi i transistori lavorano in saturazione comportandosi come due generatori di corrente opposti che rendono ripidissima la transizione attorno al punto di commutazione $v_{in} = v_{out} = V_M$.
+La fascia verticale tra le due rette oblique delimita esattamente la **Regione C**, dove entrambi i transistori lavorano in saturazione comportandosi come due generatori di corrente opposti che rendono ripidissima la transizione attorno al punto di commutazione $v_{in} = v_{out} = V_{LT}$.
 
 <figure id="fig-cmos-vtc-regions" className="dc-svg-wrap">
   <img src="/dynamic-courses/diagrams/elettronica/fig-cmos-vtc-regions.svg" alt="Le cinque regioni di funzionamento dei transistori M_n ed M_p lungo la caratteristica VTC dell'Inverter CMOS." />
   <figcaption>Le cinque regioni di funzionamento dei transistori $M_n$ ed $M_p$ lungo la caratteristica VTC dell'Inverter CMOS.</figcaption>
 </figure>
 
-<StepCheck client:load lang="it" mode="choice" prompt="In quale regione operativa lavorano rispettivamente $M_n$ e $M_p$ quando $v_{in} = V_M$ e perché la curva è così ripida in quel punto?" options={["$M_n$ in triodo e $M_p$ in saturazione, creando un partitore resistivo lineare", "Entrambi in saturazione, comportandosi come un amplificatore invertente ad alto guadagno", "$M_n$ in saturazione e $M_p$ interdetto, scaricando bruscamente l'uscita"]} correctIndex={1} explanation="Al punto di commutazione $v_{in} = v_{out} = V_M$, entrambi i transistori soddisfano $v_{DS} > v_{GS} - V_{th}$ e operano simultaneamente in saturazione (Regione C), generando un guadagno differenziale molto elevato." />
+<StepCheck client:load lang="it" mode="choice" prompt="In quale regione operativa lavorano rispettivamente $M_n$ e $M_p$ quando $v_{in} = V_{LT}$ e perché la curva è così ripida in quel punto?" options={["$M_n$ in triodo e $M_p$ in saturazione, creando un partitore resistivo lineare", "Entrambi in saturazione, comportandosi come un amplificatore invertente ad alto guadagno", "$M_n$ in saturazione e $M_p$ interdetto, scaricando bruscamente l'uscita"]} correctIndex={1} explanation="Al punto di commutazione $v_{in} = v_{out} = V_{LT}$, entrambi i transistori soddisfano $v_{DS} > v_{GS} - V_{TN}$ e operano simultaneamente in saturazione (Regione C), generando un guadagno differenziale molto elevato." />
 
 <Divider label="2 · Soglia Logica e Simmetria" />
 
 ### Equilibrio NMOS e PMOS
 
-La **soglia logica** $V_M$ è il punto in cui la capacità di conduzione del ramo NMOS e quella del ramo PMOS si eguagliano ($i_{Dn} = i_{Dp}$ con $v_{in} = v_{out} = V_M$). Per massimizzare contemporaneamente entrambi i margini di rumore ($NM_L \approx NM_H$), occorre centrare questa soglia esattamente a metà alimentazione ($V_M = V_{DD}/2$).
+La **soglia logica** $V_{LT}$ è il punto in cui la capacità di conduzione del ramo NMOS e quella del ramo PMOS si eguagliano ($i_{Dn} = i_{Dp}$ con $v_{in} = v_{out} = V_{LT}$). Per massimizzare contemporaneamente entrambi i margini di rumore ($NM_L \approx NM_H$), occorre centrare questa soglia esattamente a metà alimentazione ($V_{LT} = V_{DD}/2$).
 
-Poiché nel silicio la mobilità delle lacune nel PMOS è circa $2.5\text{--}3$ volte inferiore a quella degli elettroni nell'NMOS, dimensionare i due transistori con identico rapporto $W/L$ renderebbe l'NMOS dominante, spostando $V_M$ verso massa e rallentando la carica in salita rispetto alla scarica. Compensare questa asimmetria richiede di allargare il canale del PMOS del fattore $\mu_n / \mu_p$, pareggiando i fattori di transconduttanza $K_p = K_n$.
+Poiché nel silicio la mobilità delle lacune nel PMOS è circa $2.5\text{--}3$ volte inferiore a quella degli elettroni nell'NMOS, dimensionare i due transistori con identico rapporto $W/L$ renderebbe l'NMOS dominante, spostando $V_{LT}$ verso massa e rallentando la carica in salita rispetto alla scarica. Compensare questa asimmetria richiede di allargare il canale del PMOS del fattore $\mu_n / \mu_p$, pareggiando i fattori di transconduttanza $K_p = K_n$.
 
 ### Teoria — Soglia Logica e Simmetria
 
 #### Condizione di Simmetria
 
-Nel punto di commutazione $v_{in} = v_{out} = V_M$ (Regione C) entrambi i transistori sono in saturazione. Trascurando l'effetto di modulazione di lunghezza di canale ($\lambda \approx 0$) e ponendo $i_{Dn} = i_{Dp}$ con $K_n = k_n'(W/L)_n$ e $K_p = k_p'(W/L)_p$, si scrive:
+Nel punto di commutazione $v_{in} = v_{out} = V_{LT}$ (Regione C) entrambi i transistori sono in saturazione. Trascurando l'effetto di modulazione di lunghezza di canale ($\lambda \approx 0$) e ponendo $i_{Dn} = i_{Dp}$ con $K_n = k_n'(W/L)_n$ e $K_p = k_p'(W/L)_p$, si scrive:
 
 $$
-\frac{1}{2} K_n (V_M - V_{tn})^2 = \frac{1}{2} K_p (V_{DD} - V_M - |V_{tp}|)^2
+\frac{1}{2} K_n (V_{LT} - V_{tn})^2 = \frac{1}{2} K_p (V_{DD} - V_{LT} - |V_{tp}|)^2
 $$
 
 Qualunque squilibrio tra $K_n$ e $K_p$ sposta la soglia di commutazione lontano dal centro:
-* se $K_n > K_p$, l'NMOS domina e $V_M$ si abbassa al di sotto di $V_{DD}/2$, riducendo il margine di rumore basso $NM_L$ e rallentando il fronte di salita rispetto a quello di discesa;
-* se $K_p > K_n$, $V_M$ si sposta verso $V_{DD}$, penalizzando $NM_H$.
+* se $K_n > K_p$, l'NMOS domina e $V_{LT}$ si abbassa al di sotto di $V_{DD}/2$, riducendo il margine di rumore basso $NM_L$ e rallentando il fronte di salita rispetto a quello di discesa;
+* se $K_p > K_n$, $V_{LT}$ si sposta verso $V_{DD}$, penalizzando $NM_H$.
 
-Nel caso in cui le soglie siano uguali in modulo ($V_{tn} = |V_{tp}|$), imporre che la soglia logica cada esattamente al centro ($V_M = V_{DD}/2$) richiede che $(V_M - V_{tn}) = (V_{DD} - V_M - |V_{tp}|)$, quindi l'uguaglianza esatta dei fattori di transconduttanza geometrici:
+Nel caso in cui le soglie siano uguali in modulo ($V_{tn} = |V_{tp}|$), imporre che la soglia logica cada esattamente al centro ($V_{LT} = V_{DD}/2$) richiede che $(V_{LT} - V_{tn}) = (V_{DD} - V_{LT} - |V_{tp}|)$, quindi l'uguaglianza esatta dei fattori di transconduttanza geometrici:
 
 $$
 K_n = K_p \iff k_n'\left(\frac{W}{L}\right)_n = k_p'\left(\frac{W}{L}\right)_p
@@ -127,13 +127,13 @@ $$
 \left(\frac{W}{L}\right)_p = \frac{\mu_n}{\mu_p} \left(\frac{W}{L}\right)_n \implies W_p \approx (2.5 \div 3.0) \times W_n
 $$
 
-Allargare il PMOS compensa la minore mobilità delle lacune nel silicio e produce tre benefici simultanei: centra la soglia logica a $V_M = V_{DD}/2$, rende uguali i margini di rumore ($NM_H = NM_L$) e bilancia le resistenze equivalenti ($R_p = R_n$), uniformando i ritardi ($t_{pHL} = t_{pLH}$).
+Allargare il PMOS compensa la minore mobilità delle lacune nel silicio e produce tre benefici simultanei: centra la soglia logica a $V_{LT} = V_{DD}/2$, rende uguali i margini di rumore ($NM_H = NM_L$) e bilancia le resistenze equivalenti ($R_p = R_n$), uniformando i ritardi ($t_{pHL} = t_{pLH}$).
 
 #### Compromesso Area e Simmetria
 
 Nella progettazione integrata reale, triplicare la larghezza di tutti i PMOS aumenta l'area occupata su silicio e incrementa la capacità d'ingresso vista dalle porte a monte. Per questo motivo, nei circuiti pratici (e negli esempi di laboratorio SPICE) si adotta spesso un **compromesso ingegneristico** con $W_p \approx 2\,W_n$: questa scelta contiene area e capacità parassite mantenendo comunque una VTC quasi centrata e margini di rumore molto ampi.
 
-Inoltre, mentre $v_{in}$ transita nella fascia $[V_{tn}, V_{DD} - |V_{tp}|]$ attorno a $V_M$, entrambi i MOSFET conducono creando un breve percorso diretto tra $V_{DD}$ e massa: il picco di corrente assorbita si verifica proprio al punto di commutazione $v_{in} = V_M$ (Regione C).
+Inoltre, mentre $v_{in}$ transita nella fascia $[V_{tn}, V_{DD} - |V_{tp}|]$ attorno a $V_{LT}$, entrambi i MOSFET conducono creando un breve percorso diretto tra $V_{DD}$ e massa: il picco di corrente assorbita si verifica proprio al punto di commutazione $v_{in} = V_{LT}$ (Regione C).
 
 <Callout type="tip" title="Vantaggi del CMOS Complementare">
 
@@ -141,36 +141,36 @@ L'architettura complementare NMOS + PMOS domina l'elettronica digitale per due p
 
 </Callout>
 
-Nel simulatore qui sotto varia il rapporto $K_n/K_p$ da $1.0$ (caso perfettamente simmetrico $W_p \approx 2.5\text{--}3\,W_n$) a $2.5$ (dimensioni identiche $W_p = W_n$, non compensato) e a $0.4$, osservando come si spostano la soglia $V_M$ e i margini di rumore $NM_L$ e $NM_H$.
+Nel simulatore qui sotto varia il rapporto $K_n/K_p$ da $1.0$ (caso perfettamente simmetrico $W_p \approx 2.5\text{--}3\,W_n$) a $2.5$ (dimensioni identiche $W_p = W_n$, non compensato) e a $0.4$, osservando come si spostano la soglia $V_{LT}$ e i margini di rumore $NM_L$ e $NM_H$.
 
 <CmosVtcExplorer client:load />
 
-<StepCheck client:load lang="it" mode="choice" prompt="Se in un Inverter CMOS scegliamo $(W/L)_p = (W/L)_n$ in un processo con $\mu_n / \mu_p \approx 2.5$, dove si sposta la soglia logica $V_M$ rispetto a $V_{DD}/2$?" options={["Resta esattamente a $V_{DD}/2$ perché le geometrie dei due transistori sono uguali", "Scende al di sotto di $V_{DD}/2$ perché l'NMOS ha una transconduttanza $K_n$ maggiore del PMOS", "Sale al di sopra di $V_{DD}/2$ perché le lacune conducono prima degli elettroni"]} correctIndex={1} explanation="Con geometrie uguali, $K_n > K_p$ per il rapporto $\mu_n / \mu_p \approx 2.5\text{--}3$: l'NMOS vince sul PMOS a parità di overdrive, abbassando la soglia di commutazione $V_M$ verso massa." />
+<StepCheck client:load lang="it" mode="choice" prompt="Se in un Inverter CMOS scegliamo $(W/L)_p = (W/L)_n$ in un processo con $\mu_n / \mu_p \approx 2.5$, dove si sposta la soglia logica $V_{LT}$ rispetto a $V_{DD}/2$?" options={["Resta esattamente a $V_{DD}/2$ perché le geometrie dei due transistori sono uguali", "Scende al di sotto di $V_{DD}/2$ perché l'NMOS ha una transconduttanza $K_n$ maggiore del PMOS", "Sale al di sopra di $V_{DD}/2$ perché le lacune conducono prima degli elettroni"]} correctIndex={1} explanation="Con geometrie uguali, $K_n > K_p$ per il rapporto $\mu_n / \mu_p \approx 2.5\text{--}3$: l'NMOS vince sul PMOS a parità di overdrive, abbassando la soglia di commutazione $V_{LT}$ verso massa." />
 
 <Divider label="3 · Esercizi" />
 
-<Exercise client:load lang="it" id="ex-19-1" title="Esercizio 19.1 — Regioni Operative e Guadagno nella Zona Centrale" level="Base" hint="Analizza in quale regione lavorano $M_n$ ed $M_p$ quando $v_{in} = V_M$ e cosa significa avere entrambi i dispositivi in saturazione.">
+<Exercise client:load lang="it" id="ex-19-1" title="Esercizio 19.1 — Regioni Operative e Guadagno nella Zona Centrale" level="Base" hint="Analizza in quale regione lavorano $M_n$ ed $M_p$ quando $v_{in} = V_{LT}$ e cosa significa avere entrambi i dispositivi in saturazione.">
 
-Durante la discussione della VTC dell'Inverter CMOS viene chiesto come evolvono gli stati dei due transistori e perché la transizione attorno a $V_M$ è quasi verticale.
+Durante la discussione della VTC dell'Inverter CMOS viene chiesto come evolvono gli stati dei due transistori e perché la transizione attorno a $V_{LT}$ è quasi verticale.
 
-<StepCheck client:load lang="it" mode="choice" prompt="Quando $v_{in}$ cresce nella Regione B ($V_{tn} < v_{in} < V_M$) e poi entra nella Regione C ($v_{in} = V_M$), quale cambiamento di stato avviene?" options={["$M_n$ passa da interdetto a triodo mentre $M_p$ resta interdetto", "$M_p$ esce dal triodo ed entra in saturazione mentre $M_n$ resta in saturazione", "$M_n$ esce dalla saturazione ed entra in triodo mentre $M_p$ resta in triodo"]} correctIndex={1} explanation="Nella Regione B $M_n$ è già in saturazione e $M_p$ è in triodo; avvicinandosi a $V_M$, $v_{out}$ scende abbastanza da far crescere $v_{SDp} = V_{DD} - v_{out}$ oltre l'overdrive di $M_p$, portando anche $M_p$ in saturazione." />
+<StepCheck client:load lang="it" mode="choice" prompt="Quando $v_{in}$ cresce nella Regione B ($V_{tn} < v_{in} < V_{LT}$) e poi entra nella Regione C ($v_{in} = V_{LT}$), quale cambiamento di stato avviene?" options={["$M_n$ passa da interdetto a triodo mentre $M_p$ resta interdetto", "$M_p$ esce dal triodo ed entra in saturazione mentre $M_n$ resta in saturazione", "$M_n$ esce dalla saturazione ed entra in triodo mentre $M_p$ resta in triodo"]} correctIndex={1} explanation="Nella Regione B $M_n$ è già in saturazione e $M_p$ è in triodo; avvicinandosi a $V_{LT}$, $v_{out}$ scende abbastanza da far crescere $v_{SDp} = V_{DD} - v_{out}$ oltre l'overdrive di $M_p$, portando anche $M_p$ in saturazione." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
 
 Partendo da $v_{in} < V_{tn}$ (Regione A), $M_n$ è spento e $M_p$ è in triodo a corrente nulla, tenendo $v_{out} = V_{DD}$. Superata $V_{tn}$ (Regione B), $M_n$ si accende direttamente in **saturazione** perché $v_{DSn} = v_{out}$ è alta, mentre $M_p$ resta in **triodo** con piccola caduta $v_{SDp}$.
 
-Quando $v_{in}$ raggiunge la zona centrale attorno a $V_M$ (Regione C), la tensione d'uscita è scesa a sufficienza perché valga $v_{SDp} > v_{SGp} - |V_{tp}|$ pur restando $v_{DSn} > v_{GSn} - V_{tn}$: **entrambi i MOSFET si trovano in saturazione**. Poiché in saturazione ciascun MOSFET ha un'elevata resistenza differenziale d'uscita $r_o$, il circuito si comporta come uno stadio amplificatore invertente ad alto guadagno ($A_v = -(g_{mn} + g_{mp})(r_{on} \parallel r_{op})$). Questa pendenza elevata rende la fascia di incertezza $[V_{IL}, V_{IH}]$ molto stretta e garantisce ampi margini di rumore. Oltre $V_M$, i ruoli si invertono: $M_n$ passa in triodo (Regione D) fino allo spegnimento di $M_p$ (Regione E).
+Quando $v_{in}$ raggiunge la zona centrale attorno a $V_{LT}$ (Regione C), la tensione d'uscita è scesa a sufficienza perché valga $v_{SDp} > v_{SGp} - |V_{tp}|$ pur restando $v_{DSn} > v_{GSn} - V_{tn}$: **entrambi i MOSFET si trovano in saturazione**. Poiché in saturazione ciascun MOSFET ha un'elevata resistenza differenziale d'uscita $r_o$, il circuito si comporta come uno stadio amplificatore invertente ad alto guadagno ($A_v = -(g_{mn} + g_{mp})(r_{on} \parallel r_{op})$). Questa pendenza elevata rende la fascia di incertezza $[V_{IL}, V_{IH}]$ molto stretta e garantisce ampi margini di rumore. Oltre $V_{LT}$, i ruoli si invertono: $M_n$ passa in triodo (Regione D) fino allo spegnimento di $M_p$ (Regione E).
 
 </details>
 
 </Exercise>
 
-<Exercise client:load lang="it" id="ex-19-2" title="Esercizio 19.2 — Effetto della Mobilità su V_M e Simmetria" level="Intermedio" hint="Collega il rapporto $\mu_n / \mu_p$ ai fattori $K_n, K_p$, al parametro $r = \sqrt{K_n/K_p}$ e alle resistenze equivalenti RC.">
+<Exercise client:load lang="it" id="ex-19-2" title="Esercizio 19.2 — Effetto della Mobilità su V_{LT} e Simmetria" level="Intermedio" hint="Collega il rapporto $\mu_n / \mu_p$ ai fattori $K_n, K_p$, al parametro $r = \sqrt{K_n/K_p}$ e alle resistenze equivalenti RC.">
 
 Un progettista disegna un Inverter CMOS scegliendo per errore dimensioni identiche per entrambi i transistori: $(W/L)_p = (W/L)_n$ in un processo con $\mu_n / \mu_p = 2.5$ e $V_{tn} = |V_{tp}|$.
 
-<StepCheck client:load lang="it" mode="choice" prompt="Quali conseguenze produce la scelta $(W/L)_p = (W/L)_n$ sulle prestazioni statiche e dinamiche dell'Inverter?" options={["Sposta $V_M$ verso massa ($V_M < V_{DD}/2$), riduce $NM_L$ e rende il fronte di salita $t_{pLH}$ più lento di $t_{pHL}$", "Sposta $V_M$ verso $V_{DD}$ ($V_M > V_{DD}/2$), riduce $NM_H$ e accelera la salita $t_{pLH}$", "Mantiene $V_M = V_{DD}/2$ ma raddoppia la corrente di picco $I_{peak}$"]} correctIndex={0} explanation="Poiché $\mu_n > \mu_p$, dimensioni uguali danno $K_n = 2.5 K_p$ ($r > 1$): l'NMOS domina sul PMOS, abbassando $V_M$ (penalizzando $NM_L$) e rendendo $R_p > R_n$ (rallentando $t_{pLH}$)." />
+<StepCheck client:load lang="it" mode="choice" prompt="Quali conseguenze produce la scelta $(W/L)_p = (W/L)_n$ sulle prestazioni statiche e dinamiche dell'Inverter?" options={["Sposta $V_{LT}$ verso massa ($V_{LT} < V_{DD}/2$), riduce $NM_L$ e rende il fronte di salita $t_{pLH}$ più lento di $t_{pHL}$", "Sposta $V_{LT}$ verso $V_{DD}$ ($V_{LT} > V_{DD}/2$), riduce $NM_H$ e accelera la salita $t_{pLH}$", "Mantiene $V_{LT} = V_{DD}/2$ ma raddoppia la corrente di picco $I_{peak}$"]} correctIndex={0} explanation="Poiché $\mu_n > \mu_p$, dimensioni uguali danno $K_n = 2.5 K_p$ ($r > 1$): l'NMOS domina sul PMOS, abbassando $V_{LT}$ (penalizzando $NM_L$) e rendendo $R_p > R_n$ (rallentando $t_{pLH}$)." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
@@ -178,7 +178,7 @@ Un progettista disegna un Inverter CMOS scegliendo per errore dimensioni identic
 Il fattore di transconduttanza geometrico vale $K = \mu C_{ox}'' (W/L)$. Poiché nel silicio la mobilità degli elettroni è circa $2.5\text{--}3$ volte superiore a quella delle lacune, scegliendo $(W/L)_p = (W/L)_n$ l'NMOS risulta molto più forte del PMOS ($K_n > K_p$).
 
 Questo squilibrio ha due conseguenze negative:
-1. **Sul piano statico:** per bilanciare $i_{Dn} = i_{Dp}$ in Regione C, l'NMOS ha bisogno di un overdrive $(V_M - V_{tn})$ minore di quello del PMOS $(V_{DD} - V_M - |V_{tp}|)$, abbassando $V_M$ sotto $V_{DD}/2$ e riducendo il margine di rumore basso $NM_L$.
+1. **Sul piano statico:** per bilanciare $i_{Dn} = i_{Dp}$ in Regione C, l'NMOS ha bisogno di un overdrive $(V_{LT} - V_{tn})$ minore di quello del PMOS $(V_{DD} - V_{LT} - |V_{tp}|)$, abbassando $V_{LT}$ sotto $V_{DD}/2$ e riducendo il margine di rumore basso $NM_L$.
 2. **Sul piano dinamico:** la resistenza equivalente di carica $R_p = [K_p(V_{DD} - |V_{tp}|)]^{-1}$ diventa $2.5\text{--}3$ volte maggiore di $R_n$, per cui il ritardo basso-alto $t_{pLH}$ è molto più lento di $t_{pHL}$.
 
 Per ripristinare la simmetria ideale ($K_n = K_p$) si allarga il PMOS secondo $(W/L)_p = (\mu_n/\mu_p)(W/L)_n$, adottando spesso nella pratica integrata $W_p \approx 2\,W_n$ per ridurre area e capacità.
@@ -191,7 +191,7 @@ Per ripristinare la simmetria ideale ($K_n = K_p$) si allarga il PMOS secondo $(
 
 Durante l'esame orale viene richiesto di tracciare sulla VTC di un Inverter CMOS con $V_{DD} = 3.3\,\text{V}$ e $V_{tn} = |V_{tp}| = 0.7\,\text{V}$ le due rette che separano il triodo dalla saturazione per $M_n$ e $M_p$.
 
-<StepCheck client:load lang="it" mode="choice" prompt="Quali sono le equazioni delle due rette di confine nel piano $(v_{in}, v_{out})$ e in quale punto scorre la massima corrente tra $V_{DD}$ e massa?" options={["$v_{out} = v_{in} + |V_{tp}|$ (confine PMOS) e $v_{out} = v_{in} - V_{tn}$ (confine NMOS); picco di corrente in $v_{in} = V_M$ (Regione C)", "$v_{out} = V_{DD} - v_{in}$ per entrambi i transistori; picco di corrente a $v_{in} = 0\\,\\text{V}$", "$v_{out} = v_{in} - |V_{tp}|$ per il PMOS e $v_{out} = v_{in} + V_{tn}$ per l'NMOS"]} correctIndex={0} explanation="Per il PMOS $v_{SDp} \ge v_{SGp} - |V_{tp}| \iff v_{out} \le v_{in} + |V_{tp}|$; per l'NMOS $v_{DSn} \ge v_{GSn} - V_{tn} \iff v_{out} \ge v_{in} - V_{tn}$. Nella fascia centrale (Regione C) entrambi sono in saturazione e la corrente tra $V_{DD}$ e massa tocca il picco a $v_{in} = V_M$." />
+<StepCheck client:load lang="it" mode="choice" prompt="Quali sono le equazioni delle due rette di confine nel piano $(v_{in}, v_{out})$ e in quale punto scorre la massima corrente tra $V_{DD}$ e massa?" options={["$v_{out} = v_{in} + |V_{tp}|$ (confine PMOS) e $v_{out} = v_{in} - V_{tn}$ (confine NMOS); picco di corrente in $v_{in} = V_{LT}$ (Regione C)", "$v_{out} = V_{DD} - v_{in}$ per entrambi i transistori; picco di corrente a $v_{in} = 0\\,\\text{V}$", "$v_{out} = v_{in} - |V_{tp}|$ per il PMOS e $v_{out} = v_{in} + V_{tn}$ per l'NMOS"]} correctIndex={0} explanation="Per il PMOS $v_{SDp} \ge v_{SGp} - |V_{tp}| \iff v_{out} \le v_{in} + |V_{tp}|$; per l'NMOS $v_{DSn} \ge v_{GSn} - V_{tn} \iff v_{out} \ge v_{in} - V_{tn}$. Nella fascia centrale (Regione C) entrambi sono in saturazione e la corrente tra $V_{DD}$ e massa tocca il picco a $v_{in} = V_{LT}$." />
 
 <details className="dc-solution">
 <summary>Mostra Risposta Orale Modello</summary>
@@ -199,7 +199,7 @@ Durante l'esame orale viene richiesto di tracciare sulla VTC di un Inverter CMOS
 1. **Rette di confine sulla VTC:**
    * **NMOS in saturazione** se $v_{DSn} \ge v_{GSn} - V_{tn} \iff v_{out} \ge v_{in} - V_{tn}$ (regione **al di sopra** della retta $v_{out} = v_{in} - 0.7\,\text{V}$).
    * **PMOS in saturazione** se $v_{SDp} \ge v_{SGp} - |V_{tp}| \iff V_{DD} - v_{out} \ge V_{DD} - v_{in} - |V_{tp}| \iff v_{out} \le v_{in} + |V_{tp}|$ (regione **al di sotto** della retta $v_{out} = v_{in} + 0.7\,\text{V}$).
-2. **Picco di corrente tra $V_{DD}$ e massa:** agli estremi ($0\,\text{V}$ e $V_{DD}$) uno dei due transistori è interdetto ($i_D = 0$). Nella fascia compresa tra le due rette (Regione C attorno a $v_{in} = V_M$) entrambi i MOSFET sono in saturazione e conducono simultaneamente, dando il picco massimo di corrente in $v_{in} = V_M$.
+2. **Picco di corrente tra $V_{DD}$ e massa:** agli estremi ($0\,\text{V}$ e $V_{DD}$) uno dei due transistori è interdetto ($i_D = 0$). Nella fascia compresa tra le due rette (Regione C attorno a $v_{in} = V_{LT}$) entrambi i MOSFET sono in saturazione e conducono simultaneamente, dando il picco massimo di corrente in $v_{in} = V_{LT}$.
 
 </details>
 

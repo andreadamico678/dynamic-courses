@@ -105,6 +105,7 @@ export default function DrillActiveCard({
             keyPoints={step.question.keyPoints}
             chapterLink={step.chapterLink}
             chapterLabel={step.chapterLabel}
+            diagrams={step.diagrams}
           />
           <GradeButtons grade={step.grade} onGrade={onGrade} />
         </div>

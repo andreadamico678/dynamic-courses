@@ -18,9 +18,16 @@ function bachelorSidebarItems(slug, course) {
     label: item.label,
     link: scope === 'all' ? `/${slug}/${item.path}` : `/${item.path}`,
   }));
+  const examLink = course.examPapers
+    ? [{
+        label: course.examPapers.label,
+        link: scope === 'all' ? `/${slug}/exam-papers/` : '/exam-papers/',
+      }]
+    : [];
   return [
     { label: course.prefaceLabel, link: scope === 'all' ? `/${slug}/` : '/' },
     ...extra,
+    ...examLink,
     ...course.parts.map((part) => ({
       label: part.label,
       collapsed: part.collapsed,

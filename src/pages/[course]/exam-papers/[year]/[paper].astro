@@ -1,0 +1,38 @@
+---
+import { getCollection } from 'astro:content';
+import ExamPaperViewPage from '../../../../components/ExamPaperViewPage.astro';
+import { getExamEnabledCourses, parseExamPaper, sortExamPapers } from '../../../../lib/examPapers.mjs';
+
+export async function getStaticPaths() {
+  const scope = process.env.COURSE_SCOPE || 'all';
+  if (scope !== 'all') return [];
+  const enabled = getExamEnabledCourses('all');
+  if (enabled.length === 0) return [];
+
+  const rawEntries = await getCollection('examPapers');
+  const allParsed = rawEntries
+    .map((entry) => parseExamPaper(entry, 'all'))
+    .filter(Boolean);
+
+  const routes = [];
+  for (const { slug } of enabled) {
+    const papers = sortExamPapers(allParsed.filter((p) => p.courseSlug === slug));
+    for (let idx = 0; idx < papers.length; idx++) {
+      const paper = papers[idx];
+      routes.push({
+        params: { course: slug, year: paper.year, paper: paper.paperSlug },
+        props: {
+          paper,
+          prev: idx > 0 ? { title: papers[idx - 1].title, href: papers[idx - 1].href } : null,
+          next: idx + 1 < papers.length ? { title: papers[idx + 1].title, href: papers[idx + 1].href } : null,
+        },
+      });
+    }
+  }
+  return routes;
+}
+
+const { paper, prev, next } = Astro.props;
+---
+
+<ExamPaperViewPage paper={paper} prev={prev} next={next} />
