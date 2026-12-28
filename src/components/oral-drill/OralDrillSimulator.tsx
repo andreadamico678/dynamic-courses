@@ -59,9 +59,7 @@ export default function OralDrillSimulator() {
   };
 
   const retryWeakSteps = () => {
-    const weak = steps.filter(
-      (s) => s.grade === 'review' || s.grade === 'partial',
-    );
+    const weak = steps.filter((s) => s.grade === 'fail');
     if (weak.length === 0) return;
     setSteps(
       weak.map((s, idx) => ({

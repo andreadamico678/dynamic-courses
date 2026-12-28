@@ -16,32 +16,29 @@ export default function DrillReviewPanel({
   onStartNew,
 }: DrillReviewPanelProps) {
   const summary = useMemo(() => {
-    let solid = 0;
-    let partial = 0;
-    let review = 0;
+    let pass = 0;
+    let fail = 0;
     for (const s of steps) {
-      if (s.grade === 'solid') solid++;
-      else if (s.grade === 'partial') partial++;
-      else if (s.grade === 'review') review++;
+      if (s.grade === 'pass') pass++;
+      else if (s.grade === 'fail') fail++;
     }
-    return { solid, partial, review };
+    return { pass, fail };
   }, [steps]);
 
-  const weakCount = summary.partial + summary.review;
+  const failCount = summary.fail;
 
   return (
     <div className="dc-oral-review not-content">
       <div className="dc-step-box dc-oral-review-header">
         <span className="dc-oral-muted">
-          Solide <strong>{summary.solid}</strong> · Parziali{' '}
-          <strong>{summary.partial}</strong> · Da ripassare{' '}
-          <strong>{summary.review}</strong>
+          Superate <strong>{summary.pass}</strong> · Non superate{' '}
+          <strong>{summary.fail}</strong>
         </span>
 
         <div className="dc-btn-group">
-          {weakCount > 0 && (
+          {failCount > 0 && (
             <button type="button" className="dc-btn" onClick={onRetryWeak}>
-              Ripeti ({weakCount})
+              Ripeti ({failCount})
             </button>
           )}
           <button

@@ -17,6 +17,9 @@ export default function KeyPointsBox({
 }: KeyPointsBoxProps) {
   return (
     <div className="dc-oral-compare-col">
+      <div className="dc-oral-kw-legend">
+        Punti chiave · <mark className="dc-oral-kw">evidenziato</mark> = indispensabile per considerarla superata
+      </div>
       <ul className="dc-oral-keypoints">
         {keyPoints.map((kp, idx) => (
           <li key={idx}>

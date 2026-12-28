@@ -7,7 +7,7 @@ export type OralPartId =
   | 'stadi';
 
 export type ScopeSelection = OralPartId | 'all';
-export type SelfGrade = 'solid' | 'partial' | 'review';
+export type SelfGrade = 'pass' | 'fail';
 export type DrillPhase = 'setup' | 'drilling' | 'review';
 
 export type QuestionAngle =

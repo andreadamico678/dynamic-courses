@@ -7,9 +7,8 @@ interface GradeButtonsProps {
 }
 
 const GRADE_OPTIONS: Array<{ value: SelfGrade; label: string }> = [
-  { value: 'solid', label: 'Solida' },
-  { value: 'partial', label: 'Parziale' },
-  { value: 'review', label: 'Da ripassare' },
+  { value: 'pass', label: 'Superata' },
+  { value: 'fail', label: 'Non superata' },
 ];
 
 export default function GradeButtons({ grade, onGrade }: GradeButtonsProps) {

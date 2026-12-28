@@ -17,10 +17,10 @@ export const DIODI_NODES: OralTopicNode[] = [
         angle: 'Domanda Principale',
         hint: 'Diffusione iniziale → ioni scoperti → campo elettrico di deriva che bilancia la diffusione → equazione di Shockley.',
         keyPoints: [
-          'Al contatto tra zona $P$ e zona $N$, il gradiente di concentrazione provoca diffusione di lacune verso $N$ ed elettroni verso $P$, lasciando scoperti ioni fissi ($N_A^-$ in $P$, $N_D^+$ in $N$).',
-          'La carica spaziale genera un campo elettrico che si oppone alla diffusione fino all’equilibrio ($J_{\\text{diff}} + J_{\\text{drift}} = 0$), fissando la barriera $\\phi_j = V_T \\ln(N_A N_D / n_i^2) \\approx 0.7\\text{--}0.8\\,\\text{V}$.',
-          'In polarizzazione diretta ($v_D > 0$) la barriera si abbassa a $\\phi_j - v_D$ e prevale la diffusione; in inversa ($v_D < 0$) la barriera sale a $\\phi_j + |v_D|$ e scorre solo $-I_S$.',
-          'Equazione della corrente nel diodo: $i_D = I_S\\left(e^{v_D / (\\eta V_T)} - 1\\right)$, con $V_T = kT/q \\approx 25\\text{--}26\\,\\text{mV}$ a $300\\,\\text{K}$.',
+          'Al contatto $P$–$N$, la ==diffusione== di lacune verso $N$ ed elettroni verso $P$ lascia scoperti ==ioni fissi== ($N_A^-$ in $P$, $N_D^+$ in $N$) formando la ==regione di svuotamento (SCR)==.',
+          'La carica spaziale crea un ==campo elettrico== di deriva che ==bilancia la diffusione== ($J_{\\text{diff}} + J_{\\text{drift}} = 0$), fissando ==$\\phi_j = V_T \\ln(N_A N_D / n_i^2)$== ($\\approx 0.7\\text{--}0.8\\,\\text{V}$).',
+          'In ==diretta ($v_D > 0$)== la barriera si abbassa a ==$\\phi_j - v_D$== e prevale la diffusione; in ==inversa ($v_D < 0$)== sale a ==$\\phi_j + |v_D|$== e scorre solo ==$-I_S$==.',
+          'Equazione di Shockley: ==$i_D = I_S\\left(e^{v_D / (\\eta V_T)} - 1\\right)$==, con ==$V_T = kT/q \\approx 26\\,\\text{mV}$== a $300\\,\\text{K}$.',
         ],
       },
       {
@@ -29,10 +29,10 @@ export const DIODI_NODES: OralTopicNode[] = [
         angle: 'Domanda Principale',
         hint: 'Tre zone: diretta esponenziale ($\\sim 0.7\\,\\text{V}$), inversa ($-I_S$), breakdown ($-V_Z$).',
         keyPoints: [
-          'Regione diretta ($v_D > 0$): crescita esponenziale, conduzione apprezzabile attorno a $0.6\\text{--}0.7\\,\\text{V}$ ($\\Delta v_D \\approx 60\\,\\text{mV}$ per decade di corrente con $\\eta = 1$).',
-          'Regione inversa ($-V_Z < v_D < 0$): corrente quasi nulla e costante pari a $-I_S$ (dovuta ai portatori minoritari).',
-          'Regione di breakdown ($v_D \\le -V_Z$): brusco aumento della corrente inversa a tensione quasi costante.',
-          'Effetto della temperatura: a corrente costante $v_D$ diminuisce di circa $-2\\,\\text{mV}/^\\circ\\text{C}$ (perché $I_S \\propto n_i^2$ cresce fortemente con $T$).',
+          '**Diretta ($v_D > 0$):** ==crescita esponenziale==, conduzione attorno a ==$0.6\\text{--}0.7\\,\\text{V}$== (==$60\\,\\text{mV}$ per decade== con $\\eta = 1$).',
+          '**Inversa ($-V_Z < v_D < 0$):** corrente quasi nulla pari a ==$-I_S$== (dovuta ai ==portatori minoritari==).',
+          '**Breakdown ($v_D \\le -V_Z$):** ==brusco aumento della corrente inversa== a tensione quasi costante.',
+          '**Temperatura:** a corrente costante ==$v_D$ scende di $-2\\,\\text{mV}/^\\circ\\text{C}$== perché ==$I_S \\propto n_i^2$ cresce fortemente con $T$==.',
         ],
       },
     ],
@@ -43,8 +43,8 @@ export const DIODI_NODES: OralTopicNode[] = [
         angle: 'Confronto',
         hint: 'Effetto tunnel quantistico (giunzioni molto drogate, $< 5\\text{--}6\\,\\text{V}$) vs moltiplicazione per urto ($> 5\\text{--}6\\,\\text{V}$).',
         keyPoints: [
-          '**Effetto Zener ($V_Z < 5.6\\,\\text{V}$):** in giunzioni fortemente drogate la zona svuotata è strettissima e l’intenso campo elettrico estrae elettroni per effetto tunnel diretto dai legami covalenti (coefficiente di temperatura negativo).',
-          '**Effetto Valanga ($V_Z > 5.6\\,\\text{V}$):** in giunzioni meno drogate i portatori accelerati dal campo acquistano energia sufficiente a generare nuove coppie per urto a cascata (coefficiente di temperatura positivo).',
+          '**Effetto Zener (==$V_Z < 5.6\\,\\text{V}$==):** giunzioni ==fortemente drogate==, il campo intenso promuove elettroni per ==effetto tunnel quantistico== (==coefficiente termico negativo==).',
+          '**Effetto Valanga (==$V_Z > 5.6\\,\\text{V}$==):** giunzioni ==meno drogate==, i portatori accelerati generano nuove coppie per ==moltiplicazione per urto== a cascata (==coefficiente termico positivo==).',
         ],
       },
       {
@@ -53,8 +53,8 @@ export const DIODI_NODES: OralTopicNode[] = [
         angle: 'Meccanismo',
         hint: 'Capacità di giunzione $C_j$ (inversa) vs capacità di diffusione $C_D$ (diretta).',
         keyPoints: [
-          '**Capacità di giunzione (o transizione) $C_j$:** domina in **polarizzazione inversa**; modellizza la variazione della carica spaziale nella zona svuotata al variare di $v_R$, e diminuisce al crescere di $v_R$ perché la zona svuotata si allarga.',
-          '**Capacità di diffusione $C_D$:** domina in **polarizzazione diretta**; è legata alla carica di portatori minoritari iniettati e accumulati nelle zone neutre ed è proporzionale alla corrente diretta $I_D$ ($C_D = \\tau_T I_D / V_T$).',
+          '**Capacità di giunzione ==$C_j$==:** domina in ==polarizzazione inversa==; dipende dalla ==carica spaziale nella zona svuotata== e ==diminuisce al crescere di $v_R$== (SCR più larga).',
+          '**Capacità di diffusione ==$C_D$==:** domina in ==polarizzazione diretta==; dovuta ai ==portatori minoritari accumulati== nelle zone neutre ed è ==proporzionale a $I_D$== ($C_D = \\tau_T I_D / V_T$).',
         ],
       },
       {
@@ -63,9 +63,9 @@ export const DIODI_NODES: OralTopicNode[] = [
         angle: 'Confronto',
         hint: 'Giunzione metallo–semiconduttore, dispositivo a soli portatori maggioritari.',
         keyPoints: [
-          'Il diodo Schottky è una giunzione **metallo–semiconduttore** (es. metallo su Si di tipo $N$).',
-          'Conduce tramite **soli portatori maggioritari**: non c’è iniezione/accumulo di portatori minoritari in polarizzazione diretta.',
-          'Di conseguenza la capacità di diffusione e il tempo di recupero inverso sono praticamente nulli (commutazione rapidissima) e la tensione di soglia diretta è più bassa ($\\approx 0.2\\text{--}0.4\\,\\text{V}$).',
+          'Giunzione ==metallo–semiconduttore== (es. metallo su Si di tipo $N$).',
+          'Conduce con ==soli portatori maggioritari==: ==nessun accumulo di minoritari== in conduzione diretta.',
+          'Quindi ==$C_D$ e tempo di recupero inverso trascurabili== (commutazione rapidissima) e ==tensione di soglia più bassa ($0.3\\text{--}0.4\\,\\text{V}$)==.',
         ],
       },
     ],
@@ -85,9 +85,9 @@ export const DIODI_NODES: OralTopicNode[] = [
         angle: 'Domanda Principale',
         hint: 'Intersezione retta di carico/curva $I/V$; metodo delle ipotesi ON/OFF; derivata della Shockley in $Q$ per $r_d$.',
         keyPoints: [
-          '**Retta di carico:** si riduce la rete lineare vista dal diodo all’equivalente di Thévenin ($V_{TH}, R_{TH}$) e si interseca $i_D = (V_{TH} - v_D)/R_{TH}$ con la caratteristica del diodo per trovare $Q(V_{DQ}, I_{DQ})$.',
-          '**Modello del diodo ideale / CVD:** si ipotizza lo stato ON (corto circuito o batteria $V_{on} \\approx 0.7\\,\\text{V}$) o OFF (circuito aperto), si risolve il circuito e si verifica sempre $i_D > 0$ per i diodi ON e $v_D < V_{on}$ per i diodi OFF.',
-          '**Modello di piccolo segnale:** per piccole variazioni $|v_d| \\ll \\eta V_T$ attorno a $Q$, si linearizza la curva tangente ottenendo la resistenza differenziale $r_d = \\left(\\frac{di_D}{dv_D}\\right)^{-1}_Q = \\frac{\\eta V_T}{I_{DQ}}$ (conduttanza $g_d = 1/r_d$).',
+          '**Retta di carico:** si riduce la rete lineare a Thévenin ($V_{TH}, R_{TH}$) e si ==interseca $i_D = (V_{TH} - v_D)/R_{TH}$ con la curva $I/V$== per trovare ==$Q(V_{DQ}, I_{DQ})$==.',
+          '**Modello ideale / CVD:** si ==ipotizza ON/OFF== (corto o batteria ==$V_{on} \\approx 0.7\\,\\text{V}$== vs circuito aperto) e si ==verifica $i_D > 0$ (ON)== e ==$v_D < V_{on}$ (OFF)==.',
+          '**Piccolo segnale:** per ==$|v_d| \\ll \\eta V_T$== attorno a $Q$, si linearizza sulla tangente ottenendo ==$r_d = \\left(\\frac{di_D}{dv_D}\\right)^{-1}_Q = \\frac{\\eta V_T}{I_{DQ}}$==.',
         ],
       },
     ],
@@ -98,8 +98,8 @@ export const DIODI_NODES: OralTopicNode[] = [
         angle: 'What-If',
         hint: '$r_d = \\eta V_T / I_{DQ}$ e condizione $|v_d| \\ll 2\\eta V_T$.',
         keyPoints: [
-          'Raddoppiando $I_{DQ}$, la resistenza $r_d = \\eta V_T / I_{DQ}$ si **dimezza** (la pendenza della curva esponenziale aumenta).',
-          'L’approssimazione lineare vale solo se l’ampiezza del segnale ai capi del diodo soddisfa $|v_d| \\ll 2\\eta V_T$ (tipicamente $< 5\\text{--}10\\,\\text{mV}$); altrimenti subentra distorsione non lineare.',
+          'Raddoppiando $I_{DQ}$, ==$r_d = \\eta V_T / I_{DQ}$ si dimezza== (pendenza doppia sulla curva esponenziale).',
+          'Vale solo per ==$|v_d| \\ll 2\\eta V_T$== (tipicamente $< 5\\text{--}10\\,\\text{mV}$); oltre compare ==distorsione non lineare==.',
         ],
       },
       {
@@ -108,8 +108,8 @@ export const DIODI_NODES: OralTopicNode[] = [
         angle: 'Meccanismo',
         hint: 'Prima che il diodo si blocchi occorre estrarre la carica minoritaria accumulata ($i_R = -V_R/R$).',
         keyPoints: [
-          'Durante la conduzione diretta si accumula carica minoritaria ai bordi della giunzione.',
-          'Invertendo bruscamente la tensione applicata, finché tale carica non viene estratta scorre una corrente inversa quasi costante $I_R$ e la tensione sul diodo resta bloccata attorno a $+0.7\\,\\text{V}$ per la durata $\\tau_s$ (*storage time*).',
+          'In conduzione diretta si accumula ==carica minoritaria== ai bordi della giunzione.',
+          'Invertendo la tensione, finché tale carica non viene estratta scorre una ==corrente inversa costante== e il diodo resta bloccato attorno a $+0.7\\,\\text{V}$ per il ==tempo di immagazzinamento $\\tau_s$==.',
         ],
       },
     ],
@@ -129,9 +129,9 @@ export const DIODI_NODES: OralTopicNode[] = [
         angle: 'Domanda Principale',
         hint: 'Confronta caduta diretta ($V_{on}$ vs $2V_{on}$), frequenza di ricarica ($f$ vs $2f$), $V_r$ e PIV.',
         keyPoints: [
-          '**Singola semionda + $C$:** $V_{dc} = V_p - V_{on}$; il condensatore si scarica per quasi tutto il periodo $T = 1/f$, dando $V_r \\approx \\frac{I_{dc}}{f C}$; nella semionda negativa il catodo resta a $+V_{dc}$ mentre l’anodo va a $-V_p$, quindi $\\text{PIV} \\approx 2V_p$.',
-          '**Doppia semionda a presa centrale + $C$:** $2$ diodi + trasformatore a doppio secondario; $V_{dc} = V_p - V_{on}$; ricarica a $2f$ quindi $V_r \\approx \\frac{I_{dc}}{2fC}$, ma $\\text{PIV} \\approx 2V_p$.',
-          '**Doppia semionda a ponte di Graetz + $C$:** $4$ diodi, trasformatore standard; conducono $2$ diodi per volta ($V_{dc} = V_p - 2V_{on}$), ripple dimezzato $V_r \\approx \\frac{I_{dc}}{2fC}$ e $\\text{PIV} \\approx V_p$ (dimezzata).',
+          '**Singola semionda + $C$:** $V_{dc} = V_p - V_{on}$; scarica per quasi tutto $T$ $\\implies$ ==$V_r \\approx \\frac{I_{dc}}{f C}$==; ==$\\text{PIV} \\approx 2V_p$== (catodo a $+V_p$, anodo a $-V_p$).',
+          '**Presa centrale + $C$:** $2$ diodi + ==trasformatore a doppio secondario==; $V_{dc} = V_p - V_{on}$; ricarica a $2f$ $\\implies$ ==$V_r \\approx \\frac{I_{dc}}{2fC}$==, ma ==$\\text{PIV} \\approx 2V_p$==.',
+          '**Ponte di Graetz + $C$:** $4$ diodi, ==$2$ in conduzione per semionda== (==$V_{dc} = V_p - 2V_{on}$==), ==$V_r \\approx \\frac{I_{dc}}{2fC}$== e ==$\\text{PIV} \\approx V_p$== (dimezzata).',
         ],
       },
     ],
@@ -140,10 +140,10 @@ export const DIODI_NODES: OralTopicNode[] = [
         id: 'dio-rad-f1',
         prompt: 'In un raddrizzatore con grande condensatore di filtro $C$, perché la corrente di picco nei diodi è molto più grande della corrente media $I_{dc}$ sul carico?',
         angle: 'Meccanismo',
-        hint: 'Pensa all’angolo di conduzione $\\theta_c$ vicino al picco della sinusoide.',
+        hint: 'Pensa al brevissimo intervallo di conduzione vicino al picco della sinusoide.',
         keyPoints: [
-          'Il diodo conduce solo nel brevissimo intervallo $\\Delta T$ (angolo $\\theta_c$) in cui la sinusoide supera la tensione del condensatore.',
-          'Poiché la carica reintegrata in $\\Delta T$ deve eguagliare tutta la carica ceduta al carico nell’intero periodo $T$ (o $T/2$), la corrente di picco risulta $I_P \\gg I_{dc}$.',
+          'Il diodo conduce solo nel ==brevissimo intervallo== vicino al picco in cui ==$v_s > v_C$==.',
+          'Dovendo reintegrare in quel breve impulso ==tutta la carica ceduta al carico== nell’intero periodo (o semiperiodo), si ha ==$I_P \\gg I_{dc}$==.',
         ],
       },
       {
@@ -152,8 +152,8 @@ export const DIODI_NODES: OralTopicNode[] = [
         angle: 'Trappola',
         hint: 'Senza $C$, il catodo scende a $0\\,\\text{V}$ durante la semionda negativa.',
         keyPoints: [
-          'Con solo carico resistivo $R_L$, nella semionda negativa $v_o = 0$, quindi ai capi del diodo cade solo $\\text{PIV} = V_p$.',
-          'Aggiungendo il condensatore $C$, il catodo rimane carico a $+V_{dc} \\approx V_p$, raddoppiando lo stress inverso a $\\text{PIV} \\approx 2V_p$.',
+          'Con solo carico resistivo $R_L$, nella semionda negativa $v_o = 0$, quindi ==$\\text{PIV} = V_p$==.',
+          'Con il condensatore $C$, il ==catodo resta carico a $+V_p$==, raddoppiando lo stress inverso a ==$\\text{PIV} \\approx 2V_p$==.',
         ],
       },
     ],
@@ -173,10 +173,10 @@ export const DIODI_NODES: OralTopicNode[] = [
         angle: 'Domanda Principale',
         hint: 'Zener in parallelo al carico ($V_Z = V_{Z0} + r_z I_Z$); partitore di corrente su $R_{\\text{serie}}$ e spegnimento sotto $R_{L,\\min}$.',
         keyPoints: [
-          'Lo Zener è collegato in polarizzazione inversa in parallelo al carico $R_L$, alimentato da $V_S$ tramite $R_{\\text{serie}}$; in breakdown si modella con $V_{Z0}$ in serie a una bassa resistenza incrementale $r_z$.',
-          'KCL al nodo di uscita: $I_{\\text{serie}} = (V_S - V_Z)/R_{\\text{serie}} = I_Z + I_L$: lo Zener assorbe le variazioni di corrente mantenendo quasi costante $V_o \\approx V_Z$.',
-          'Limite di carico minimo $R_{L,\\min}$: se $R_L$ scende troppo, il carico assorbe tutta la corrente di $R_{\\text{serie}}$, facendo scendere $I_Z \\to 0$ e portando lo Zener fuori dalla regolazione.',
-          'Regolazione di linea $\\frac{\\Delta V_o}{\\Delta V_S} \\approx \\frac{r_z}{R_{\\text{serie}} + r_z}$ e regolazione di carico $\\frac{\\Delta V_o}{\\Delta I_L} \\approx -r_z$.',
+          'Zener in ==polarizzazione inversa in parallelo al carico $R_L$== tramite $R_{\\text{serie}}$; modello in breakdown: ==$V_Z = V_{Z0} + r_z I_Z$==.',
+          'KCL al nodo d’uscita: ==$I_{\\text{serie}} = \\frac{V_S - V_Z}{R_{\\text{serie}}} = I_Z + I_L$==: lo Zener assorbe le variazioni di corrente mantenendo ==$V_o \\approx V_Z$==.',
+          '==Carico minimo $R_{L,\\min}$==: se $R_L$ scende troppo, il carico assorbe tutta la corrente e ==$I_Z \\to 0$==, facendo ==uscire lo Zener dalla regolazione==.',
+          '==Regolazione di linea $\\frac{\\Delta V_o}{\\Delta V_S} \\approx \\frac{r_z}{R_{\\text{serie}} + r_z}$== e ==regolazione di carico $\\frac{\\Delta V_o}{\\Delta I_L} \\approx -r_z$==.',
         ],
       },
     ],
@@ -187,8 +187,8 @@ export const DIODI_NODES: OralTopicNode[] = [
         angle: 'Relazione / Grafico',
         hint: 'In piccolo segnale $V_{Z0}$ diventa un corto circuito verso massa e resta solo $r_z$.',
         keyPoints: [
-          'Regolazione di linea: partitore tra $R_{\\text{serie}}$ e $r_z \\implies \\frac{\\Delta V_o}{\\Delta V_S} = \\frac{r_z}{R_{\\text{serie}} + r_z} \\approx \\frac{r_z}{R_{\\text{serie}}}$.',
-          'Regolazione di carico: resistenza vista dal carico pari a $r_z \\parallel R_{\\text{serie}} \\implies \\frac{\\Delta V_o}{\\Delta I_L} = -(r_z \\parallel R_{\\text{serie}}) \\approx -r_z$.',
+          'In piccolo segnale ==$V_{Z0}$ è un corto circuito== e resta solo $r_z$: **linea** = partitore ==$\\frac{\\Delta V_o}{\\Delta V_S} = \\frac{r_z}{R_{\\text{serie}} + r_z}$==.',
+          '**Carico** = resistenza vista dal carico ==$\\frac{\\Delta V_o}{\\Delta I_L} = -(r_z \\parallel R_{\\text{serie}}) \\approx -r_z$==.',
         ],
       },
       {
@@ -197,8 +197,8 @@ export const DIODI_NODES: OralTopicNode[] = [
         angle: 'What-If',
         hint: 'Lo Zener esce dal breakdown ($I_Z = 0$) e il circuito diventa un semplice partitore resistivo.',
         keyPoints: [
-          'Se $R_L < R_{L,\\min}$, il carico assorbe troppa corrente e la tensione di uscita scende sotto $V_Z$, spegnendo lo Zener ($I_Z = 0$).',
-          'Senza Zener in conduzione, la regolazione si perde e $V_o = V_S \\frac{R_L}{R_{\\text{serie}} + R_L}$ varia linearmente con $V_S$ e con $R_L$.',
+          'Per ==$R_L < R_{L,\\min}$==, $V_o$ scende sotto $V_Z$ e ==lo Zener si spegne ($I_Z = 0$)==.',
+          'Si perde la regolazione e il circuito diventa un ==semplice partitore resistivo==: ==$V_o = V_S \\frac{R_L}{R_{\\text{serie}} + R_L}$==.',
         ],
       },
       {
@@ -207,8 +207,8 @@ export const DIODI_NODES: OralTopicNode[] = [
         angle: 'Trappola',
         hint: 'Compensazione tra coefficiente negativo (Zener) e positivo (Valanga).',
         keyPoints: [
-          'L’effetto Zener ($< 5.6\\,\\text{V}$) ha coefficiente di temperatura negativo (al crescere di $T$ il gap si riduce e il tunneling è più facile).',
-          'L’effetto Valanga ($> 5.6\\,\\text{V}$) ha coefficiente positivo (al crescere di $T$ aumentano gli urti con il reticolo e serve un campo maggiore). Intorno a $5.6\\,\\text{V}$ i due effetti si compensano.',
+          '==Effetto Zener ($< 5.6\\,\\text{V}$)== ha ==coefficiente termico negativo== (il gap si riduce con $T$).',
+          '==Effetto Valanga ($> 5.6\\,\\text{V}$)== ha ==coefficiente termico positivo== (più urti col reticolo). Intorno a ==$5.6\\,\\text{V}$ i due effetti si compensano==.',
         ],
       },
     ],

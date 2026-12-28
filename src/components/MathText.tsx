@@ -3,7 +3,7 @@ import katex from 'katex';
 
 interface MathTextProps {
   text: string;
-  /** When true, also renders inline **bold** spans alongside $...$ math */
+  /** When true, also renders inline **bold** and ==highlight== spans alongside $...$ math */
   rich?: boolean;
 }
 
@@ -77,16 +77,29 @@ export default function MathText({ text, rich = false }: MathTextProps) {
     return <>{renderMathSegments(text)}</>;
   }
 
-  const boldParts = text.split(/(\*\*[^*]+\*\*)/g);
+  const richParts = text.split(/(==.+?==|\*\*[^*]+\*\*)/g);
   return (
     <>
-      {boldParts.map((part, idx) => {
-        if (part.startsWith('**') && part.endsWith('**')) {
+      {richParts.map((part, idx) => {
+        if (part.startsWith('==') && part.endsWith('==') && part.length > 4) {
           return (
-            <strong key={idx}>{renderMathSegments(part.slice(2, -2), `b${idx}-`)}</strong>
+            <mark key={idx} className="dc-oral-kw">
+              {renderMathSegments(part.slice(2, -2), `h${idx}-`)}
+            </mark>
           );
         }
-        return <React.Fragment key={idx}>{renderMathSegments(part, `t${idx}-`)}</React.Fragment>;
+        if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+          return (
+            <strong key={idx}>
+              {renderMathSegments(part.slice(2, -2), `b${idx}-`)}
+            </strong>
+          );
+        }
+        return (
+          <React.Fragment key={idx}>
+            {renderMathSegments(part, `t${idx}-`)}
+          </React.Fragment>
+        );
       })}
     </>
   );
