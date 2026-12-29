@@ -27,6 +27,7 @@ export const BACHELOR_COURSES = {
     prefaceLabel: 'Prefazione e Programma d’Esame',
     extraLinks: [
       { label: 'Simulatore Orale', path: 'simulatore-orale/' },
+      { label: 'Lista Argomenti', path: 'lista-argomenti/' },
     ],
     parts: [
       { label: 'Parte I — Fondamenti dei Dispositivi', collapsed: true, dir: '01-fondamenti-dispositivi' },

@@ -28,7 +28,7 @@ Ogni argomento è stato pesato da **1 a 5** in base alla frequenza e all'enfasi 
 
 ## Diodi
 
-- `[ ]` **Barriera di potenziale nella giunzione pn** — **Peso: 1/5**
+- `[ ]` **Barriera di potenziale nella giunzione pn** — **Peso: 2/5**
 - `[ ]` **Caratteristica I/V del diodo** — **Peso: 4/5**
 - `[ ]` **Regione di breakdown (Valanga e Zener)** — **Peso: 4/5**
 - `[ ]` **Effetti capacitivi (giunzione e diffusione)** — **Peso: 1/5**
@@ -82,7 +82,7 @@ Ogni argomento è stato pesato da **1 a 5** in base alla frequenza e all'enfasi 
 - `[ ]` **Flip-flop SR** — **Peso: 4/5**
 - `[ ]` **Flip-flop JK** — **Peso: 4/5**
 - `[ ]` **Flip-flop T** — **Peso: 4/5**
-- `[ ]` **Flip Flop D** — **Peso: 3/5**
+- `[ ]` **Flip Flop D** — **Peso: 4/5**
 - `[ ]` **Flip-flop master-slave** — **Peso: 3/5**
 - `[ ]` **Flip-Flop edge-triggered** — **Peso: 4/5**
 - `[ ]` **Registri** — **Peso: 3/5**
