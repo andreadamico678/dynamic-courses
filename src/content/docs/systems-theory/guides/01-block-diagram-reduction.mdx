@@ -1,6 +1,6 @@
 ---
 title: "1. Block Diagram Reduction"
-description: "Worked examples: 2026-01-16 Ex. 1 Figs. 1 and 2 via node equations"
+description: "Worked examples: 2026-01-16 Ex. 1 Figs. 1 and 2 via step-by-step topological reduction"
 sidebar:
   order: 1
 ---
@@ -8,54 +8,91 @@ sidebar:
 **Source:** `2026-01-16_itinere_tds.md` — Exercise 1 (Figures 1 & 2)
 
 ## Example A — Figure 1 (`a` pari)
+
 <figure className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/systems-theory/guide-blocks-2026-01-16-fig1.svg" alt="Block diagram for 2026-01-16 Exercise 1 Figure 1 (a pari)." />
-  <figcaption>Figure 1 (<code>a</code> pari) with intermediate node <code>A</code> marked between <code>G3</code> and <code>G4</code>.</figcaption>
+  <img src="/dynamic-courses/diagrams/systems-theory/guide-blocks-2026-01-16-fig1.svg" alt="Original block diagram for 2026-01-16 Exercise 1 Figure 1 (a pari)." />
+  <figcaption>Starting diagram: the takeoff for <code>H₂</code> sits between <code>G₃</code> and <code>G₄</code>, blocking the inner <code>H₃</code> loop.</figcaption>
 </figure>
 
-Forward path: $R \to \Sigma_1 \to G_1 \to \Sigma_2 \to G_2 \to \Sigma_3 \to G_3 \xrightarrow{A} G_4 \to C$  
-Feedback paths:
-- $H_3$ from $C$ to $\Sigma_3$ (sign `−`)
-- $H_2$ from $A$ (between $G_3$ and $G_4$) to $\Sigma_2$ (sign `−`)
-- $H_1$ from $C$ to $\Sigma_1$ (sign `−`)
+### Step 1 — Move `H₂` takeoff past `G₄` and combine `G₃G₄`
 
-Write the node equations from right to left (let $s_1, s_2, s_3$ be the outputs of $\Sigma_1, \Sigma_2, \Sigma_3$):
-$$C = G_4 A, \qquad A = G_3 s_3, \qquad s_3 = G_2 s_2 - H_3 C$$
-$$s_2 = G_1 s_1 - H_2 A, \qquad s_1 = R - H_1 C$$
+<figure className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/systems-theory/guide-blocks-fig1-step1.svg" alt="Step 1: move H2 takeoff past G4 into H2/G4 and combine series blocks G3 and G4." />
+  <figcaption>Takeoff past <code>G₄</code> multiplies the tapped branch by <code>1/G₄</code>. Now <code>G₃</code> and <code>G₄</code> are in pure series, isolating the inner loop around <code>H₃</code>.</figcaption>
+</figure>
 
-Substitute back into $C$:
-$$A = G_3(G_2 s_2 - H_3 C) = G_2 G_3 s_2 - G_3 H_3 C$$
-$$s_2 = G_1(R - H_1 C) - H_2 \frac{C}{G_4} = G_1 R - \left(G_1 H_1 + \frac{H_2}{G_4}\right) C$$
-$$\frac{C}{G_4} = G_2 G_3 \left[G_1 R - \left(G_1 H_1 + \frac{H_2}{G_4}\right) C\right] - G_3 H_3 C$$
+$$G_3 \text{ in series with } G_4 \;\longrightarrow\; G_3 G_4, \qquad H_2 \text{ shifted past } G_4 \;\longrightarrow\; \frac{H_2}{G_4}$$
 
-Multiply both sides by $G_4$ and collect $C$:
-$$C \left(1 + G_3 G_4 H_3 + G_2 G_3 H_2 + G_1 G_2 G_3 G_4 H_1\right) = G_1 G_2 G_3 G_4 R$$
+### Step 2 — Collapse inner negative feedback loop (`H₃`)
 
-$$\frac{C(s)}{R(s)} = \frac{G_1 G_2 G_3 G_4}{1 + G_3 G_4 H_3 + G_2 G_3 H_2 + G_1 G_2 G_3 G_4 H_1}$$
+<figure className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/systems-theory/guide-blocks-fig1-step2.svg" alt="Step 2: collapse inner H3 feedback loop into T1." />
+  <figcaption>Canonical negative feedback on <code>G₃G₄</code> and <code>H₃</code> leaves a self-contained middle loop with return branch <code>H₂/G₄</code>.</figcaption>
+</figure>
+
+$$T_1 = \frac{G_3 G_4}{1 + G_3 G_4 H_3}$$
+
+### Step 3 — Cascade `G₂T₁` and collapse middle loop (`H₂/G₄`)
+
+<figure className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/systems-theory/guide-blocks-fig1-step3.svg" alt="Step 3: cascade G2 with T1 and collapse middle H2/G4 feedback loop into T2." />
+  <figcaption>The factor <code>G₄</code> cancels in the feedback product <code>(G₂G₃G₄)(H₂/G₄) = G₂G₃H₂</code>.</figcaption>
+</figure>
+
+$$T_2 = \frac{G_2 T_1}{1 + G_2 T_1 \frac{H_2}{G_4}} = \frac{\dfrac{G_2 G_3 G_4}{1 + G_3 G_4 H_3}}{1 + \dfrac{G_2 G_3 H_2}{1 + G_3 G_4 H_3}} = \frac{G_2 G_3 G_4}{1 + G_3 G_4 H_3 + G_2 G_3 H_2}$$
+
+### Step 4 — Cascade `G₁T₂` and collapse outer loop (`H₁`)
+
+<figure className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/systems-theory/guide-blocks-fig1-step4.svg" alt="Step 4: final reduced transfer function block for Figure 1." />
+  <figcaption>Reduced single block for Figure 1 (<code>a</code> pari).</figcaption>
+</figure>
+
+$$\frac{C(s)}{R(s)} = \frac{G_1 T_2}{1 + G_1 T_2 H_1} = \frac{G_1 G_2 G_3 G_4}{1 + G_3 G_4 H_3 + G_2 G_3 H_2 + G_1 G_2 G_3 G_4 H_1}$$
 
 ---
 
 ## Example B — Figure 2 (`a` dispari)
+
 <figure className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/systems-theory/guide-blocks-2026-01-16-fig2.svg" alt="Block diagram for 2026-01-16 Exercise 1 Figure 2 (a dispari)." />
-  <figcaption>Figure 2 (<code>a</code> dispari) with intermediate node <code>A</code> marked between <code>G3</code> and <code>G4</code>.</figcaption>
+  <img src="/dynamic-courses/diagrams/systems-theory/guide-blocks-2026-01-16-fig2.svg" alt="Original block diagram for 2026-01-16 Exercise 1 Figure 2 (a dispari)." />
+  <figcaption>Starting diagram: <code>H₃</code> closes locally before <code>G₄</code>, while <code>H₂</code> and <code>H₁</code> meet at the auxiliary summer <code>Σ₃</code>.</figcaption>
 </figure>
 
-Forward path: $R \to \Sigma_1 \to G_1 \to \Sigma_2 \to G_2 G_3 \xrightarrow{A} G_4 \to C$  
-Feedback paths:
-- $H_3$ from $A$ to $\Sigma_2$ (sign `−`)
-- $H_2$ from $A$ to auxiliary summer $\Sigma_3$ (sign `+`)
-- $H_1$ from $C$ to auxiliary summer $\Sigma_3$ (sign `−`)
-- Output of $\Sigma_3$ feeds $\Sigma_1$ (sign `−`)
+### Step 1 — Combine series `G₂G₃`
 
-Node equations:
-$$C = G_4 A, \qquad A = G_2 G_3 s_2, \qquad s_2 = G_1 s_1 - H_3 A$$
-$$s_1 = R - s_3, \qquad s_3 = H_2 A - H_1 C$$
+<figure className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/systems-theory/guide-blocks-fig2-step1.svg" alt="Step 1: combine series blocks G2 and G3, isolating the inner H3 feedback loop." />
+  <figcaption>Because no node sits between <code>G₂</code> and <code>G₃</code>, they multiply immediately, leaving the inner <code>H₃</code> loop ready to collapse.</figcaption>
+</figure>
 
-Substitute back into $A$:
-$$s_1 = R - H_2 A + H_1 G_4 A$$
-$$A = G_2 G_3 \left[G_1(R - H_2 A + H_1 G_4 A) - H_3 A\right]$$
-$$A \left(1 + G_2 G_3 H_3 + G_1 G_2 G_3 H_2 - G_1 G_2 G_3 G_4 H_1\right) = G_1 G_2 G_3 R$$
+$$G_2 \text{ in series with } G_3 \;\longrightarrow\; G_2 G_3$$
 
-Multiply by $G_4$ to get $C = G_4 A$:
-$$\frac{C(s)}{R(s)} = \frac{G_1 G_2 G_3 G_4}{1 + G_2 G_3 H_3 + G_1 G_2 G_3 H_2 - G_1 G_2 G_3 G_4 H_1}$$
+### Step 2 — Collapse inner loop (`H₃`) and move `H₂` takeoff past `G₄`
+
+<figure className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/systems-theory/guide-blocks-fig2-step2.svg" alt="Step 2: collapse inner H3 loop into T1 and move H2 takeoff past G4 into H2/G4." />
+  <figcaption>Collapsing <code>H₃</code> frees the takeoff for <code>H₂</code> to slide right across <code>G₄</code>. Both <code>H₂/G₄</code> and <code>H₁</code> now tap from <code>C(s)</code> into <code>Σ₃</code>.</figcaption>
+</figure>
+
+$$T_1 = \frac{G_2 G_3}{1 + G_2 G_3 H_3}, \qquad H_2 \text{ shifted past } G_4 \;\longrightarrow\; \frac{H_2}{G_4}$$
+
+### Step 3 — Combine parallel feedback branches (`H₂/G₄` and `−H₁`)
+
+<figure className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/systems-theory/guide-blocks-fig2-step3.svg" alt="Step 3: combine parallel feedback branches into H2/G4 - H1 entering the minus port of Sigma 1." />
+  <figcaption>Adding the two parallel return paths eliminates <code>Σ₃</code> and leaves one canonical negative feedback loop.</figcaption>
+</figure>
+
+$$H_{\text{eq}} = \frac{H_2}{G_4} - H_1$$
+
+### Step 4 — Cascade `G₁T₁G₄` and collapse outer loop
+
+<figure className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/systems-theory/guide-blocks-fig2-step4.svg" alt="Step 4: final reduced transfer function block for Figure 2." />
+  <figcaption>Reduced single block for Figure 2 (<code>a</code> dispari). Again <code>G₄</code> cancels in the <code>H₂</code> term while staying in the <code>−H₁</code> term.</figcaption>
+</figure>
+
+$$G_{\text{fwd}} = G_1 T_1 G_4 = \frac{G_1 G_2 G_3 G_4}{1 + G_2 G_3 H_3}$$
+
+$$\frac{C(s)}{R(s)} = \frac{G_{\text{fwd}}}{1 + G_{\text{fwd}}\left(\frac{H_2}{G_4} - H_1\right)} = \frac{G_1 G_2 G_3 G_4}{1 + G_2 G_3 H_3 + G_1 G_2 G_3 H_2 - G_1 G_2 G_3 G_4 H_1}$$
