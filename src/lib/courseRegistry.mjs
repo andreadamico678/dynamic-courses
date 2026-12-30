@@ -11,6 +11,7 @@ export const BACHELOR_COURSES = {
       description: '',
     },
     parts: [
+      { label: 'Exam Guides', collapsed: false, dir: 'guides' },
       { label: 'Part I — Dynamic State Models', collapsed: true, dir: '01-state-models' },
       { label: 'Part II — Laplace Transforms', collapsed: true, dir: '02-laplace-resolvent' },
       { label: 'Part III — Dynamic Trajectories', collapsed: true, dir: '03-time-response' },
@@ -49,6 +50,7 @@ export const BACHELOR_COURSES = {
       description: '',
     },
     parts: [
+      { label: 'Exam Guides', collapsed: false, dir: 'guides' },
       { label: 'Part I — Synchronous Digital Systems', collapsed: true, dir: '01-synchronous-digital-systems' },
       { label: 'Part II — Computer Performance', collapsed: true, dir: '02-computer-performance' },
       { label: 'Part III — RISC-V Instruction Set', collapsed: true, dir: '03-riscv-instructions' },

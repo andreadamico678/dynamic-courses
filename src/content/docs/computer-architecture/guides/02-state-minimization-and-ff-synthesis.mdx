@@ -1,0 +1,106 @@
+---
+title: "2. State Minimization & JK Synthesis (Q2)"
+description: "Worked example: 2026-01-26 C1 Q2 implication table, JK excitation, K-maps"
+sidebar:
+  order: 2
+---
+
+**Source:** `CA_TE_2026_01_26_compiti.md` — Variant C1, Question 2
+
+## Problem
+| Present State | `X = 0` | `X = 1` |
+| :---: | :---: | :---: |
+| `A` | `B / 0` | `E / 0` |
+| `B` | `D / 0` | `C / 0` |
+| `C` | `F / 0` | `A / 0` |
+| `D` | `A / 1` | `B / 0` |
+| `E` | `F / 0` | `C / 0` |
+| `F` | `D / 0` | `E / 0` |
+
+Minimize states, build the transition/excitation table using **JK flip-flops**, and write minimal Boolean expressions for next state and output.
+
+## Implication Table / Equivalence Classes
+Output signature `(out(X=0), out(X=1))`:
+- `D`: `(1, 0)` → singleton `{D}`
+- `A, B, C, E, F`: `(0, 0)`
+
+Implied pairs among `{A, B, C, E, F}`:
+- `(A, C)`: `X=0 → (B, F)`, `X=1 → (E, A)`
+- `(A, E)`: `X=0 → (B, F)`, `X=1 → (E, C)`
+- `(C, E)`: `X=0 → (F, F)`, `X=1 → (A, C)`
+- `(B, F)`: `X=0 → (D, D)`, `X=1 → (C, E)`
+- `(A, B)`: `X=0 → (B, D)` → **✗** (`D` is incompatible with `B`)
+- Similarly `B, F` cannot merge with `A, C, E` because `X=0` sends `B, F` to `D` while `A, C, E` go to `B, F`.
+
+Final equivalence classes (3 states):
+- **`S0 = {A, C, E}`** → `00`
+- **`S1 = {B, F}`** → `01`
+- **`S2 = {D}`** → `10`
+- *(unused code: `11` → Don't Care `X`)*
+
+## Reduced State Table
+| State | Code `y1 y0` | `X = 0` | `X = 1` |
+| :---: | :---: | :---: | :---: |
+| `S0` | `00` | `S1 (01) / 0` | `S0 (00) / 0` |
+| `S1` | `01` | `S2 (10) / 0` | `S0 (00) / 0` |
+| `S2` | `10` | `S0 (00) / 1` | `S1 (01) / 0` |
+
+## Transition & JK Excitation Table
+JK rule: `0→0: 0X`, `0→1: 1X`, `1→0: X1`, `1→1: X0`
+
+| `y1` | `y0` | `X` | `y1+` | `y0+` | `Y` | `J1` | `K1` | `J0` | `K0` |
+| :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| 0 | 0 | 0 | 0 | 1 | 0 | 0 | X | 1 | X |
+| 0 | 0 | 1 | 0 | 0 | 0 | 0 | X | 0 | X |
+| 0 | 1 | 0 | 1 | 0 | 0 | 1 | X | X | 1 |
+| 0 | 1 | 1 | 0 | 0 | 0 | 0 | X | X | 1 |
+| 1 | 0 | 0 | 0 | 0 | 1 | X | 1 | 0 | X |
+| 1 | 0 | 1 | 0 | 1 | 0 | X | 1 | 1 | X |
+| 1 | 1 | 0 | X | X | X | X | X | X | X |
+| 1 | 1 | 1 | X | X | X | X | X | X | X |
+
+## K-Maps (3 variables: `y1 y0 \ X`)
+
+**`J1`:**
+```text
+y1y0 \ X | 0  1
+---------+------
+   00    | 0  0
+   01    | 1  0
+   11    | X  X
+   10    | X  X
+```
+EPI (size 2): `{(01, 0), (11, 0)}` → **`J1 = y0 X'`**
+
+**`K1`:**
+All entries are `1` or `X` → **`K1 = 1`**
+
+**`J0`:**
+```text
+y1y0 \ X | 0  1
+---------+------
+   00    | 1  0
+   01    | X  X
+   11    | X  X
+   10    | 0  1
+```
+- EPI (size 2): `{(00, 0), (01, 0)}` → `y1' X'`
+- EPI (size 2): `{(11, 1), (10, 1)}` → `y1 X`
+→ **`J0 = y1' X' + y1 X`**
+
+**`K0`:**
+All entries are `1` or `X` → **`K0 = 1`**
+
+**`Y` (output):**
+```text
+y1y0 \ X | 0  1
+---------+------
+   00    | 0  0
+   01    | 0  0
+   11    | X  X
+   10    | 1  0
+```
+EPI (size 2): `{(11, 0), (10, 0)}` → **`Y = y1 X'`**
+
+## Final Expressions
+$$J_1 = y_0\overline{X}, \quad K_1 = 1, \quad J_0 = \overline{y}_1\overline{X} + y_1 X, \quad K_0 = 1, \quad Y = y_1\overline{X}$$

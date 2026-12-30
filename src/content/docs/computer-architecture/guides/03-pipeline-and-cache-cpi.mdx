@@ -1,0 +1,51 @@
+---
+title: "3. Pipeline & Cache CPI (Q3)"
+description: "Worked examples: 2026-01-26 C1 Q3 and 2026-02-16 C1 Q3 CPI calculations"
+sidebar:
+  order: 3
+---
+
+## Example A — Cache Miss Stall CPI
+**Source:** `CA_TE_2026_01_26_compiti.md` — Variant C1, Question 3
+
+Data:
+- Separate instruction and data caches
+- `Store Misses = 15`, `N = 2000` instructions
+- `f_LOAD = 20% = 0.20`
+- `MR_I = 2.5% = 0.025`, `MP_I = 45` cycles
+- `MR_D = 4% = 0.04`, `MP_D = 45` cycles
+- `CPI_execution = 1.5`
+
+Calculation:
+- Instruction-cache stalls per instruction:
+  $$\text{Stall}_I = MR_I \times MP_I = 0.025 \times 45 = 1.125$$
+- Load-miss stalls per instruction:
+  $$\text{Stall}_{\text{load}} = f_{\text{LOAD}} \times MR_D \times MP_D = 0.20 \times 0.04 \times 45 = 0.36$$
+- Store-miss stalls per instruction:
+  $$\text{Stall}_{\text{store}} = \frac{\text{Store Misses}}{N} \times MP_D = \frac{15}{2000} \times 45 = 0.3375$$
+- Total CPI:
+  $$CPI = 1.5 + 1.125 + 0.36 + 0.3375 = \mathbf{3.3225}$$
+
+---
+
+## Example B — Pipeline Hazard CPI
+**Source:** `CA_TE_2026_02_16_compiti.md` — Variant C1, Question 3
+
+Data:
+- Mix: `Load = 14%`, `Store = 10%`, `Branch = 16%` (`50%` taken), `ALU = 60%`
+- **Unified memory** (structural hazard on every data access)
+- **Predict untaken**, branch resolved in **EX** stage (`2` stall cycles when taken)
+- **Data forwarding enabled**
+- Dependencies: `30%` of ALU depend on previous ALU; `25%` of ALU depend on previous Load; `30%` of Load depend on previous ALU
+
+Calculation:
+- Structural stalls (unified memory, 1 stall per Load/Store):
+  $$0.14 + 0.10 = 0.24$$
+- Control stalls (predict untaken, resolved in EX = 2 cycles per taken branch):
+  $$0.16 \times 0.50 \times 2 = 0.16$$
+- Data stalls (with forwarding):
+  - `ALU → ALU`: `0` stalls (forwarded EX→EX)
+  - `ALU → Load`: `0` stalls (forwarded EX→EX)
+  - `Load → ALU`: `1` stall (load-use hazard) → $0.60 \times 0.25 \times 1 = 0.15$
+- Total CPI:
+  $$CPI = 1 + 0.24 + 0.16 + 0.15 = \mathbf{1.55}$$

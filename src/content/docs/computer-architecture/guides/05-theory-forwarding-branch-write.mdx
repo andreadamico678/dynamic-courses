@@ -1,0 +1,26 @@
+---
+title: "5. Hazards & Cache Write Policies (Q5)"
+description: "Model answers for forwarding, predict-untaken, write-through, and write-back"
+sidebar:
+  order: 5
+---
+
+**Sources:** `CA_TE_2026_01_26` (C1, C2) & `CA_TE_2026_02_16` (C1, C2), Question 5
+
+## Data Forwarding (Data Hazards)
+A RAW data hazard happens when an instruction reads a register before a preceding instruction has written it back in the **WB** stage. With **data forwarding (bypassing)**, hardware multiplexers route the result directly from the `EX/MEM` or `MEM/WB` pipeline registers back to the ALU inputs in **EX**, eliminating stalls for back-to-back ALU operations (`ALU → ALU`). The only case forwarding alone cannot remove is a **load-use hazard** (`Load → ALU`), because the loaded word is available only after **MEM**, requiring `1` stall cycle followed by `MEM/WB → EX` forwarding.
+
+## Predict Untaken (Control Hazards)
+The CPU assumes every conditional branch will **not** be taken and keeps fetching sequential instructions (`PC + 4`) without stalling.
+- If the branch is **not taken**, zero cycles are wasted.
+- If the branch is **taken**, the speculatively fetched instructions are **flushed** (converted to NOPs) and fetching resumes at the branch target. The penalty depends on where the branch resolves: `1` stall cycle if resolved in **ID**, `2` stall cycles if resolved in **EX**.
+
+## Write-Through
+Every write updates **both** the cache block and main memory immediately.
+- **Main advantage over write-back:** cache and main memory remain **consistent (coherent)** at all times, and evicting a clean block requires no extra memory write (simpler controller).
+- **Typical write-miss policy:** **no-write-allocate** (write directly to main memory without loading the block into cache).
+
+## Write-Back
+A write updates **only** the cache block and sets a **dirty bit** (`1`); main memory is updated only when that dirty block is evicted.
+- **Main advantage over write-through:** writes execute at **cache speed** and multiple writes to the same block coalesce into a single main-memory write, saving memory bandwidth.
+- **Typical write-miss policy:** **write-allocate** (fetch the missing block into cache first, then modify it in cache and mark it dirty).

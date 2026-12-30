@@ -1,0 +1,38 @@
+---
+title: "1. Mealy Sequence Detector (Q1)"
+description: "Worked example: 2026-01-26 C1 Q1 overlapping Mealy FSM"
+sidebar:
+  order: 1
+---
+
+**Source:** `CA_TE_2026_01_26_compiti.md` — Variant C1, Question 1
+
+## Problem
+Design the state diagram and state table of an overlapping **Mealy** FSM with two inputs `xy` and one output `u`. Output `u = 1` when either sequence completes:
+- $\{11,\,(10,\dots,10),\,11,\,(01,\dots,01),\,00\}$
+- $\{11,\,(10,\dots,10),\,(01,\dots,01),\,00\}$
+
+Minimum valid sequences: `{11, 10, 11, 01, 00}` and `{11, 10, 01, 00}`.
+
+## States
+- **`S0`**: start / no valid prefix
+- **`S1`**: seen `11`
+- **`S2`**: seen `11, (10)+`
+- **`S3`**: seen `11, (10)+, 11`
+- **`S4`**: seen `11, (10)+, [11,] (01)+`
+
+## State Table (Next State / Output `u`)
+
+| Present State | `xy = 00` | `xy = 01` | `xy = 10` | `xy = 11` |
+| :---: | :---: | :---: | :---: | :---: |
+| **`S0`** | `S0 / 0` | `S0 / 0` | `S0 / 0` | `S1 / 0` |
+| **`S1`** | `S0 / 0` | `S0 / 0` | `S2 / 0` | `S1 / 0` |
+| **`S2`** | `S0 / 0` | `S4 / 0` | `S2 / 0` | `S3 / 0` |
+| **`S3`** | `S0 / 0` | `S4 / 0` | `S2 / 0` | `S1 / 0` |
+| **`S4`** | **`S0 / 1`** | `S4 / 0` | `S0 / 0` | `S1 / 0` |
+
+## Transitions That Handle Overlap & Loops
+- From **`S1`** on `11`: stays in `S1` (the new `11` starts a fresh match).
+- From **`S2`** on `10`: loops in `S2` (`(10)+`). On `11`: moves to `S3` (branch 1). On `01`: moves to `S4` (branch 2).
+- From **`S3`** on `10`: jumps back to `S2` (the trailing `11, 10` is a valid prefix). On `11`: moves to `S1`.
+- From **`S4`** on `01`: loops in `S4` (`(01)+`). On `00`: outputs **`1`** and returns to `S0` (`00` cannot start `11`). On `11`: moves to `S1`.
