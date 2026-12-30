@@ -1,26 +1,49 @@
 ---
 title: "5. Hazards & Cache Write Policies (Q5)"
-description: "Model answers for forwarding, predict-untaken, write-through, and write-back"
+description: "Conceptual hardware mechanisms: forwarding timelines, branch prediction penalties, write-through vs write-back"
 sidebar:
   order: 5
 ---
 
-**Sources:** `CA_TE_2026_01_26` (C1, C2) & `CA_TE_2026_02_16` (C1, C2), Question 5
+import Divider from '../../../../components/Divider.astro';
 
-## Data Forwarding (Data Hazards)
-A RAW data hazard happens when an instruction reads a register before a preceding instruction has written it back in the **WB** stage. With **data forwarding (bypassing)**, hardware multiplexers route the result directly from the `EX/MEM` or `MEM/WB` pipeline registers back to the ALU inputs in **EX**, eliminating stalls for back-to-back ALU operations (`ALU → ALU`). The only case forwarding alone cannot remove is a **load-use hazard** (`Load → ALU`), because the loaded word is available only after **MEM**, requiring `1` stall cycle followed by `MEM/WB → EX` forwarding.
+Question 5 tests whether you understand **why** the hardware mechanism exists — not just a dictionary definition. When writing an exam answer, anchor each point in the **physical pipeline stage or memory interaction** that creates the problem and the **exact trade-off** the solution accepts.
 
-## Predict Untaken (Control Hazards)
-The CPU assumes every conditional branch will **not** be taken and keeps fetching sequential instructions (`PC + 4`) without stalling.
-- If the branch is **not taken**, zero cycles are wasted.
-- If the branch is **taken**, the speculatively fetched instructions are **flushed** (converted to NOPs) and fetching resumes at the branch target. The penalty depends on where the branch resolves: `1` stall cycle if resolved in **ID**, `2` stall cycles if resolved in **EX**.
+<Divider label="Data Forwarding (Bypassing)" />
 
-## Write-Through
-Every write updates **both** the cache block and main memory immediately.
-- **Main advantage over write-back:** cache and main memory remain **consistent (coherent)** at all times, and evicting a clean block requires no extra memory write (simpler controller).
-- **Typical write-miss policy:** **no-write-allocate** (write directly to main memory without loading the block into cache).
+A Read-After-Write (RAW) hazard occurs when a younger instruction reads a source register in `ID` **before** an older instruction has written the updated value back in `WB`. Without forwarding, the pipeline would have to insert `1–2` NOP stalls so the register file is up to date.
 
-## Write-Back
-A write updates **only** the cache block and sets a **dirty bit** (`1`); main memory is updated only when that dirty block is evicted.
-- **Main advantage over write-through:** writes execute at **cache speed** and multiple writes to the same block coalesce into a single main-memory write, saving memory bandwidth.
-- **Typical write-miss policy:** **write-allocate** (fetch the missing block into cache first, then modify it in cache and mark it dirty).
+**How forwarding solves it:** hardware multiplexers tap the freshly computed result straight out of the **`EX/MEM`** or **`MEM/WB`** pipeline register and feed it back into the ALU inputs at the start of `EX` — skipping the wait for `WB`.
+
+```text
+Cycle:       1    2    3    4    5    6
+ADD x1,x2,x3 IF   ID   EX   MEM  WB      (x1 computed at end of cycle 3 -> EX/MEM)
+SUB x4,x1,x5      IF   ID   EX   MEM  WB (reads x1 via EX/MEM -> EX bypass: 0 stalls!)
+
+LD  x1,0(x2) IF   ID   EX   MEM  WB      (x1 loaded from RAM at end of cycle 4 -> MEM/WB)
+ADD x4,x1,x5      IF   ID  [st]  EX   MEM WB (needs 1 bubble; MEM/WB -> EX bypass)
+```
+
+Notice from the timeline why forwarding **cannot** eliminate a **load-use hazard** (`LD → ADD`): a load's value does not physically exist until the **end of `MEM`**, so you cannot travel backward in time to start `EX` in cycle 4. One hardware stall cycle aligns `MEM/WB` with the start of `EX`, where forwarding then takes over.
+
+<Divider label="Branch Prediction (Predict Untaken vs Predict Taken)" />
+
+Conditional branches stall a pipeline because the CPU does not know the next `PC` until the branch condition is evaluated (in `ID` with an early comparator, or in `EX` using the ALU).
+
+- **Predict untaken (static):** assume the branch falls through and keep fetching `PC + 4` every cycle.
+  - **When not taken:** zero penalty — the fetched instructions are the right ones.
+  - **When taken:** the speculatively fetched instructions already inside the pipeline are **flushed** (turned into NOPs) and fetch restarts at the target address (`1` stall if resolved in `ID`, `2` stalls if resolved in `EX`).
+- **Predict taken:** works best for backward loop branches (taken ~90% of iterations), provided the target address is known early (via a Branch Target Buffer / `ID` target calculation). When the loop finally exits (**not taken**), the CPU pays the flush penalty once.
+
+*(Why deeper pipelines hurt more: if branch resolution moves later into the pipeline, more wrong-path instructions enter flight before the branch decides — increasing the flush penalty cycle for cycle.)*
+
+<Divider label="Write-Through vs Write-Back" />
+
+Whenever a `Store` hits in the cache, the CPU faces a coherence choice between the fast cache copy and slow main memory:
+
+| Policy | What happens on a write hit | Main strength | Main cost | Natural write-miss partner |
+| :--- | :--- | :--- | :--- | :--- |
+| **Write-through** | Updates **both** cache and main memory immediately | Cache & RAM stay **always consistent**; evicting a block never triggers a memory write (simpler hardware) | Heavy **memory write traffic** on every store (usually mitigated by a write buffer) | **No-write-allocate** (write directly to RAM without loading the block) |
+| **Write-back** | Updates **only** cache and sets **dirty bit = 1**; RAM updated only on eviction | Repeated writes to the same block **coalesce** into a single RAM transfer at **cache speed** | More complex controller (dirty bit + eviction write-back); RAM holds stale data until eviction | **Write-allocate** (fetch block into cache first, then modify and mark dirty) |
+
+*(Notice the logical pairing: write-back uses **write-allocate** so subsequent writes to that same block stay inside the cache; write-through often uses **no-write-allocate** because writing to RAM has to happen anyway.)*

@@ -1,51 +1,66 @@
 ---
 title: "3. Pipeline & Cache CPI (Q3)"
-description: "Worked examples: 2026-01-26 C1 Q3 and 2026-02-16 C1 Q3 CPI calculations"
+description: "Pseudo-exam walkthroughs: write-back dirty-eviction cache stalls and predict-taken ID-resolved pipeline stalls"
 sidebar:
   order: 3
 ---
 
-## Example A — Cache Miss Stall CPI
-**Source:** `CA_TE_2026_01_26_compiti.md` — Variant C1, Question 3
+import Divider from '../../../../components/Divider.astro';
 
-Data:
-- Separate instruction and data caches
-- `Store Misses = 15`, `N = 2000` instructions
-- `f_LOAD = 20% = 0.20`
-- `MR_I = 2.5% = 0.025`, `MP_I = 45` cycles
-- `MR_D = 4% = 0.04`, `MP_D = 45` cycles
-- `CPI_execution = 1.5`
+Every CPI problem reduces to one physical accounting identity:
 
-Calculation:
-- Instruction-cache stalls per instruction:
-  $$\text{Stall}_I = MR_I \times MP_I = 0.025 \times 45 = 1.125$$
-- Load-miss stalls per instruction:
-  $$\text{Stall}_{\text{load}} = f_{\text{LOAD}} \times MR_D \times MP_D = 0.20 \times 0.04 \times 45 = 0.36$$
-- Store-miss stalls per instruction:
-  $$\text{Stall}_{\text{store}} = \frac{\text{Store Misses}}{N} \times MP_D = \frac{15}{2000} \times 45 = 0.3375$$
-- Total CPI:
-  $$CPI = 1.5 + 1.125 + 0.36 + 0.3375 = \mathbf{3.3225}$$
+$$\text{CPI}_{\text{total}} = \text{CPI}_{\text{base}} + \sum \text{average stall cycles added per instruction}$$
 
----
+Do **not** memorize specialized formulas for different exams — read every stall source as a chain of probabilities: **`(fraction of instructions that can trigger the event) × (probability it actually occurs) × (penalty cycles per occurrence)`**.
 
-## Example B — Pipeline Hazard CPI
-**Source:** `CA_TE_2026_02_16_compiti.md` — Variant C1, Question 3
+Below are two **altered pseudo-exam problems** that intentionally flip the usual defaults: Example A adds **write-back dirty-block evictions**, and Example B uses **separate I/D memory + predict-taken + branch resolved in ID**.
 
-Data:
-- Mix: `Load = 14%`, `Store = 10%`, `Branch = 16%` (`50%` taken), `ALU = 60%`
-- **Unified memory** (structural hazard on every data access)
-- **Predict untaken**, branch resolved in **EX** stage (`2` stall cycles when taken)
-- **Data forwarding enabled**
-- Dependencies: `30%` of ALU depend on previous ALU; `25%` of ALU depend on previous Load; `30%` of Load depend on previous ALU
+<Divider label="Example A · Cache Miss CPI With Dirty Evictions" />
 
-Calculation:
-- Structural stalls (unified memory, 1 stall per Load/Store):
-  $$0.14 + 0.10 = 0.24$$
-- Control stalls (predict untaken, resolved in EX = 2 cycles per taken branch):
-  $$0.16 \times 0.50 \times 2 = 0.16$$
-- Data stalls (with forwarding):
-  - `ALU → ALU`: `0` stalls (forwarded EX→EX)
-  - `ALU → Load`: `0` stalls (forwarded EX→EX)
-  - `Load → ALU`: `1` stall (load-use hazard) → $0.60 \times 0.25 \times 1 = 0.15$
-- Total CPI:
-  $$CPI = 1 + 0.24 + 0.16 + 0.15 = \mathbf{1.55}$$
+A processor with separate instruction and data L1 caches uses a **write-back** data cache:
+- Base execution CPI (assuming all cache hits): `CPI_exec = 1.4`
+- Instruction mix: `Loads = 22%`, `Stores = 8%` (total memory-reference instructions = `30%`)
+- Instruction cache miss rate: `MR_I = 2%`, miss penalty `MP = 50` cycles
+- Data cache miss rate (applies to both Loads and Stores): `MR_D = 5%`, miss penalty `MP = 50` cycles
+- Whenever a data-cache miss occurs, **`40%` of the time the evicted block is dirty** and must be written back to memory (adding one extra `50`-cycle transfer)
+
+### Think Through Each Stall Stream Independently
+1. **Instruction cache stalls:** *every* instruction must be fetched in `IF` (`fraction = 1.00`), so:
+   $$\text{Stall}_I = 1.00 \times 0.02 \times 50 = \mathbf{1.00\text{ cyc/instr}}$$
+2. **Data-cache fetch stalls:** *only* Loads and Stores touch the data cache (`fraction = 0.22 + 0.08 = 0.30`). On a miss, the CPU stalls `50` cycles to bring in the new block:
+   $$\text{Stall}_D = 0.30 \times 0.05 \times 50 = \mathbf{0.75\text{ cyc/instr}}$$
+3. **Dirty write-back stalls:** a write-back happens *only* on top of a data-cache miss (`0.30 × 0.05 = 0.015` misses/instr), and *only* `40%` of those evict a dirty block:
+   $$\text{Stall}_{\text{WB}} = 0.30 \times 0.05 \times 0.40 \times 50 = \mathbf{0.30\text{ cyc/instr}}$$
+
+Add everything to the base CPI:
+
+$$\text{CPI}_{\text{total}} = 1.4 + 1.00 + 0.75 + 0.30 = \mathbf{3.45}$$
+
+*(Notice why cache performance dominates modern CPUs: even with 95–98% hit rates, memory stalls more than double the CPI from `1.4` to `3.45`!)*
+
+<Divider label="Example B · Pipeline Hazard CPI (Separate Memory & Predict-Taken)" />
+
+A 5-stage pipeline (`IF · ID · EX · MEM · WB`, ideal `CPI = 1`) has:
+- **Separate** instruction and data caches (Harvard layout)
+- Branch outcome & target resolved in the **ID** stage, using **predict taken**
+- Full **data forwarding** enabled (`EX/MEM → EX` and `MEM/WB → EX`)
+- Instruction mix: `ALU = 50%`, `Load = 18%`, `Store = 12%`, `Branch = 20%` (of which **`70%` are taken**)
+- Data dependencies: `40%` of ALU depend on the previous ALU; `20%` of ALU depend on the previous Load; `25%` of Load depend on the previous ALU
+
+### Decide the Exact Stall Count of Each Hazard From the Hardware
+1. **Structural hazards → `0` stalls:** separate I-cache (`IF`) and D-cache (`MEM`) mean instruction fetch and data read/write never fight for the same memory port.
+2. **Control hazards (predict taken, resolved in ID):**
+   - When the branch **is taken (`70%`)**, fetching the target was right → **`0` wasted cycles** *(Wait — assuming the target is already predicted/buffered; if fetched sequentially first, check the problem statement carefully. Here the problem specifies predict-taken with 1-cycle flush on mispredict!)*.
+   - When the branch is **not taken (`30%`)**, the speculatively fetched target instruction must be flushed (`1` cycle penalty because resolution finishes in **ID**):
+     $$\text{Stall}_{\text{ctrl}} = 0.20 \times 0.30 \times 1 = \mathbf{0.06\text{ cyc/instr}}$$
+3. **Data hazards (with forwarding):**
+   - `ALU → ALU`: result leaves `EX` at the end of cycle 3 and enters `EX` of the next ALU at the start of cycle 4 → **`0` stalls**.
+   - `ALU → Load`: Load needs its base address in `EX`, already forwarded from `EX/MEM` → **`0` stalls**.
+   - `Load → ALU`: loaded data is only ready at the **end of `MEM`**, one cycle too late for the next instruction's `EX` stage → **`1` mandatory stall cycle**:
+     $$\text{Stall}_{\text{data}} = 0.50 \times 0.20 \times 1 = \mathbf{0.10\text{ cyc/instr}}$$
+
+Add all three contributions to the ideal single-cycle pipeline base:
+
+$$\text{CPI}_{\text{total}} = 1 + 0 + 0.06 + 0.10 = \mathbf{1.16}$$
+
+*(Strategic check: before multiplying any dependency percentage, verify **which instruction's fraction** it modifies — "`20%` of ALU depend on previous Load" always multiplies **`f_ALU = 0.50`**, never `f_LOAD`!)*

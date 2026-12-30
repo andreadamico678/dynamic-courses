@@ -1,169 +1,159 @@
 ---
 title: "6. C to RISC-V Translation (Q6)"
-description: "Worked example: 2026-01-26 C1 Q6 full RARS assembly translation"
+description: "Pseudo-exam walkthrough: RARS string input, callee-saved stack frame, and helper function count_in_range"
 sidebar:
   order: 6
 ---
 
-**Source:** `CA_TE_2026_01_26_compiti.md` — Variant C1, Question 6
+import Divider from '../../../../components/Divider.astro';
 
-## C Source
+RISC-V exam translations reward clean **register discipline** over clever tricks. Before writing a single instruction, map every C variable into one of two roles:
+
+- **Values that must survive a `jal` call** (loop counters like `i`, saved return values, read-in counts) → put them in **saved registers (`s0–s2`)** and save/restore them on the stack inside any non-leaf function that uses them.
+- **Short-lived scratch math inside a single block or leaf function** (pointers, bytes loaded for comparison, branch temporaries) → put them in **temporary registers (`t0–t6`)**.
+
+This **altered pseudo-exam program** reads a string inside a `for` loop, calls a helper `count_in_range(char *s, char lo, char hi)` to count characters in an ASCII interval (`'0'..'9'` or `'A'..'Z'`), and prints each result — covering RARS syscalls, byte addressing (`lb`), `'\n'` handling, `jal`/`ret`, and 16-byte stack alignment.
+
+<Divider label="C Source" />
+
 ```c
-main() {
-  char prima[16], seconda[16];
-  int i, pa2, res;
-  for (i = 0; i < 3; i++) {
-    printf("Inserisci una prima stringa di numeri\n");
-    scanf("%s", prima);
-    pa2 = strlen(prima);
-    do {
-      printf("Inserisci una seconda stringa di numeri della stessa dimensione\n");
-      scanf("%s", seconda);
-    } while (strlen(seconda) != pa2);
-    res = elabora(prima, seconda, pa2);
-    printf("%d ) Risultato = %d\n", i, res);
+int count_in_range(char *s, char lo, char hi) {
+  int i = 0, cnt = 0;
+  while (s[i] != '\0' && s[i] != '\n') {
+    if (s[i] >= lo && s[i] <= hi) {
+      cnt++;
+    }
+    i++;
   }
+  return cnt;
 }
 
-int elabora(char *p, char *s, int n) {
-  int v, i, ris = 0, t = 1;
-  for (i = n - 1; i >= 0; i--) {
-    v = p[i] - s[i];
-    if (v >= 1) ris = ris + v * t;
-    t = t * 10;
+int main() {
+  char buf[32];
+  int k, digits, upper;
+  for (k = 0; k < 2; k++) {
+    printf("Inserisci una stringa:\n");
+    scanf("%s", buf);
+    digits = count_in_range(buf, '0', '9');
+    upper  = count_in_range(buf, 'A', 'Z');
+    printf("Cifre = %d, Maiuscole = %d\n", digits, upper);
   }
-  return ris;
 }
 ```
 
-## RISC-V Solution (RARS Syscalls)
+<Divider label="How Each C Construct Maps to RISC-V" />
+
+- **Compound `if (c >= lo && c <= hi)`:** invert each condition to *skip* the `if` body! If `c < lo` **or** `c > hi`, jump straight to `skip_inc` (`blt` then `bgt`). Inverting avoids extra jump labels and mirrors real compiler output.
+- **RARS `read_string` (`a7 = 8`):** unlike `scanf("%s")`, RARS stores the trailing newline **`'\n'` (ASCII `10`)** inside `buf` before `'\0'` (`0`). Checking **both** `beqz` and `beq ..., 10` prevents miscounting the Enter key.
+- **Arguments & return value:** pass `(buf, '0', '9')` in `(a0, a1, a2)`, receive the integer result in `a0`, and copy `a0` into a saved register (`s1`) **before** calling `count_in_range` a second time (because the second call overwrites `a0`!).
+- **Stack frame:** if you write a leaf function using only `t0–t6`, no stack frame is needed. Below, `count_in_range` deliberately puts `i` and `cnt` in `s0–s1` to demonstrate the standard **16-byte-aligned prologue/epilogue** (`addi sp, sp, -16`, save `s0–s1`, restore before `ret`) — the exact pattern required whenever a function touches `s*` registers or calls another function via `jal` (where you also save `ra`).
+
+<Divider label="Complete RARS RISC-V Solution" />
+
 ```asm
 .data
-prima:    .space 16
-seconda:  .space 16
-msg1:     .asciz "\nInserisci una prima stringa di numeri\n"
-msg2:     .asciz "Inserisci una seconda stringa di numeri della stessa dimensione\n"
-msg_sep:  .asciz " ) Risultato = "
+buf:        .space 32
+msg_in:     .asciz "Inserisci una stringa:\n"
+msg_dig:    .asciz "Cifre = "
+msg_up:     .asciz ", Maiuscole = "
+msg_nl:     .asciz "\n"
 
 .text
 .globl main
 
 main:
-    li   s0, 0                # i = 0
-for_main:
-    li   t0, 3
-    bge  s0, t0, end_main     # exit if i >= 3
+    li   s0, 0                # k = 0 (must survive jal -> saved register)
 
-    # printf(msg1)
+for_k:
+    li   t0, 2
+    bge  s0, t0, end_main     # exit loop when k >= 2
+
+    # printf("Inserisci una stringa:\n")
     li   a7, 4
-    la   a0, msg1
+    la   a0, msg_in
     ecall
 
-    # scanf("%s", prima)
+    # read string into buf (max 32 bytes including '\0')
     li   a7, 8
-    la   a0, prima
-    li   a1, 16
+    la   a0, buf
+    li   a1, 32
     ecall
 
-    # pa2 = strlen(prima)
-    la   a0, prima
-    jal  ra, strlen
-    mv   s1, a0               # s1 = pa2
+    # digits = count_in_range(buf, '0', '9')
+    la   a0, buf
+    li   a1, '0'              # ASCII 48
+    li   a2, '9'              # ASCII 57
+    jal  ra, count_in_range
+    mv   s1, a0               # save digits before next call overwrites a0!
 
-do_seconda:
+    # upper = count_in_range(buf, 'A', 'Z')
+    la   a0, buf
+    li   a1, 'A'              # ASCII 65
+    li   a2, 'Z'              # ASCII 90
+    jal  ra, count_in_range
+    mv   s2, a0               # save upper
+
+    # printf("Cifre = %d, Maiuscole = %d\n", digits, upper)
     li   a7, 4
-    la   a0, msg2
+    la   a0, msg_dig
     ecall
 
-    li   a7, 8
-    la   a0, seconda
-    li   a1, 16
-    ecall
-
-    la   a0, seconda
-    jal  ra, strlen
-    bne  a0, s1, do_seconda   # repeat while strlen(seconda) != pa2
-
-    # res = elabora(prima, seconda, pa2)
-    la   a0, prima
-    la   a1, seconda
-    mv   a2, s1
-    jal  ra, elabora
-    mv   s2, a0               # s2 = res
-
-    # printf("%d ) Risultato = %d\n", i, res)
     li   a7, 1
-    mv   a0, s0
+    mv   a0, s1
     ecall
 
     li   a7, 4
-    la   a0, msg_sep
+    la   a0, msg_up
     ecall
 
     li   a7, 1
     mv   a0, s2
     ecall
 
-    addi s0, s0, 1            # i++
-    j    for_main
-
-end_main:
-    li   a7, 10
+    li   a7, 4
+    la   a0, msg_nl
     ecall
 
-# int strlen(char *str) — stops at '\0' or '\n' (RARS read_string)
-strlen:
-    li   t0, 0                # len = 0
-strlen_loop:
-    add  t1, a0, t0
-    lb   t2, 0(t1)
-    beqz t2, strlen_end
-    li   t3, 10               # '\n'
-    beq  t2, t3, strlen_end
-    addi t0, t0, 1
-    j    strlen_loop
-strlen_end:
-    mv   a0, t0
-    ret
+    addi s0, s0, 1            # k++
+    j    for_k
 
-# int elabora(char *p, char *s, int n)
-# a0 = p, a1 = s, a2 = n
-elabora:
+end_main:
+    li   a7, 10               # exit
+    ecall
+
+
+# int count_in_range(char *s, char lo, char hi)
+# a0 = s, a1 = lo, a2 = hi  ->  returns count in a0
+# Demonstrates explicit 16-byte stack frame saving s0-s1 (optional for leaf fn)
+count_in_range:
     addi sp, sp, -16
-    sw   ra, 12(sp)
-    sw   s0, 8(sp)
-    sw   s1, 4(sp)
-    sw   s2, 0(sp)
+    sw   s0, 12(sp)           # save caller's s0 (used for i)
+    sw   s1, 8(sp)            # save caller's s1 (used for cnt)
 
-    li   s0, 1                # t = 1
-    li   s1, 0                # ris = 0
-    addi s2, a2, -1           # i = n - 1
+    li   s0, 0                # i = 0
+    li   s1, 0                # cnt = 0
+    li   t2, 10               # '\n'
 
-elab_loop:
-    bltz s2, elab_end         # exit if i < 0
+cir_loop:
+    add  t0, a0, s0           # &s[i]  (char = 1 byte, no shift needed!)
+    lb   t1, 0(t0)            # t1 = s[i] (signed byte load)
+    beqz t1, cir_end          # stop at '\0'
+    beq  t1, t2, cir_end      # stop at '\n'
 
-    add  t0, a0, s2           # &p[i]
-    lb   t1, 0(t0)            # p[i]
-    add  t2, a1, s2           # &s[i]
-    lb   t3, 0(t2)            # s[i]
-    sub  t4, t1, t3           # v = p[i] - s[i]
+    blt  t1, a1, skip_inc     # if (s[i] < lo) skip
+    bgt  t1, a2, skip_inc     # if (s[i] > hi) skip
+    addi s1, s1, 1            # cnt++
 
-    li   t5, 1
-    blt  t4, t5, skip_add     # if (v >= 1)
-    mul  t6, t4, s0           # v * t
-    add  s1, s1, t6           # ris += v * t
-skip_add:
-    li   t5, 10
-    mul  s0, s0, t5           # t *= 10
-    addi s2, s2, -1           # i--
-    j    elab_loop
+skip_inc:
+    addi s0, s0, 1            # i++
+    j    cir_loop
 
-elab_end:
-    mv   a0, s1               # return ris
-    lw   s2, 0(sp)
-    lw   s1, 4(sp)
-    lw   s0, 8(sp)
-    lw   ra, 12(sp)
+cir_end:
+    mv   a0, s1               # return cnt in a0
+    lw   s1, 8(sp)
+    lw   s0, 12(sp)
     addi sp, sp, 16
     ret
 ```
+
+*(Note on `int` vs `char` arrays: here `s` is a `char*` array so `&s[i]` is simply `a0 + i` with **`lb`**. If an exam swaps in an `int*` array, every element is 4 bytes — shift the index left by 2 (`slli t0, i, 2`), add to base address, and load with **`lw`**!)*

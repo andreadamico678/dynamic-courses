@@ -1,43 +1,58 @@
 ---
 title: "1. Mealy Sequence Detector (Q1)"
-description: "Worked example: 2026-01-26 C1 Q1 overlapping Mealy FSM"
+description: "Pseudo-exam walkthrough: overlapping 5-state Mealy FSM with prefix reuse on the matching transition"
 sidebar:
   order: 1
 ---
 
-**Source:** `CA_TE_2026_01_26_compiti.md` — Variant C1, Question 1
+import Divider from '../../../../components/Divider.astro';
 
-## Problem
-Design the state diagram and state table of an overlapping **Mealy** FSM with two inputs `xy` and one output `u`. Output `u = 1` when either sequence completes:
-- $\{11,\,(10,\dots,10),\,11,\,(01,\dots,01),\,00\}$
-- $\{11,\,(10,\dots,10),\,(01,\dots,01),\,00\}$
+When designing a **Mealy** sequence detector, think of every state as **memory of the longest useful prefix seen so far** — nothing more. Because outputs live on *transitions* (`xy / u`), you do **not** need an extra "accepting" state after emitting `u = 1`. Instead, right on the completing transition, you ask one critical question: *could the symbol that just finished this match also start a brand-new match?*
 
-Minimum valid sequences: `{11, 10, 11, 01, 00}` and `{11, 10, 01, 00}`.
+This **altered pseudo-exam problem** intentionally makes the finishing symbol (`01`) identical to the starting symbol (`01`), so you practice the **true overlapping return** (`S4 --(01/1)--> S1`) rather than blindly resetting to `S0`.
 
-## States
+<Divider label="Problem & State Design" />
+
+Design the state diagram and state table of an **overlapping Mealy FSM** with a 2-bit input `xy` and 1-bit output `u`. Emit `u = 1` whenever either sequence finishes:
+
+- $\{01,\,(10)^+,\,00,\,(11)^+,\,01\}$
+- $\{01,\,(10)^+,\,(11)^+,\,01\}$
+
+*(Here `z+` means "one or more repetitions of `z`", so the shortest valid sequence is `01, 10, 11, 01`.)*
+
+### Choosing the Exact Minimum States
+Assign one state per distinct progress milestone along the pattern:
+
+- **`S0`:** start / no valid prefix seen yet
+- **`S1`:** seen `01` *(ready for `10` to begin the `(10)+` loop)*
+- **`S2`:** seen `01, (10)+` *(can repeat `10`, take optional `00`, or jump straight to `11`)*
+- **`S3`:** seen `01, (10)+, 00` *(optional `00` already consumed — must now see `11`)*
+- **`S4`:** seen `01, (10)+, [00,] (11)+` *(can repeat `11` or finish on `01`!)*
+
+Notice why you do **not** need a separate `S4_alt` state for the branch that skipped `00`: once you reach `(11)+`, the future behavior (loop on `11`, accept on `01`) is **identical** whether `00` occurred earlier or not. Merging identical futures immediately keeps the FSM minimal.
+
 <figure className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/computer-architecture/guide-mealy-2026-01-26.svg" alt="Mealy FSM state diagram for 2026-01-26 C1 Q1 overlapping sequence detector." />
-  <figcaption>State diagram of the 5-state overlapping Mealy FSM (edges labeled <code>xy / u</code>; green edge completes the match).</figcaption>
+  <img src="/dynamic-courses/diagrams/computer-architecture/pseudo-mealy-01-10-11-01.svg" alt="5-state overlapping Mealy FSM detecting {01, (10)+, [00,] (11)+, 01}." />
+  <figcaption>The green edge <code>01 / 1</code> both asserts the output <em>and</em> enters <code>S1</code> because the trailing <code>01</code> immediately begins a new candidate match.</figcaption>
 </figure>
 
-- **`S0`**: start / no valid prefix
-- **`S1`**: seen `11`
-- **`S2`**: seen `11, (10)+`
-- **`S3`**: seen `11, (10)+, 11`
-- **`S4`**: seen `11, (10)+, [11,] (01)+`
+<Divider label="Complete State Table" />
 
-## State Table (Next State / Output `u`)
+Every state must define **all four** input pairs (`00`, `01`, `10`, `11`). Never leave an unexpected input blank — check whether that symbol *breaks everything* (`→ S0`) or *restarts the prefix* (`→ S1` when `xy = 01`, or loops back to a middle state!):
 
 | Present State | `xy = 00` | `xy = 01` | `xy = 10` | `xy = 11` |
 | :---: | :---: | :---: | :---: | :---: |
-| **`S0`** | `S0 / 0` | `S0 / 0` | `S0 / 0` | `S1 / 0` |
-| **`S1`** | `S0 / 0` | `S0 / 0` | `S2 / 0` | `S1 / 0` |
-| **`S2`** | `S0 / 0` | `S4 / 0` | `S2 / 0` | `S3 / 0` |
-| **`S3`** | `S0 / 0` | `S4 / 0` | `S2 / 0` | `S1 / 0` |
-| **`S4`** | **`S0 / 1`** | `S4 / 0` | `S0 / 0` | `S1 / 0` |
+| **`S0`** | `S0 / 0` | `S1 / 0` | `S0 / 0` | `S0 / 0` |
+| **`S1`** | `S0 / 0` | `S1 / 0` | `S2 / 0` | `S0 / 0` |
+| **`S2`** | `S3 / 0` | `S1 / 0` | `S2 / 0` | `S4 / 0` |
+| **`S3`** | `S0 / 0` | `S1 / 0` | `S0 / 0` | `S4 / 0` |
+| **`S4`** | `S0 / 0` | **`S1 / 1`** | `S0 / 0` | `S4 / 0` |
 
-## Transitions That Handle Overlap & Loops
-- From **`S1`** on `11`: stays in `S1` (the new `11` starts a fresh match).
-- From **`S2`** on `10`: loops in `S2` (`(10)+`). On `11`: moves to `S3` (branch 1). On `01`: moves to `S4` (branch 2).
-- From **`S3`** on `10`: jumps back to `S2` (the trailing `11, 10` is a valid prefix). On `11`: moves to `S1`.
-- From **`S4`** on `01`: loops in `S4` (`(01)+`). On `00`: outputs **`1`** and returns to `S0` (`00` cannot start `11`). On `11`: moves to `S1`.
+<Divider label="Why Each Non-Obvious Edge Goes Where It Does" />
+
+Whenever you audit a completed Mealy table on an exam, mentally feed the **longest suffix** of the history ending in the unexpected symbol:
+
+- **Every state on `01` goes to `S1`** (not `S0`): even if you were in `S1`, `S2`, or `S3` and suddenly received `01`, the old prefix broke — *except* that `01` itself is already the valid opening symbol of a fresh sequence, so dropping back to `S0` would miss sequences like `01, 10, 01, 10, 11, 01`!
+- **`S4` on `01` outputs `1` AND goes to `S1`:** consider `01, 10, 11, 01, 10, 11, 01`. The middle `01` finishes the first match (`u = 1`) **and** serves as the opening `01` of the second match. That is the exact reason Mealy overlaps save both states and clock cycles.
+- **`S3` on `00` goes to `S0` (not `S3`):** the specification says **at most one** optional `00` (not `(00)+`). A second `00` invalidates the sequence and cannot start `01`, so it must reset to `S0`.
+- **`S3` on `10` goes to `S0` (not `S2`):** the pair `00, 10` is not `01, 10`, so there is no reusable prefix left.

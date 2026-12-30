@@ -1,61 +1,91 @@
 ---
 title: "3. State Space, Kalman & Regulator"
-description: "Worked example: 2026-01-16 Ex. 3 (b=1) full analysis, pole placement, free response"
+description: "Pseudo-exam walkthrough: upper-triangular 3x3 system with unreachable stable mode and double-pole placement"
 sidebar:
   order: 3
 ---
 
-**Source:** `2026-01-16_itinere_tds.md` — Exercise 3 (`b = 1`)
+import Divider from '../../../../components/Divider.astro';
 
-## Problem
-$$A = \begin{bmatrix} -1 & 0 & 0 \\ 0 & -2 & 0 \\ 2 & 1 & 1 \end{bmatrix}, \quad B = \begin{bmatrix} 0 \\ 1 \\ 1 \end{bmatrix}, \quad C = \begin{bmatrix} 1 & 0 & 1 \end{bmatrix}$$
+State-space exam problems look long because they chain four questions together (stability/reachability, transfer function, pole placement, free response). The strategic secret is that **all four questions exploit the exact same structural decoupling**: if a state variable cannot be reached by the input $u$, it drops out of $G(s)$, cannot be moved by $u = -Kx$, and evolves completely autonomously in $x(t)$.
 
-Find: (1) stability, reachability, stabilizability; (2) transfer function $G(s)$; (3) linear state feedback $u = -Kx$ placing all eigenvalues at $\lambda = -1$; (4) closed-loop free response for $x_0 = [1\ 1\ 1]^T$.
+This **altered pseudo-exam problem** uses an **upper-triangular** $3 \times 3$ matrix (so you practice spotting decoupling regardless of whether it sits in the top or bottom row) and places a **double closed-loop eigenvalue** so you see how the $t e^{\lambda t}$ term arises naturally.
 
-## 1. Stability, Reachability, Stabilizability
-Because $A$ is lower triangular, its eigenvalues are the diagonal entries:
-$$\lambda_1 = -1, \qquad \lambda_2 = -2, \qquad \lambda_3 = +1$$
-- **Stability:** **unstable** ($\lambda_3 = +1 > 0$).
-- **Reachability matrix:**
-  $$AB = \begin{bmatrix} 0 \\ -2 \\ 2 \end{bmatrix}, \quad A^2 B = \begin{bmatrix} 0 \\ 4 \\ 0 \end{bmatrix} \implies \mathcal{R} = \begin{bmatrix} 0 & 0 & 0 \\ 1 & -2 & 4 \\ 1 & 2 & 0 \end{bmatrix}$$
-  $\operatorname{rank}(\mathcal{R}) = 2 < 3$ → **not completely reachable**.
-- **Unreachable eigenvalue (PBH test):**
-  - $\operatorname{rank}[A + I \mid B] = \operatorname{rank}\begin{bmatrix} 0 & 0 & 0 & 0 \\ 0 & -1 & 0 & 1 \\ 2 & 1 & 2 & 1 \end{bmatrix} = 2 < 3 \implies \lambda_1 = -1$ is **unreachable**.
-  - $\operatorname{rank}[A + 2I \mid B] = 3$, $\operatorname{rank}[A - I \mid B] = 3 \implies \lambda_2 = -2$ and $\lambda_3 = +1$ are **reachable**.
-- **Stabilizability:** the only unreachable eigenvalue is $\lambda_1 = -1$ ($\operatorname{Re}(\lambda_1) < 0$), so the system **is stabilizable**.
+<Divider label="Problem" />
 
-## 2. Transfer Function $G(s) = C(sI - A)^{-1}B$
-Solve $(sI - A)V(s) = B$ directly by forward substitution:
-$$\begin{cases} (s+1)v_1 = 0 \implies v_1 = 0 \\ (s+2)v_2 = 1 \implies v_2 = \dfrac{1}{s+2} \\ -2v_1 - v_2 + (s-1)v_3 = 1 \implies (s-1)v_3 = 1 + \dfrac{1}{s+2} = \dfrac{s+3}{s+2} \end{cases}$$
+Given the continuous-time LTI system:
 
-$$G(s) = C V(s) = v_1 + v_3 = \frac{s+3}{(s+2)(s-1)}$$
+$$A = \begin{bmatrix} 2 & 1 & 0 \\ 0 & -1 & 1 \\ 0 & 0 & -3 \end{bmatrix}, \qquad B = \begin{bmatrix} 1 \\ 1 \\ 0 \end{bmatrix}, \qquad C = \begin{bmatrix} 1 & 0 & 2 \end{bmatrix}$$
 
-## 3. State-Feedback Regulator ($u = -Kx$, all $\lambda_{\text{cl}} = -1$)
-Because the unreachable eigenvalue is already $\lambda_1 = -1$, placing the reachable pair $(x_2, x_3)$ at $\{-1, -1\}$ yields all closed-loop poles at $\{-1, -1, -1\}$.
+Determine: (a) internal stability, reachability, and stabilizability; (b) the transfer function $G(s)$; (c) a linear state feedback $u = -Kx$ placing the reachable eigenvalues at $\lambda = -2, -2$ (and state why $\lambda = -3$ stays put); (d) the closed-loop free response $x(t)$ from $x_0 = [1\ 1\ 1]^T$.
 
-With $K = \begin{bmatrix} k_1 & k_2 & k_3 \end{bmatrix}$, set $k_1 = 0$ and take the reachable $2 \times 2$ block:
-$$A_r - B_r K_r = \begin{bmatrix} -2 & 0 \\ 1 & 1 \end{bmatrix} - \begin{bmatrix} 1 \\ 1 \end{bmatrix}\begin{bmatrix} k_2 & k_3 \end{bmatrix} = \begin{bmatrix} -2 - k_2 & -k_3 \\ 1 - k_2 & 1 - k_3 \end{bmatrix}$$
+<Divider label="1 · Stability, Reachability & Stabilizability" />
 
-Match characteristic polynomial to $(s+1)^2 = s^2 + 2s + 1$:
-- $-\operatorname{tr}(A_r - B_r K_r) = 1 + k_2 + k_3 = 2 \implies k_2 + k_3 = 1$
-- $\det(A_r - B_r K_r) = (-2 - k_2)(1 - k_3) + k_3(1 - k_2) = -2 + 3k_3 - k_2 = 1 \implies 3k_3 - k_2 = 3$
+### Read the Structure Before Computing
+Because $A$ is upper triangular, its eigenvalues lie straight on the main diagonal — no determinant expansion required:
 
-Adding: $4k_3 = 4 \implies k_3 = 1,\; k_2 = 0$. Therefore:
-$$K = \begin{bmatrix} 0 & 0 & 1 \end{bmatrix}, \qquad A_{\text{cl}} = A - BK = \begin{bmatrix} -1 & 0 & 0 \\ 0 & -2 & -1 \\ 2 & 1 & 0 \end{bmatrix}$$
+$$\lambda_1 = +2, \qquad \lambda_2 = -1, \qquad \lambda_3 = -3$$
 
-## 4. Closed-Loop Free Response ($x_0 = [1\ 1\ 1]^T$)
-Take Laplace transform $(sI - A_{\text{cl}})X(s) = x_0$:
-$$\begin{cases} (s+1)X_1 = 1 \implies X_1(s) = \dfrac{1}{s+1} \\ (s+2)X_2 + X_3 = 1 \\ -X_2 + sX_3 = 1 + \dfrac{2}{s+1} = \dfrac{s+3}{s+1} \end{cases}$$
+Since $\lambda_1 = +2 > 0$, the open-loop system is **unstable**. Also glance immediately at row 3: $\dot{x}_3 = -3x_3 + 0\cdot u$. The input $u$ literally has zero path into $x_3$, which tells you *before touching $\mathcal{R}$* that $\lambda_3 = -3$ should be unreachable. Let's confirm rigorously with Kalman's matrix and PBH:
 
-Determinant of the $2 \times 2$ block is $s(s+2) + 1 = (s+1)^2$:
-$$X_2(s) = \frac{s - \frac{s+3}{s+1}}{(s+1)^2} = \frac{s^2 - 3}{(s+1)^3} = \frac{1}{s+1} - \frac{2}{(s+1)^2} - \frac{2}{(s+1)^3}$$
+$$AB = \begin{bmatrix} 3 \\ -1 \\ 0 \end{bmatrix}, \quad A^2 B = \begin{bmatrix} 5 \\ 1 \\ 0 \end{bmatrix} \implies \mathcal{R} = \begin{bmatrix} 1 & 3 & 5 \\ 1 & -1 & 1 \\ 0 & 0 & 0 \end{bmatrix}$$
 
-$$X_3(s) = \frac{(s+2)\frac{s+3}{s+1} + 1}{(s+1)^2} = \frac{s^2 + 6s + 7}{(s+1)^3} = \frac{1}{s+1} + \frac{4}{(s+1)^2} + \frac{2}{(s+1)^3}$$
+The zero third row forces $\operatorname{rank}(\mathcal{R}) = 2 < 3$ (the first two columns are independent: $\det\begin{bmatrix}1 & 3 \\ 1 & -1\end{bmatrix} = -4 \neq 0$), so the system is **not completely reachable**.
 
-Inverse Laplace (using $\mathcal{L}^{-1}\{(s+1)^{-(k+1)}\} = \frac{t^k}{k!}e^{-t}$):
-$$x(t) = e^{-t} \begin{bmatrix} 1 \\ 1 - 2t - t^2 \\ 1 + 4t + t^2 \end{bmatrix}, \qquad t \ge 0$$
+### Which Eigenvalue Is Unreachable? (PBH Test)
+To decide **stabilizability**, knowing $\operatorname{rank}(\mathcal{R}) < 3$ is not enough — you must know *whether the unreachable mode is stable or unstable*. Check $\operatorname{rank}[A - \lambda I \mid B]$:
 
-<figure className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/systems-theory/guide-response-2026-01-16-b1.svg" alt="Closed-loop free response x1(t), x2(t), x3(t) for x0=[1,1,1]^T." />
-  <figcaption>Closed-loop state trajectories starting from <code>x0 = [1, 1, 1]ᵀ</code> decaying to zero (all poles at <code>λ = −1</code>).</figcaption>
-</figure>
+- For $\lambda_3 = -3$:
+  $$\operatorname{rank}[A + 3I \mid B] = \operatorname{rank}\begin{bmatrix} 5 & 1 & 0 & 1 \\ 0 & 2 & 1 & 1 \\ 0 & 0 & 0 & 0 \end{bmatrix} = 2 < 3 \implies \lambda_3 = -3 \text{ is \textbf{unreachable}}$$
+- For $\lambda_1 = +2$ and $\lambda_2 = -1$, row 3 gives a non-zero pivot ($+5$ and $+2$ respectively), and the top-left $2\times 2$ + $B$ columns achieve full rank $3$: both $+2$ and $-1$ are **reachable**.
+
+Because the **only** unreachable eigenvalue ($\lambda_3 = -3$) lies strictly in the left half-plane ($\operatorname{Re}(\lambda_3) < 0$), the system **is stabilizable**!
+
+<Divider label="2 · Transfer Function G(s)" />
+
+Instead of blindly computing a full $3 \times 3$ adjugate matrix, solve $(sI - A)V(s) = B$ from the **bottom row upward** (back-substitution exploits the upper-triangular shape in three lines!):
+
+$$\begin{cases} (s + 3)v_3 = 0 \implies v_3 = 0 \\ (s + 1)v_2 - v_3 = 1 \implies v_2 = \dfrac{1}{s + 1} \\ (s - 2)v_1 - v_2 = 1 \implies (s - 2)v_1 = 1 + \dfrac{1}{s + 1} = \dfrac{s + 2}{s + 1} \end{cases}$$
+
+$$G(s) = C V(s) = v_1 + 2v_3 = \frac{s + 2}{(s - 2)(s + 1)}$$
+
+Notice how cleanly **theory matches algebra**: even though $C = [1\ 0\ 2]$ measures $x_3$, the pole $(s + 3)$ vanishes completely from $G(s)$ because $u$ cannot excite $x_3$ ($v_3 = 0$). A transfer function only reflects the *reachable and observable* part of a system.
+
+<Divider label="3 · State-Feedback Regulator (u = −Kx)" />
+
+State feedback can only relocate **reachable** eigenvalues; the unreachable mode $\lambda_3 = -3$ is locked in place no matter what $K$ you pick. We therefore choose $k_3 = 0$ and work exclusively on the reachable $2 \times 2$ subsystem $(A_r, B_r)$:
+
+$$A_r - B_r K_r = \begin{bmatrix} 2 & 1 \\ 0 & -1 \end{bmatrix} - \begin{bmatrix} 1 \\ 1 \end{bmatrix}\begin{bmatrix} k_1 & k_2 \end{bmatrix} = \begin{bmatrix} 2 - k_1 & 1 - k_2 \\ -k_1 & -1 - k_2 \end{bmatrix}$$
+
+### Match the Characteristic Polynomial
+The desired polynomial for the two reachable poles at $\{-2, -2\}$ is $(s + 2)^2 = s^2 + 4s + 4$. For any $2 \times 2$ matrix $M$, $\det(sI - M) = s^2 - \operatorname{tr}(M)s + \det(M)$ — matching trace and determinant is much faster and less error-prone than expanding a $3 \times 3$ determinant:
+
+- $-\operatorname{tr}(A_r - B_r K_r) = -(1 - k_1 - k_2) = k_1 + k_2 - 1 = 4 \implies k_1 + k_2 = 5$
+- $\det(A_r - B_r K_r) = (2 - k_1)(-1 - k_2) + k_1(1 - k_2) = 2k_1 - 2k_2 - 2 = 4 \implies k_1 - k_2 = 3$
+
+Adding both equations gives $2k_1 = 8 \implies k_1 = 4$, and substituting back gives $k_2 = 1$:
+
+$$K = \begin{bmatrix} 4 & 1 & 0 \end{bmatrix}, \qquad A_{\text{cl}} = A - BK = \begin{bmatrix} -2 & 0 & 0 \\ -4 & -2 & 1 \\ 0 & 0 & -3 \end{bmatrix}$$
+
+Quick sanity check: the diagonal of $A_{\text{cl}}$ reads $-2, -2, -3$ (notice the $(1,2)$ entry became $0$, making the top-left $2\times 2$ block lower triangular!), confirming the closed-loop spectrum is **$\{-2, -2, -3\}$** — strictly asymptotically stable.
+
+<Divider label="4 · Closed-Loop Free Response" />
+
+For $x_0 = [1\ 1\ 1]^T$, take the Laplace transform $(sI - A_{\text{cl}})X(s) = x_0$. Read rows 3, 1, and 2 in dependency order (always solve the decoupled equations first!):
+
+1. **Row 3:** $(s + 3)X_3(s) = 1 \implies X_3(s) = \dfrac{1}{s + 3}$
+2. **Row 1:** $(s + 2)X_1(s) = 1 \implies X_1(s) = \dfrac{1}{s + 2}$
+3. **Row 2:** $4X_1(s) + (s + 2)X_2(s) = 1 + X_3(s)$, so:
+
+$$X_2(s) = \frac{1}{s + 2} + \frac{1}{(s + 2)(s + 3)} - \frac{4}{(s + 2)^2}$$
+
+Split the simple product $\dfrac{1}{(s+2)(s+3)} = \dfrac{1}{s+2} - \dfrac{1}{s+3}$ and combine like terms:
+
+$$X_2(s) = \frac{2}{s + 2} - \frac{4}{(s + 2)^2} - \frac{1}{s + 3}$$
+
+Apply the inverse Laplace table ($\mathcal{L}^{-1}\{(s + 2)^{-1}\} = e^{-2t}$ and $\mathcal{L}^{-1}\{(s + 2)^{-2}\} = t e^{-2t}$):
+
+$$x(t) = \begin{bmatrix} e^{-2t} \\ (2 - 4t)e^{-2t} - e^{-3t} \\ e^{-3t} \end{bmatrix}, \qquad t \ge 0$$
+
+### Fast Consistency Check at $t = 0$
+Plug $t = 0$ straight into your answer: $x(0) = [1,\; 2 - 0 - 1,\; 1]^T = [1,\ 1,\ 1]^T = x_0$. And as $t \to \infty$, every term decays to $0$. Notice why `t e^{-2t}` appeared in `x₂(t)`: placing **identical** eigenvalues at `−2` created a non-diagonalizable Jordan coupling (`−4` below the diagonal in `A_cl`), turning the repeated mode into a polynomial × exponential decay.

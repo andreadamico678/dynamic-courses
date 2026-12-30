@@ -1,41 +1,53 @@
 ---
 title: "4. Cache Placement & Address Bits (Q4)"
-description: "Worked examples: 2026-01-26 C1 Q4 and 2026-02-16 C1 Q4"
+description: "Pseudo-exam walkthroughs: set index placement and 32-bit Tag/Index/Offset partitioning"
 sidebar:
   order: 4
 ---
 
-## Example A — Block / Set Placement (Index Value)
-**Source:** `CA_TE_2026_01_26_compiti.md` — Variant C1, Question 4
+import Divider from '../../../../components/Divider.astro';
 
-Cache with `64` blocks; main-memory block address `j = 50`.
+Both standard cache-addressing questions come from one mental picture: a cache divides its total number of blocks (`B`) into **`S` sets**, where each set holds **`k` ways** (`S = B / k`). Main memory maps to a set by **modulo arithmetic** — which in binary is literally just slicing off the bottom bits of the block address!
 
-$$\text{Index} = j \bmod (\text{number of sets})$$
+Below are two **altered pseudo-exam problems** illustrating both forms: finding the numerical slot where a block lands (Example A), and slicing a full 32-bit byte address into `Tag | Index | Offset` (Example B).
 
-| Organization | Sets | Computation | Index |
-| :--- | :---: | :---: | :---: |
-| **a) Direct-mapped** (1-way) | $64 / 1 = 64$ | $50 \bmod 64$ | **block `50`** |
-| **b) 2-way set associative** | $64 / 2 = 32$ | $50 \bmod 32$ | **set `18`** |
-| **c) 4-way set associative** | $64 / 4 = 16$ | $50 \bmod 16$ | **set `2`** |
+<Divider label="Example A · Where Does Memory Block j Land?" />
 
----
+A cache holds **`128` blocks** total. Determine the exact block or set index where main-memory block address **`j = 115`** maps under direct-mapped, 2-way, and 4-way set-associative placement.
 
-## Example B — 32-Bit Address Partitioning (Tag / Index / Offset)
-**Source:** `CA_TE_2026_02_16_compiti.md` — Variant C1, Question 4
+### Why Modulo?
+Think of folding the strip of memory blocks around a ring of length `S = number of sets`. Every `S` blocks, addresses wrap back to set `0`, so the landing slot is always:
+
+$$\text{Index} = j \bmod S, \qquad S = \frac{\text{total blocks}}{\text{associativity } k}$$
+
+| Organization | Ways $k$ | Number of sets $S$ | Modulo check | Landing slot |
+| :--- | :---: | :---: | :---: | :---: |
+| **Direct-mapped** | $1$ | $128 / 1 = 128$ | $115 \bmod 128$ | **block `115`** |
+| **2-way set associative** | $2$ | $128 / 2 = 64$ | $115 - 64 = 51$ | **set `51`** |
+| **4-way set associative** | $4$ | $128 / 4 = 32$ | $115 - 3\cdot 32 = 115 - 96 = 19$ | **set `19`** |
+
+*(Why does a 2-way cache allow `j = 115` and `j = 51` to coexist without evicting each other? Both land in set `51`, and set `51` has **two** slots — reducing conflict misses at the cost of checking two tags in parallel.)*
+
+<Divider label="Example B · Slicing a 32-Bit Byte Address" />
+
+A cache has **`512` blocks** of **`32 B`** each, addressed by a **`32`-bit byte address**. Compute the `Tag`, `Index`, and `Offset` bit widths for direct-mapped, 2-way, and 4-way set-associative caches.
+
+### What Each Field Physically Does (Right to Left)
+Always slice from the **least significant bits upward**, because each field strips away one level of granularity:
+
+1. **Byte Offset (selects which byte inside the block):** a `32 B` block contains $32 = 2^5$ bytes, so you need **$\log_2(32) = 5\text{ bits}$**. Because block size never changes when you reorganize ways, **Offset is locked at `5` bits for all three designs**.
+2. **Set Index (selects which set to look in):** depends strictly on the number of sets `S = 512 / k`, so **$\text{Index} = \log_2(S)$**.
+3. **Tag (confirms whether the block inside that set is the one requested):** gets **every remaining upper bit**, so $\text{Tag} = 32 - \text{Index} - \text{Offset}$.
 
 <figure className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/computer-architecture/guide-cache-split-2026-02-16.svg" alt="32-bit cache address split comparing direct-mapped, 2-way, and 4-way set associative." />
-  <figcaption>32-bit Tag / Index / Offset layout for 1024 blocks × 64 B across direct-mapped, 2-way, and 4-way caches.</figcaption>
+  <img src="/dynamic-courses/diagrams/computer-architecture/pseudo-cache-split-512x32.svg" alt="32-bit Tag, Index, and Offset partitioning for 512 blocks x 32 B." />
+  <figcaption>Each time associativity doubles, sets halve → 1 bit migrates smoothly from Index into Tag while Offset stays fixed at 5 bits.</figcaption>
 </figure>
 
-Cache with `1024` blocks of `64 B` each, `32`-bit byte address.
+| Organization | Sets $S$ | Index bits ($\log_2 S$) | Tag bits ($32 - \text{Index} - 5$) | Sum check |
+| :--- | :---: | :---: | :---: | :---: |
+| **Direct-mapped** | $512$ | $\log_2(512) = \mathbf{9}$ | $32 - 9 - 5 = \mathbf{18}$ | $18 + 9 + 5 = 32$ ✓ |
+| **2-way set associative** | $256$ | $\log_2(256) = \mathbf{8}$ | $32 - 8 - 5 = \mathbf{19}$ | $19 + 8 + 5 = 32$ ✓ |
+| **4-way set associative** | $128$ | $\log_2(128) = \mathbf{7}$ | $32 - 7 - 5 = \mathbf{20}$ | $20 + 7 + 5 = 32$ ✓ |
 
-- Offset bits (fixed for all organizations):
-  $$\text{Offset} = \log_2(64) = \mathbf{6\text{ bits}}$$
-- Remaining bits for `Tag + Index`: $32 - 6 = 26$ bits.
-
-| Organization | Sets | Index bits ($\log_2 \text{sets}$) | Tag bits ($32 - \text{Index} - 6$) |
-| :--- | :---: | :---: | :---: |
-| **a) Direct-mapped** | $1024$ | $\log_2(1024) = \mathbf{10}$ | $32 - 10 - 6 = \mathbf{16}$ |
-| **b) 2-way set associative** | $512$ | $\log_2(512) = \mathbf{9}$ | $32 - 9 - 6 = \mathbf{17}$ |
-| **c) 4-way set associative** | $256$ | $\log_2(256) = \mathbf{8}$ | $32 - 8 - 6 = \mathbf{18}$ |
+*(Quick hardware sanity check: total cache data size is `512 × 32 B = 16 KB` in all three cases, yet **tag storage grows** slightly with associativity because each block must store a 1-to-2-bit wider tag!)*

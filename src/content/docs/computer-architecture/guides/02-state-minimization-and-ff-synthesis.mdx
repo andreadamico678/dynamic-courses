@@ -1,111 +1,96 @@
 ---
 title: "2. State Minimization & JK Synthesis (Q2)"
-description: "Worked example: 2026-01-26 C1 Q2 implication table, JK excitation, K-maps"
+description: "Pseudo-exam walkthrough: 6-to-3 minimization with Round-2 implied rejection, JK excitation, and K-maps"
 sidebar:
   order: 2
 ---
 
-**Source:** `CA_TE_2026_01_26_compiti.md` — Variant C1, Question 2
+import Divider from '../../../../components/Divider.astro';
 
-## Problem
+State minimization and flip-flop synthesis is a **chain**: one mistake in the equivalence classes propagates straight into the reduced table, excitation table, and every K-map. The smartest way to prevent that domino effect is to understand **why** the implication table needs multiple rounds — two states are equivalent only if they have matching outputs *now* **and** send every input into equivalent next states.
+
+This **altered pseudo-exam problem** intentionally puts a **Round-2 implied rejection** right inside `{A, B, D, E}` so you see why stopping after checking outputs alone gives the wrong number of states.
+
+<Divider label="Problem" />
+
+Given the 6-state Mealy machine below, minimize the number of states, encode the reduced states in binary, build the **JK flip-flop** excitation table, and find minimal Boolean expressions for $J_1, K_1, J_0, K_0,$ and output $Y$.
+
 | Present State | `X = 0` | `X = 1` |
 | :---: | :---: | :---: |
-| `A` | `B / 0` | `E / 0` |
-| `B` | `D / 0` | `C / 0` |
-| `C` | `F / 0` | `A / 0` |
-| `D` | `A / 1` | `B / 0` |
-| `E` | `F / 0` | `C / 0` |
-| `F` | `D / 0` | `E / 0` |
+| `A` | `B / 0` | `D / 0` |
+| `B` | `C / 0` | `E / 0` |
+| `C` | `D / 0` | `F / 1` |
+| `D` | `E / 0` | `A / 0` |
+| `E` | `F / 0` | `B / 0` |
+| `F` | `A / 0` | `C / 1` |
 
-Minimize states, build the transition/excitation table using **JK flip-flops**, and write minimal Boolean expressions for next state and output.
+<Divider label="1 · Implication Table (Why Round 2 Matters)" />
 
-## Implication Table / Equivalence Classes
-Output signature `(out(X=0), out(X=1))`:
-- `D`: `(1, 0)` → singleton `{D}`
-- `A, B, C, E, F`: `(0, 0)`
+Start by reading the **output signature** `(out(X=0), out(X=1))` of each state:
+- `A, B, D, E` → `(0, 0)`
+- `C, F` → `(0, 1)`
 
-Implied pairs among `{A, B, C, E, F}`:
-- `(A, C)`: `X=0 → (B, F)`, `X=1 → (E, A)`
-- `(A, E)`: `X=0 → (B, F)`, `X=1 → (E, C)`
-- `(C, E)`: `X=0 → (F, F)`, `X=1 → (A, C)`
-- `(B, F)`: `X=0 → (D, D)`, `X=1 → (C, E)`
-- `(A, B)`: `X=0 → (B, D)` → **✗** (`D` is incompatible with `B`)
-- Similarly `B, F` cannot merge with `A, C, E` because `X=0` sends `B, F` to `D` while `A, C, E` go to `B, F`.
+**Round 1 (output mismatch):** immediately cross out every pair mixing `{A, B, D, E}` with `{C, F}` (`8` pairs eliminated: `(A,C), (A,F), (B,C), (B,F), (C,D), (C,E), (D,F), (E,F)`).
 
-Final equivalence classes (3 states):
-- **`S0 = {A, C, E}`** → `00`
-- **`S1 = {B, F}`** → `01`
-- **`S2 = {D}`** → `10`
-- *(unused code: `11` → Don't Care `X`)*
+**Round 2 (implied next-state mismatch):** inspect the remaining candidate pairs:
+- **`(A, B)`:** on `X = 0`, `(A, B) → (B, C)`. Because `(B, C)` was **already crossed out** in Round 1, **`(A, B)` must be crossed out too!**
+- **`(A, E)`:** on `X = 0`, `(A, E) → (B, F)` → already crossed out → **✗**.
+- **`(B, D)`:** on `X = 0`, `(B, D) → (C, E)` → already crossed out → **✗**.
+- **`(D, E)`:** on `X = 0`, `(D, E) → (E, F)` → already crossed out → **✗**.
+- **`(A, D)`:** on `X = 0 → (B, E)`, on `X = 1 → (D, A)` (self-pair!).
+- **`(B, E)`:** on `X = 0 → (C, F)`, on `X = 1 → (E, B)` (self-pair!).
+- **`(C, F)`:** on `X = 0 → (D, A)`, on `X = 1 → (F, C)` (self-pair!).
 
-## Reduced State Table
-| State | Code `y1 y0` | `X = 0` | `X = 1` |
+**Round 3 (no new rejections):** `(A, D)`, `(B, E)`, and `(C, F)` only imply each other — they are mutually consistent and **cannot be separated**.
+
+*(Key takeaway: stopping after Round 1 would have mistakenly collapsed `{A, B, D, E}` into a single state, breaking the sequence of `0` inputs that must distinguish `B` [one step before output `1`] from `A` [two steps before output `1`]!)*
+
+### Reduced State Table (3 States → 2 Flip-Flops)
+- **`S0 = {A, D}`** → code **`00`**
+- **`S1 = {B, E}`** → code **`01`**
+- **`S2 = {C, F}`** → code **`10`**
+- Code **`11`** is **unused** → every next state and output for `11` becomes a **Don't Care (`X`)**, giving huge K-map savings.
+
+| Reduced State | `y₁ y₀` | `X = 0` | `X = 1` |
 | :---: | :---: | :---: | :---: |
 | `S0` | `00` | `S1 (01) / 0` | `S0 (00) / 0` |
-| `S1` | `01` | `S2 (10) / 0` | `S0 (00) / 0` |
-| `S2` | `10` | `S0 (00) / 1` | `S1 (01) / 0` |
+| `S1` | `01` | `S2 (10) / 0` | `S1 (01) / 0` |
+| `S2` | `10` | `S0 (00) / 0` | `S2 (10) / 1` |
 
-## Transition & JK Excitation Table
-JK rule: `0→0: 0X`, `0→1: 1X`, `1→0: X1`, `1→1: X0`
+<Divider label="2 · JK Excitation Table" />
 
-| `y1` | `y0` | `X` | `y1+` | `y0+` | `Y` | `J1` | `K1` | `J0` | `K0` |
+Why JK flip-flops produce so many Don't Cares: each transition can be achieved two ways (e.g., to keep `0 → 0`, either **Hold** `00` or **Reset** `01`, so `K` doesn't matter):
+- `0 → 0`: `J=0, K=X`
+- `0 → 1`: `J=1, K=X`
+- `1 → 0`: `J=X, K=1`
+- `1 → 1`: `J=X, K=0`
+
+| `y₁` | `y₀` | `X` | `y₁⁺` | `y₀⁺` | `Y` | `J₁` | `K₁` | `J₀` | `K₀` |
 | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | X | 1 | X |
 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | X | 0 | X |
 | 0 | 1 | 0 | 1 | 0 | 0 | 1 | X | X | 1 |
-| 0 | 1 | 1 | 0 | 0 | 0 | 0 | X | X | 1 |
-| 1 | 0 | 0 | 0 | 0 | 1 | X | 1 | 0 | X |
-| 1 | 0 | 1 | 0 | 1 | 0 | X | 1 | 1 | X |
+| 0 | 1 | 1 | 0 | 1 | 0 | 0 | X | X | 0 |
+| 1 | 0 | 0 | 0 | 0 | 0 | X | 1 | 0 | X |
+| 1 | 0 | 1 | 1 | 0 | 1 | X | 0 | 0 | X |
 | 1 | 1 | 0 | X | X | X | X | X | X | X |
 | 1 | 1 | 1 | X | X | X | X | X | X | X |
 
-## K-Maps (3 variables: `y1 y0 \ X`)
+<Divider label="3 · Visual K-Maps & Minimal Expressions" />
+
+Remember the grouping goal on every K-map: build the **largest power-of-2 rectangles (PIs)** covering all `1`s (treating `X` as `1` only when it lets a rectangle grow larger — you never have to cover an `X` by itself!). Here every single map is solved by one clean **Essential Prime Implicant (EPI)**:
 
 <figure className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/computer-architecture/guide-kmaps-2026-01-26.svg" alt="Visual 3-variable K-maps with EPI groups for J1, J0, and Y." />
-  <figcaption>Visual K-maps for <code>J1</code>, <code>J0</code>, and <code>Y</code> with each EPI highlighted (<code>K1 = K0 = 1</code>).</figcaption>
+  <img src="/dynamic-courses/diagrams/computer-architecture/pseudo-kmaps-6to3.svg" alt="3-variable K-maps with EPIs for J1, K1, J0, K0, and Y." />
+  <figcaption>Notice how unused row <code>11</code> doubles the size of the rectangles in <code>J₁</code> and <code>Y</code>, and merges with column <code>0</code> to collapse <code>K₁</code> and <code>K₀</code> to a single inverted literal <code>X'</code>.</figcaption>
 </figure>
 
-**`J1`:**
-```text
-y1y0 \ X | 0  1
----------+------
-   00    | 0  0
-   01    | 1  0
-   11    | X  X
-   10    | X  X
-```
-EPI (size 2): `{(01, 0), (11, 0)}` → **`J1 = y0 X'`**
+- **`J₁`:** pair `{(01,0), (11,0)}` → `y₀` is `1`, `X` is `0`, `y₁` changes → **$J_1 = y_0\overline{X}$**
+- **`K₁`:** entire column `X = 0` (`1` at `(10,0)`, rest `X`) → **$K_1 = \overline{X}$**
+- **`J₀`:** pair `{(00,0), (01,0)}` → `y₁` is `0`, `X` is `0`, `y₀` changes → **$J_0 = \overline{y}_1\overline{X}$**
+- **`K₀`:** entire column `X = 0` (`1` at `(01,0)`, rest `X`) → **$K_0 = \overline{X}$**
+- **`Y`:** pair `{(11,1), (10,1)}` → `y₁` is `1`, `X` is `1`, `y₀` changes → **$Y = y_1 X$**
 
-**`K1`:**
-All entries are `1` or `X` → **`K1 = 1`**
+$$J_1 = y_0\overline{X}, \quad K_1 = \overline{X}, \quad J_0 = \overline{y}_1\overline{X}, \quad K_0 = \overline{X}, \quad Y = y_1 X$$
 
-**`J0`:**
-```text
-y1y0 \ X | 0  1
----------+------
-   00    | 1  0
-   01    | X  X
-   11    | X  X
-   10    | 0  1
-```
-- EPI (size 2): `{(00, 0), (01, 0)}` → `y1' X'`
-- EPI (size 2): `{(11, 1), (10, 1)}` → `y1 X`
-→ **`J0 = y1' X' + y1 X`**
-
-**`K0`:**
-All entries are `1` or `X` → **`K0 = 1`**
-
-**`Y` (output):**
-```text
-y1y0 \ X | 0  1
----------+------
-   00    | 0  0
-   01    | 0  0
-   11    | X  X
-   10    | 1  0
-```
-EPI (size 2): `{(11, 0), (10, 0)}` → **`Y = y1 X'`**
-
-## Final Expressions
-$$J_1 = y_0\overline{X}, \quad K_1 = 1, \quad J_0 = \overline{y}_1\overline{X} + y_1 X, \quad K_0 = 1, \quad Y = y_1\overline{X}$$
+*(Two-second intuition check: on `X = 1`, `K₁ = K₀ = J₁ = J₀ = 0`, so both flip-flops **hold** — matching our reduced table where `X = 1` keeps every state fixed! On `X = 0`, the state cycles cleanly `00 → 01 → 10 → 00`!)*

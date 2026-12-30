@@ -1,48 +1,82 @@
 ---
 title: "2. Bode Diagrams"
-description: "Worked example: 2026-01-16 Ex. 2 (b=1) magnitude breakpoints and phase jump"
+description: "Pseudo-exam walkthrough: non-minimum-phase RHP zero, origin pole, and undamped resonance"
 sidebar:
   order: 2
 ---
 
-**Source:** `2026-01-16_itinere_tds.md` — Exercise 2 (`b = 1`)
+import Divider from '../../../../components/Divider.astro';
 
-## Problem
-Sketch the Bode magnitude and phase diagrams for:
-$$F(s) = \frac{10^3(s + 2)}{s(s^2 + 100)}$$
+Bode diagrams are drawn from **superposition on a logarithmic axis**: because multiplication becomes addition in decibels and angles, you never evaluate the full rational function at each frequency. Instead, you rewrite $F(s)$ in **Bode standard form** (every factor normalized to start at $1$ as $s \to 0$) so each elementary factor contributes a simple straight-line magnitude segment and a predictable phase transition.
 
-## Bode Standard Form
+This **altered pseudo-exam example** intentionally combines the three features that most often appear in `itinere` problems: a **pole at the origin**, a **right-half-plane (RHP) zero** (non-minimum phase), and an **undamped complex-conjugate pole pair** ($\zeta = 0$).
+
+<Divider label="Problem & Bode Standard Form" />
+
+Sketch the asymptotic and exact Bode magnitude and phase diagrams for:
+
+$$F(s) = \frac{800(5 - s)}{s(s + 1)(s^2 + 400)}$$
+
+### Why Factor Out Constants First?
+In un-factored form, the constant `800` tells you nothing about the low-frequency gain. Pull out the constant term from every binomial and quadratic factor so each factor becomes $(1 \pm s/\omega_i)$ or $(1 + (s/\omega_n)^2)$:
+
+$$F(s) = \frac{800 \cdot 5 \cdot \left(1 - \frac{s}{5}\right)}{s \cdot 1 \cdot (1 + s) \cdot 400 \cdot \left(1 + \frac{s^2}{400}\right)} = \mathbf{10} \cdot \frac{1 - \frac{s}{5}}{s(1 + s)\left(1 + \left(\frac{s}{20}\right)^2\right)}$$
+
+Check the sign of the extracted constant **carefully**: `(5 − s) = +5(1 − s/5)`, so the Bode gain is **$K_B = +10$** (positive, giving `0°` offset from gain and $20\log_{10}(10) = \mathbf{+20\,\text{dB}}$). Had the factor been `(s − 5) = −5(1 − s/5)`, the gain would have been `−10`, adding a constant `±180°` shift to the entire phase curve.
+
+### Reading Each Factor's Contribution
+Before drawing anything, read the list of break frequencies in **ascending order** — this order dictates every slope change from left to right:
+
+- **Constant gain $K_B = +10$:** shifts the whole magnitude curve up by **$+20\,\text{dB}$** (at $\omega = 1$, the origin-pole asymptote passes through $+20\,\text{dB}$); contributes **$0^\circ$** phase.
+- **Pole at origin ($s^{-1}$):** starts the magnitude sloping at **$-20\,\text{dB/dec}$** everywhere; contributes a constant **$-90^\circ$** phase.
+- **Real LHP pole at $\omega_1 = 1\,\text{rad/s}$:** bends slope down by **$-20\,\text{dB/dec}$**; drops phase by **$-90^\circ$** (smoothly centered at $-45^\circ$ at $\omega = 1$).
+- **Real RHP zero at $\omega_2 = 5\,\text{rad/s}$ ($1 - s/5$):** **magnitude matches an LHP zero** (bends slope **up by $+20\,\text{dB/dec}$** because $|1 - j\omega/5| = |1 + j\omega/5|$), **but phase goes the opposite way** — because $\arg(1 - j\omega/5) = -\arctan(\omega/5)$, it adds **$-90^\circ$ of phase lag**, just like a pole!
+- **Undamped complex poles at $\omega_n = 20\,\text{rad/s}$ ($\zeta = 0$):** bends slope down by **$-40\,\text{dB/dec}$**; in exact magnitude, the denominator $1 - (\omega/20)^2$ vanishes at $\omega = 20$ causing a spike to **$+\infty$**; in phase, it stays at **$0^\circ$** below $20$ and snaps abruptly by **$-180^\circ$** above $20$ (no gradual transition when $\zeta = 0$).
+
+<Divider label="Annotated Bode Plot" />
 
 <figure className="dc-svg-wrap">
-  <img src="/dynamic-courses/diagrams/systems-theory/guide-bode-2026-01-16-b1.svg" alt="Bode magnitude and phase diagram for F(s) = 20(1+s/2)/[s(1+(s/10)^2)]." />
-  <figcaption>Asymptotic vs. exact magnitude (showing the resonant peak at <code>ωn = 10 rad/s</code>) and exact phase (showing the <code>−180°</code> vertical jump).</figcaption>
+  <img src="/dynamic-courses/diagrams/systems-theory/pseudo-bode-nonminphase.svg" alt="Bode magnitude and phase diagram for F(s) = 10(1-s/5)/[s(1+s)(1+(s/20)^2)]." />
+  <figcaption>Dashed blue: asymptotic magnitude. Solid black: exact magnitude and phase. Notice how the RHP zero pulls magnitude <em>up</em> at <code>ω = 5</code> while pulling phase <em>down</em>, and how <code>ζ = 0</code> causes both the resonant spike and the vertical <code>−180°</code> jump at <code>ωn = 20</code>.</figcaption>
 </figure>
-Factor out the constant terms from each binomial/quadratic factor:
-$$F(s) = \frac{10^3 \cdot 2 \cdot \left(1 + \frac{s}{2}\right)}{s \cdot 100 \cdot \left(1 + \frac{s^2}{100}\right)} = \mathbf{20} \cdot \frac{1 + \frac{s}{2}}{s\left(1 + \left(\frac{s}{10}\right)^2\right)}$$
 
-- **Bode gain:** $K_B = 20 \implies 20\log_{10}(20) \approx \mathbf{+26.0\,\text{dB}}$
-- **Pole at origin ($s^{-1}$):** initial slope **$-20\,\text{dB/dec}$**, constant phase **$-90^\circ$**
-- **Real LHP zero at $\omega_1 = 2\,\text{rad/s}$:** slope **$+20\,\text{dB/dec}$**, phase **$0^\circ \to +90^\circ$** over $[0.2,\, 20]\,\text{rad/s}$
-- **Complex-conjugate undamped poles at $\omega_n = 10\,\text{rad/s}$ ($\zeta = 0$):** slope **$-40\,\text{dB/dec}$**, **exact vertical phase jump $0^\circ \to -180^\circ$** at $\omega = 10\,\text{rad/s}$ (and infinite resonant spike in the exact magnitude at $\omega = 10\,\text{rad/s}$)
+<Divider label="Magnitude Strategy & Breakpoint Table" />
 
-## Asymptotic Magnitude Breakpoints
-| Frequency $\omega$ ($\text{rad/s}$) | Net Slope | Asymptotic Magnitude |
-| :---: | :---: | :---: |
-| $\omega = 1$ | $-20\,\text{dB/dec}$ | $+26.0\,\text{dB}$ |
-| $\omega = 2$ | $-20 + 20 = \mathbf{0\,\text{dB/dec}}$ | $+20.0\,\text{dB}$ *(since $20/2 = 10$)* |
-| $\omega = 10$ | $0 - 40 = \mathbf{-40\,\text{dB/dec}}$ | $+20.0\,\text{dB}$ *(flat plateau; exact peak $\to +\infty$)* |
-| $\omega = 100$ | $-40\,\text{dB/dec}$ | $-20.0\,\text{dB}$ |
+To place the asymptotic magnitude without guessing, anchor the curve **before the first non-zero breakpoint**: because there is only the origin pole active for $\omega < 1$, the asymptote is simply $K_B / \omega = 10 / \omega$. That immediately gives **$+20\,\text{dB}$ at $\omega = 1$** (and $+40\,\text{dB}$ at $\omega = 0.1$).
 
-- **Crossover ($\approx 0\,\text{dB}$):** $20 - 40\log_{10}(\omega/10) = 0 \implies \omega_c = 10 \cdot 10^{0.5} \approx \mathbf{31.6\,\text{rad/s}}$.
+From each breakpoint to the next, just update the level using $\Delta\text{dB} = (\text{slope}) \times \log_{10}(\omega_{\text{next}} / \omega_{\text{curr}})$:
 
-## Phase Values
-$$\angle F(j\omega) = -90^\circ + \arctan\!\left(\frac{\omega}{2}\right) - \begin{cases} 0^\circ & \omega < 10 \\ 180^\circ & \omega > 10 \end{cases}$$
+| $\omega$ ($\text{rad/s}$) | Active change | Net slope | Asymptotic magnitude |
+| :---: | :---: | :---: | :---: |
+| $0.1$ | initial (`10/ω`) | $-20\,\text{dB/dec}$ | $+40.0\,\text{dB}$ |
+| $1$ | LHP pole (`−20`) | **$-40\,\text{dB/dec}$** | $+20.0\,\text{dB}$ |
+| $5$ | RHP zero (`+20`) | **$-20\,\text{dB/dec}$** | $20 - 40\log_{10}(5) \approx \mathbf{-8.0\,\text{dB}}$ |
+| $20$ | undamped pair (`−40`) | **$-60\,\text{dB/dec}$** | $-8.0 - 20\log_{10}(4) = \mathbf{-20.0\,\text{dB}}$ *(exact $\to +\infty$)* |
+| $200$ | high-freq asymptote | $-60\,\text{dB/dec}$ | $-20.0 - 60(1) = \mathbf{-80.0\,\text{dB}}$ |
 
-| $\omega$ ($\text{rad/s}$) | $-90^\circ$ | $+\arctan(\omega/2)$ | Poles at $\omega_n=10$ | Total $\angle F(j\omega)$ |
-| :---: | :---: | :---: | :---: | :---: |
-| $0.2$ | $-90^\circ$ | $+5.7^\circ$ | $0^\circ$ | **$-84.3^\circ$** |
-| $2$ | $-90^\circ$ | $+45^\circ$ | $0^\circ$ | **$-45^\circ$** |
-| $10^-$ | $-90^\circ$ | $+78.7^\circ$ | $0^\circ$ | **$-11.3^\circ$** |
-| $10^+$ | $-90^\circ$ | $+78.7^\circ$ | $-180^\circ$ | **$-191.3^\circ$** |
-| $100$ | $-90^\circ$ | $+88.9^\circ$ | $-180^\circ$ | **$-181.1^\circ$** |
-| $\infty$ | $-90^\circ$ | $+90^\circ$ | $-180^\circ$ | **$-180^\circ$** |
+### Finding the $0\,\text{dB}$ Crossover Directly
+Look at the table: at $\omega = 1$ the magnitude is $+20\,\text{dB}$, and at $\omega = 5$ it is $-8.0\,\text{dB}$, so the asymptote **must cross $0\,\text{dB}$ between $1$ and $5$** where the slope is $-40\,\text{dB/dec}$:
+
+$$20 - 40\log_{10}\!\left(\frac{\omega_c}{1}\right) = 0 \implies \log_{10}(\omega_c) = 0.5 \implies \omega_c = \sqrt{10} \approx \mathbf{3.16\,\text{rad/s}}$$
+
+*(Quick exact check: at $\omega = 20$, $K_B / (20 \cdot (20/1) \cdot (1/4)) = 10/100 = 0.1 = -20.0\,\text{dB}$ — confirms no arithmetic slip happened along the way!)*
+
+<Divider label="Phase Strategy & Sanity Check" />
+
+Write the exact phase formula as a sum of elementary angles:
+
+$$\angle F(j\omega) = -90^\circ - \arctan(\omega) - \arctan\!\left(\frac{\omega}{5}\right) - \begin{cases} 0^\circ & \omega < 20 \\ 180^\circ & \omega > 20 \end{cases}$$
+
+Always verify the **two endpoints** before plotting the middle points:
+- **As $\omega \to 0^+$:** only the origin pole is felt → **$-90^\circ$**.
+- **As $\omega \to \infty$:** relative degree is $4 - 1 = 3$ (high-freq slope $-60\,\text{dB/dec}$), which for a minimum-phase system would end at $-270^\circ$. Because the **one RHP zero** contributes an extra $-180^\circ$ difference relative to an LHP zero (`−90°` instead of `+90°`), the final phase ends at $-270^\circ - 180^\circ = \mathbf{-450^\circ}$ (equivalent to $-90^\circ \bmod 360^\circ$).
+
+| $\omega$ ($\text{rad/s}$) | Origin | $-\arctan(\omega)$ | $-\arctan(\omega/5)$ | $\omega_n = 20$ | Total $\angle F(j\omega)$ |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| $0.1$ | $-90^\circ$ | $-5.7^\circ$ | $-1.1^\circ$ | $0^\circ$ | **$-96.9^\circ$** |
+| $1$ | $-90^\circ$ | $-45.0^\circ$ | $-11.3^\circ$ | $0^\circ$ | **$-146.3^\circ$** |
+| $5$ | $-90^\circ$ | $-78.7^\circ$ | $-45.0^\circ$ | $0^\circ$ | **$-213.7^\circ$** |
+| $20^-$ | $-90^\circ$ | $-87.1^\circ$ | $-76.0^\circ$ | $0^\circ$ | **$-253.1^\circ$** |
+| $20^+$ | $-90^\circ$ | $-87.1^\circ$ | $-76.0^\circ$ | $-180^\circ$ | **$-433.1^\circ$** |
+| $100$ | $-90^\circ$ | $-89.4^\circ$ | $-87.1^\circ$ | $-180^\circ$ | **$-446.6^\circ$** |
+| $\infty$ | $-90^\circ$ | $-90^\circ$ | $-90^\circ$ | $-180^\circ$ | **$-450^\circ$** |
