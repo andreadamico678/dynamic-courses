@@ -24,26 +24,45 @@ Given the 6-state Mealy machine below, minimize the number of states, encode the
 | `E` | `F / 0` | `B / 0` |
 | `F` | `A / 0` | `C / 1` |
 
-<Divider label="1 · Implication Table (Why Round 2 Matters)" />
+<Divider label="1 · Implication Table (Lower-Triangular Grid)" />
 
-Start by reading the **output signature** `(out(X=0), out(X=1))` of each state:
-- `A, B, D, E` → `(0, 0)`
-- `C, F` → `(0, 1)`
+### Phase 0 & 1 — Build Grid & Output Incompatibility
+Compute the output signature `(out(X=0), out(X=1))` for every state:
+- `A, B, D, E` → **`(0, 0)`**
+- `C, F` → **`(0, 1)`**
 
-**Round 1 (output mismatch):** immediately cross out every pair mixing `{A, B, D, E}` with `{C, F}` (`8` pairs eliminated: `(A,C), (A,F), (B,C), (B,F), (C,D), (C,E), (D,F), (E,F)`).
+Draw the lower-triangular table (rows `B..F`, cols `A..E`) and put **`✗`** in every cell whose two states have different output signatures (`8` cells crossed out immediately).
 
-**Round 2 (implied next-state mismatch):** inspect the remaining candidate pairs:
-- **`(A, B)`:** on `X = 0`, `(A, B) → (B, C)`. Because `(B, C)` was **already crossed out** in Round 1, **`(A, B)` must be crossed out too!**
-- **`(A, E)`:** on `X = 0`, `(A, E) → (B, F)` → already crossed out → **✗**.
-- **`(B, D)`:** on `X = 0`, `(B, D) → (C, E)` → already crossed out → **✗**.
-- **`(D, E)`:** on `X = 0`, `(D, E) → (E, F)` → already crossed out → **✗**.
-- **`(A, D)`:** on `X = 0 → (B, E)`, on `X = 1 → (D, A)` (self-pair!).
-- **`(B, E)`:** on `X = 0 → (C, F)`, on `X = 1 → (E, B)` (self-pair!).
-- **`(C, F)`:** on `X = 0 → (D, A)`, on `X = 1 → (F, C)` (self-pair!).
+### Phase 2 — Write Next-State Implied Pairs
+For every remaining uncrossed cell `(row, col)`, write the implied next-state pairs `[δ(row, X), δ(col, X)]` for `X = 0` and `X = 1`. Ignore any self-pair (equal to the cell itself) or identical pair `P = Q`:
 
-**Round 3 (no new rejections):** `(A, D)`, `(B, E)`, and `(C, F)` only imply each other — they are mutually consistent and **cannot be separated**.
+| | `A` | `B` | `C` | `D` | `E` |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| **`B`** | `(B,C), (D,E)` | | | | |
+| **`C`** | **`✗`** | **`✗`** | | | |
+| **`D`** | `(B,E)` | `(C,E), (A,E)` | **`✗`** | | |
+| **`E`** | `(B,F), (B,D)` | `(C,F)` | **`✗`** | `(E,F), (A,B)` | |
+| **`F`** | **`✗`** | **`✗`** | `(A,D)` | **`✗`** | **`✗`** |
 
-*(Key takeaway: stopping after Round 1 would have mistakenly collapsed `{A, B, D, E}` into a single state, breaking the sequence of `0` inputs that must distinguish `B` [one step before output `1`] from `A` [two steps before output `1`]!)*
+### Phase 3 — Cascade Elimination (Repeat Until No New `✗`)
+Scan every uncrossed cell and cross it out if **any** implied pair inside it is already **`✗`**:
+- **`(B, A)`** contains `(B, C)` which is **`✗`** → cross **`(B, A) ✗`**
+- **`(D, B)`** contains `(C, E)` which is **`✗`** → cross **`(D, B) ✗`**
+- **`(E, A)`** contains `(B, F)` which is **`✗`** → cross **`(E, A) ✗`**
+- **`(E, D)`** contains `(E, F)` which is **`✗`** → cross **`(E, D) ✗`**
+
+Next pass over the remaining uncrossed cells `(D, A) → (B, E)`, `(E, B) → (C, F)`, and `(F, C) → (A, D)`: none of their implied pairs are **`✗`**, so the cascade stops!
+
+| | `A` | `B` | `C` | `D` | `E` |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| **`B`** | **`✗`** | | | | |
+| **`C`** | **`✗`** | **`✗`** | | | |
+| **`D`** | **`(B,E)` ✓** | **`✗`** | **`✗`** | | |
+| **`E`** | **`✗`** | **`(C,F)` ✓** | **`✗`** | **`✗`** | |
+| **`F`** | **`✗`** | **`✗`** | **`(A,D)` ✓** | **`✗`** | **`✗`** |
+
+### Phase 4 — Equivalence Classes
+The uncrossed cells give `A ≡ D`, `B ≡ E`, and `C ≡ F` (3 reduced states — stopping after Phase 1 would have wrongly merged `{A, B, D, E}` together).
 
 ### Reduced State Table (3 States → 2 Flip-Flops)
 - **`S0 = {A, D}`** → code **`00`**
