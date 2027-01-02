@@ -27,10 +27,15 @@ Analizzare qualunque rete di polarizzazione significa aprire i condensatori, imp
 
 Nei calcoli manuali di polarizzazione il fattore di modulazione di canale $(1 + \lambda V_{DS})$ sposta la corrente solo di pochi punti percentuali, quindi si assume di norma $\lambda = 0$ e si applica una sequenza fissa:
 1. **Ipotesi iniziale:** assumere che il MOSFET sia acceso ($V_{GS} > V_{TN}$) e operi in **regione di saturazione**.
-2. **Riduzione della maglia di Gate:** sostituire l'eventuale partitore d'ingresso con il suo equivalente di Thévenin e scrivere la KVL sulla maglia Gate-Source sfruttando il fatto che l'ossido isola il Gate ($I_G = 0$).
+2. **Riduzione della maglia di Gate:** aprire i condensatori in continua ($f = 0$), sostituire l'eventuale partitore d'ingresso con il suo equivalente di Thévenin e scrivere la KVL sulla maglia Gate-Source sfruttando il fatto che l'ossido isola il Gate ($I_G = 0$).
 3. **Calcolo di $I_D$ e $V_{DS}$:** inserire la relazione della KVL nell'equazione di saturazione ([Capitolo 6](/dynamic-courses/elettronica/02-transistori-mos/06-caratteristiche-corrente/)) per determinare $I_D$ (scartando l'eventuale radice non fisica), quindi applicare la KVL sulla maglia Drain-Source per ottenere $V_{DS}$.
 4. **Verifica della saturazione:** controllare che valgano sia $V_{GS} > V_{TN}$ sia $V_{DS} \ge V_{GS} - V_{TN}$.
 5. **Eventuale correzione in triodo:** se risulta $V_{DS} < V_{GS} - V_{TN}$, l'ipotesi iniziale era falsa: il transistore è in **regione di triodo** e occorre risolvere nuovamente il circuito con l'equazione del triodo.
+
+<figure id="fig-bias-dc-open-caps" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-bias-dc-open-caps.svg" alt="Passaggio dal circuito completo AC+DC (a) con i condensatori di accoppiamento e bypass aperti in continua alla rete DC pura risultante (b) con corrente di Gate nulla." />
+  <figcaption>Dal circuito completo AC+DC (a) alla rete DC pura (b): a frequenza nulla ($f = 0$) i condensatori $C_G, C_D, C_S$ si comportano come circuiti aperti e il Gate risulta isolato ($I_G = 0$).</figcaption>
+</figure>
 
 #### Rete a 3 Resistori
 
@@ -60,6 +65,11 @@ I_D = \frac{K_n}{2} (V_{EQ} - V_{TN})^2, \qquad V_{DS} = V_{DD} - R_D I_D
 $$
 
 Questa semplicità nasconde però una fragilità critica. Supponiamo ad esempio di avere $V_{DD} = 10\,\text{V}$, $R_1 = 250\,\text{k}\Omega$, $R_2 = 750\,\text{k}\Omega$ ($V_{EQ} = 2.5\,\text{V}$), $R_D = 2.0\,\text{k}\Omega$ e $K_n = 2.0\,\text{mA/V}^2$. Con soglia nominale $V_{TN} = 1.0\,\text{V}$, si ottiene $I_D = 2.25\,\text{mA}$ e $V_{DS} = 5.5\,\text{V} \ge V_{OV} = 1.5\,\text{V}$. Se però per tolleranza di fabbricazione o temperatura la soglia scende a $V_{TN}' = 0.7\,\text{V}$, poiché $V_{GS}$ rimane bloccata a $2.5\,\text{V}$, l'overdrive sale a $1.8\,\text{V}$ e la corrente schizza a $I_D' = 3.24\,\text{mA}$ (un salto di **$+44\%$**!), riducendo bruscamente $V_{DS}'$ a $3.52\,\text{V}$. La rete a 3 resistori è quindi troppo instabile per l'impiego pratico con dispositivi discreti.
+
+<figure id="fig-bias-three-resistors-kvl" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-bias-three-resistors-kvl.svg" alt="Maglie KVL di ingresso (blu) e di uscita (rossa) della rete a 3 resistori (a) e confronto della deriva di corrente quando V_TN scende da 1.0 V a 0.7 V (b)." />
+  <figcaption>Maglie KVL di ingresso (blu) e di uscita (rossa) nella rete a 3 resistori (a) e sensibilità della corrente $I_D$ a una riduzione di $V_{TN}$ di soli $0.3\,\text{V}$ (b): variazione del $+44\%$.</figcaption>
+</figure>
 
 Varia i cursori di $V_{TN}$ e $K_n$ nell'esploratore qui sotto mantenendo fisso $V_{GS}$ per osservare quanto rapidamente il punto di lavoro $Q$ scivola lungo la retta di carico e si avvicina alla parabola di *pinch-off*.
 
@@ -114,6 +124,16 @@ $$
 
 Nell'esempio numerico, $V_D = 12 - 2.0 \times 1.70 = 8.60\,\text{V} \ge 4.0 - 1.0 = 3.0\,\text{V}$ (saturazione ampiamente confermata).
 
+<figure id="fig-bias-four-resistors-kvl" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-bias-four-resistors-kvl.svg" alt="Rete a 4 resistori NMOS con equivalente di Thévenin, maglie KVL di ingresso (blu) e uscita (rossa) evidenziate e riepilogo dei potenziali nodali dell'esempio numerico." />
+  <figcaption>Maglie KVL e potenziali nodali della rete a 4 resistori NMOS nell'esempio numerico: $V_G = 4.0\,\text{V}$, $V_S = 1.7\,\text{V}$, $V_D = 8.6\,\text{V}$ e verifica $V_D \ge V_G - V_{TN}$.</figcaption>
+</figure>
+
+<figure id="fig-bias-sat-vs-triode" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-bias-sat-vs-triode.svg" alt="Confronto tra verifica di saturazione confermata (a) con V_D >= V_G - V_TN e caduta eccessiva su R_D che porta il MOSFET in regione di triodo (b)." />
+  <figcaption>Controllo a posteriori del regime operativo: (a) saturazione confermata ($V_D \ge V_G - V_{TN}$); (b) resistenza $R_D$ eccessiva che abbassa $V_D$ sotto $V_G - V_{TN}$, imponendo il ricalcolo in regione di triodo.</figcaption>
+</figure>
+
 #### Retroazione su $R_S$
 
 Il motivo della stabilità risiede nella catena causale di retroazione negativa esercitata da $R_S$: se la soglia $V_{TN}$ cala (o $K_n$ sale), il circuito reagisce in senso opposto smorzando la variazione di corrente:
@@ -123,6 +143,11 @@ $$
 $$
 
 Dalla KVL d'ingresso si legge $I_D = \frac{V_{EQ} - V_{GS}}{R_S}$: progettando $V_{EQ}$ sensibilmente maggiore di $V_{GS}$, la corrente di Drain tende a dipendere principalmente dal rapporto di resistori passivi precisi $V_{EQ}/R_S$. Nell'esempio precedente, se $V_{TN}$ scende a $0.7\,\text{V}$, la nuova radice fisica sale appena a $1.92\,\text{mA}$: la deriva si abbatte dal $+44\%$ della rete a 3 resistori a circa **$+13\%$**.
+
+<figure id="fig-bias-rs-feedback" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-bias-rs-feedback.svg" alt="Meccanismo di retroazione negativa locale esercitato da R_S sul terminale di Source e confronto percentuale della deriva di I_D tra rete a 3 resistori (+44%) e rete a 4 resistori (+13%)." />
+  <figcaption>Catena causale della retroazione negativa su $R_S$ (a sinistra) e riduzione della deriva di corrente al variare di $V_{TN}$ da $1.0\,\text{V}$ a $0.7\,\text{V}$ (a destra): dal $+44\%$ al $+13\%$.</figcaption>
+</figure>
 
 <Callout type="tip" title="Perché la Rete a 4 Resistori Domina nei Circuiti Discreti">
 
@@ -144,11 +169,21 @@ $$
 
 (corrispondente ancora alla radice minore dell'equazione quadratica in $I_D$, affinché valga $V_{SG} > |V_{TP}|$).
 
+<figure id="fig-bias-pmos-kvl" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-bias-pmos-kvl.svg" alt="Equivalente di Thévenin e maglie KVL duali per la rete di polarizzazione a 4 resistori con transistore PMOS (Source in alto verso V_DD)." />
+  <figcaption>Rete a 4 resistori PMOS ridotta con Thévenin: Source in alto collegato a $V_{DD}$ tramite $R_S$, polarità $V_{SG}$ e $V_{SD}$, e corrispondenti equazioni duali.</figcaption>
+</figure>
+
 <Callout type="tip" title="Transistore Connesso a Diodo (V_DS = V_GS)">
 
 Quando Drain e Gate di un MOSFET ad arricchimento vengono cortocircuitati direttamente insieme ($V_D = V_G$, quindi $V_{DS} = V_{GS}$), il dispositivo a due terminali risultante si chiama **transistore connesso a diodo**. Poiché $V_{TN} > 0$, finché il transistore è acceso la disuguaglianza $V_{DS} = V_{GS} > V_{GS} - V_{TN}$ è sempre soddisfatta: il MOSFET connesso a diodo lavora quindi automaticamente in **saturazione** senza mai poter entrare in triodo.
 
 </Callout>
+
+<figure id="fig-bias-diode-connected" className="dc-svg-wrap">
+  <img src="/dynamic-courses/diagrams/elettronica/fig-bias-diode-connected.svg" alt="MOSFET connesso a diodo con cortocircuito Drain-Gate per NMOS (a) e PMOS (b), sempre in regione di saturazione." />
+  <figcaption>Configurazione connessa a diodo ($V_D = V_G$) per NMOS (a) e PMOS (b): il cortocircuito Drain–Gate garantisce automaticamente la condizione di saturazione finché il canale è acceso.</figcaption>
+</figure>
 
 <StepCheck client:load lang="it" mode="choice" prompt="Risolvendo l'equazione quadratica $I_D = \frac{K_n}{2}(V_{EQ} - R_S I_D - V_{TN})^2$ della rete a 4 resistori si ottengono sempre due radici positive. Come si distingue e perché si scarta quella non fisica?" options={["Si scarta sempre la radice maggiore perché produce una caduta $R_S I_D$ troppo elevata, portando $V_{GS} = V_{EQ} - R_S I_D < V_{TN}$ (canale spento)", "Si scarta sempre la radice minore perché dà una corrente negativa sul Source", "Si scarta la radice che rende $V_{DS} > V_{DD}$", "Sono entrambe valide e il circuito oscilla tra le due"]} correctIndex={0} explanation="La parabola matematica di saturazione continua formalmente anche per $V_{GS} < V_{TN}$, dove in realtà il canale è spento. La radice maggiore supera il limite fisico dando $V_{GS} < V_{TN}$ e va quindi scartata." />
 
